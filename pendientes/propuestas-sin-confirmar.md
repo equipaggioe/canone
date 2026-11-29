@@ -25,6 +25,7 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 | [0209](../adr/0209-un-estado-que-el-colorscheme-no-tiene-lleva-un-custom-color-de-material.md) | Punto 7: `brand/tokens/` de la plantilla trae `success` y `warning` |
 | [0251](../adr/0251-lo-que-corre-mas-seguido-que-cada-minuto-es-un-worker-en-su-unidad.md) | Puntos 6 a 8: `install.py --worker` arranca el worker si hay una versión activa, los workers se detienen con el servidor antes de migrar y en `database.py empty`, y la unidad lleva `Restart=on-failure` |
 | [0255](../adr/0255-la-maquina-de-equipaggio-entrega-el-correo-con-postfix-y-le-pasa-a-la-app-lo-que-recibe.md) | Puntos 4 a 7: un solo host para Postfix, el envío solo por IPv4, el certificado de `ssl-cert` y la forma en que el programa le pasa el mensaje a la API |
+| [0256](../adr/0256-la-maquina-de-equipaggio-recibe-el-journal-con-install-py-central-y-aplica-los-peer-de-la-app.md) | Puntos 3 a 6: la carpeta de los `[Peer]` es la hermana del `StateDirectory=` y el servidor la escribe con `ReadWritePaths=`, el programa de root que solo acepta una llave y una dirección del túnel, la unidad que vigila la carpeta y arranca con la interfaz, sin límite de arranques, y que `--central` no va con `--logs` ni falta en una máquina que recibe |
 
 ## Qué hay que decidir
 

@@ -1,10 +1,10 @@
 #!/bin/sh
 # Runs install.py --central on a Debian 13 with systemd running: the end of the tunnel comes up with
 # its key, which a second run keeps, and its receiver listens only there; the program applies the
-# [Peer] the app writes, each time it writes them, and refuses a file with any other line; a machine
-# in another namespace sends its journal through the tunnel, and it arrives in the file of its
-# address; --central with --logs fails, and so does a run without --central on a machine that
-# receives.
+# [Peer] the app writes, each time it writes them and each time the interface comes up, and refuses a
+# file with any other line; a machine in another namespace sends its journal through the tunnel, and
+# it arrives in the file of its address; --central with --logs fails, and so does a run without
+# --central on a machine that receives; uninstall.py machine takes it all.
 #
 #     sh central.sh <canone>
 set -eu
@@ -82,6 +82,10 @@ product=$(wg pubkey < "$keys/product.key")
 printf '# by the app\n\n[Peer]\nPublicKey = %s\nAllowedIPs = 10.77.0.2/32\n' "$product" | publish
 peered "$product" yes
 
+step "The peers come back when the interface comes up again"
+systemctl restart wg-quick@central.service
+peered "$product" yes
+
 step "A file with another line, or an address out of the tunnel, changes nothing"
 other=$(wg genkey | wg pubkey)
 printf '[Peer]\nPublicKey = %s\nAllowedIPs = 10.77.0.3/32\nEndpoint = 192.0.2.9:1\n' "$other" |
@@ -118,3 +122,13 @@ journalctl --directory=/var/log/journal/remote --output=cat MESSAGE=through-the-
 step "A run without --central fails on a machine that receives"
 fails run
 grep -qF 'needs --central' "$work/error"
+
+step "uninstall.py machine takes the end of the tunnel, its receiver and the program"
+python3 "$1/plantilla/infra/uninstall.py" demo machine > /dev/null
+for path in /etc/wireguard/central.conf /etc/nftables.d/central.nft /usr/local/lib/demo/peers \
+    /etc/systemd/system/systemd-journal-remote.socket.d/demo.conf \
+    /etc/systemd/system/systemd-journal-remote.service.d/demo.conf \
+    /etc/tmpfiles.d/demo-central.conf /etc/systemd/system/demo-peers.path "$peers"; do
+    if [ -e "$path" ]; then echo "$path is still there"; exit 1; fi
+done
+if systemctl is-active --quiet wg-quick@central.service; then exit 1; fi

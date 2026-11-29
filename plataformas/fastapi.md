@@ -295,6 +295,7 @@ Estándar: el [*Webhook Security Cheat Sheet*](../fuentes/owasp/Webhook_Security
 
 - El correo sale por la API de correo de Equipaggio, `PUT /email/{id}`, y el SMS, por su pasarela, `PUT /sms/{id}`.
 - Cómo sale un correo o un SMS lo declara el repositorio en `email` y `sms` de `services/transport.py`. El de la plantilla los pone en la API de Equipaggio: su URL es la constante `API`, la misma en todo despliegue, y la clave del cliente, `equipaggio_key` de `Settings`.
+- Un correo no lleva vencimiento: lo entrega el Postfix de Equipaggio, que decide cuánto lo reintenta ([despliegue.md](despliegue.md#correo)), y un código que llega tarde lo rechaza el servidor que lo valida. Un SMS lleva el suyo, `expiresAt`, y no sale después de él.
 - Cuándo sale lo decide `services/messages.py`, el mismo en todo repositorio: después del commit de la petición, y un envío que falla, con cualquier error, va al log sin cambiar la respuesta, que ya se confirmó.
 - Cada correo lleva una parte en texto y otra en HTML.
 - Un correo rebotado llega por el webhook de Equipaggio. El servidor marca la dirección como inválida, y la app le dice al usuario que su correo no llega.

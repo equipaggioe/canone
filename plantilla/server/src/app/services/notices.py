@@ -156,6 +156,6 @@ async def notify(
             messages.later(session, partial(transport.sms, address, text, expires))
         else:
             html = f"<p>{escape(text)}</p>"
-            send = partial(transport.email, address, written.title, text, html, expires)
+            send = partial(transport.email, address, written.title, text, html)
             messages.later(session, send)
     await push.later(session, account.id, partial(content, notice=notice, name=name))

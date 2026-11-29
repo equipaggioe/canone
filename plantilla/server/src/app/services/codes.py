@@ -125,8 +125,7 @@ def send_email(session: AsyncSession, email: str, code: str, language: str) -> N
     """Send a code by email once the request commits."""
     t = catalog(language).gettext
     text = t("Your code is {code}. It lasts 10 minutes.").format(code=code)
-    expires = datetime.now(UTC) + LIFETIME
-    send = partial(transport.email, email, t("Your code"), text, f"<p>{escape(text)}</p>", expires)
+    send = partial(transport.email, email, t("Your code"), text, f"<p>{escape(text)}</p>")
     messages.later(session, send)
 
 

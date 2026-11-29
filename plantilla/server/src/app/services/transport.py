@@ -20,15 +20,18 @@ client = httpx.AsyncClient(
 )
 
 
-async def email(to: str, subject: str, text: str, html: str, expires: datetime) -> None:
-    """Queue an email in Equipaggio, with its text and its HTML."""
+async def email(to: str, subject: str, text: str, html: str) -> None:
+    """Queue an email in Equipaggio, with its text and its HTML.
+
+    It has no deadline: the Postfix of Equipaggio decides how long it
+    tries it.
+    """
     body: dict[str, object] = {
         "to": to,
         "subject": subject,
         "text": text,
         "html": html,
         "attachments": [],
-        "expiresAt": expires.isoformat(),
     }
     response = await client.put(f"/email/{uuid4()}", json=body)
     response.raise_for_status()

@@ -23,8 +23,8 @@ def to_equipaggio(request: httpx.Request, kind: str) -> dict[str, object]:
 
 
 async def test_email_goes_to_the_api_of_equipaggio(sent: list[httpx.Request]) -> None:
-    """With its text, its HTML and when it expires."""
-    await transport.email("bea@example.com", "Asunto", "Texto", "<p>Texto</p>", EXPIRES)
+    """With its text and its HTML, and no deadline."""
+    await transport.email("bea@example.com", "Asunto", "Texto", "<p>Texto</p>")
     (request,) = sent
     assert to_equipaggio(request, "email") == {
         "to": "bea@example.com",
@@ -32,7 +32,6 @@ async def test_email_goes_to_the_api_of_equipaggio(sent: list[httpx.Request]) ->
         "text": "Texto",
         "html": "<p>Texto</p>",
         "attachments": [],
-        "expiresAt": EXPIRES.isoformat(),
     }
 
 

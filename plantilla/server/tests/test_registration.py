@@ -2,7 +2,6 @@
 
 import json
 import re
-from datetime import UTC, datetime, timedelta
 from http.cookies import SimpleCookie
 from typing import Any
 
@@ -132,7 +131,7 @@ async def test_email_code_is_6_digits_for_10_minutes(
 ) -> None:
     """The code goes by email, with its text and its HTML, in lowercase.
 
-    It lives 10 minutes in Valkey, and the email expires with it.
+    It lives 10 minutes in Valkey.
     """
     response = await ask(client, email="Bea@Example.COM")
     assert response.status_code == 204
@@ -145,8 +144,6 @@ async def test_email_code_is_6_digits_for_10_minutes(
     assert email["text"]
     assert email["html"]
     assert code_in(request) in email["html"]
-    expires = datetime.fromisoformat(email["expiresAt"]) - datetime.now(UTC)
-    assert timedelta(minutes=9) < expires <= timedelta(minutes=10)
     ttl = await store.client.pttl(codes.key("register", EMAIL))
     assert 590_000 <= ttl <= 600_000
 

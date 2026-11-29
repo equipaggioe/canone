@@ -3,7 +3,8 @@
 # namespace: Postfix takes from outside, over STARTTLS, only the mail for its host, and hands it to
 # the app with its secret; the app hands it email on 127.0.0.1:25, Postfix delivers it unchanged to
 # the server of the recipient and sends the app a notice of each result, also when that server
-# announces DSN, which it does not without its two options; with the app down it keeps the notice
+# announces DSN, which it does not without its two options; it takes the largest email of the API
+# and refuses a bigger one; with the app down it keeps the notice
 # and delivers it once the app is back; a second run keeps the secret, and a run without --mail
 # closes 25 and takes the program.
 #
@@ -110,6 +111,13 @@ step "A refusal of the server of the recipient goes to the app as a failed notic
 python3 "$here/mailserver.py" submit "rebote+two@$host" nadie@remote.example
 arrives "$work/notices" "X-Original-To: rebote+two@$host"
 arrives "$work/notices" 'Status: 5.1.1'
+
+step "Postfix takes the largest email of the API, past its default limit, and refuses a bigger one"
+test "$(postconf -d -h message_size_limit)" = 10240000
+python3 "$here/mailserver.py" submit "rebote+big@$host" ana@remote.example 25300000
+arrives "$work/notices" "X-Original-To: rebote+big@$host"
+fails python3 "$here/mailserver.py" submit "rebote+huge@$host" ana@remote.example 27000000
+grep -qF '552' "$work/error"
 
 step "Without its two options, Postfix passes NOTIFY on, notices nothing and converts the body"
 postconf -X smtp_discard_ehlo_keywords disable_mime_output_conversion

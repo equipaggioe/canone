@@ -22,6 +22,10 @@ inet_protocols = ipv4
 mynetworks = 127.0.0.0/8
 smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination
 
+# The largest email the API of Equipaggio takes fits: 10 MiB of attachments and two bodies of a
+# million characters are about 25.3 MB in base64, and the default of Postfix is 10240000 bytes.
+message_size_limit = 26214400
+
 # Postfix reports each delivery itself, and does not touch the signed message.
 smtp_discard_ehlo_keywords = dsn
 disable_mime_output_conversion = yes

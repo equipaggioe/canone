@@ -1,0 +1,8 @@
+[Unit]
+Description=PRODUCTO peers, when the app writes them
+
+[Path]
+PathChanged=/var/lib/PRODUCTO/peers/
+
+[Install]
+WantedBy=paths.target

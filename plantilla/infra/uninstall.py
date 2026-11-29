@@ -44,6 +44,9 @@ FILES = (
     JOURNAL,
     "/etc/systemd/journal-upload.conf.d/00-PRODUCTO.conf",
     f"{UNITS}/systemd-journal-upload.service.d/PRODUCTO.conf",
+    f"{UNITS}/systemd-journal-remote.socket.d/PRODUCTO.conf",
+    f"{UNITS}/systemd-journal-remote.service.d/PRODUCTO.conf",
+    "/etc/tmpfiles.d/PRODUCTO-central.conf",
     "/usr/local/lib/PRODUCTO",
     "/usr/local/sbin/PRODUCTO-deploy",
     "/usr/local/sbin/PRODUCTO-database",
@@ -61,12 +64,20 @@ MACHINE = (
     "/etc/sysctl.d/valkey.conf",
     "/etc/nftables.d/turn.nft",
     "/etc/nftables.d/mail.nft",
+    "/etc/nftables.d/central.nft",
     "/etc/wireguard/logs.conf",
+    "/etc/wireguard/central.conf",
     "/usr/local/bin/uv",
     "/root/.cache/uv",
 )
-# The tunnel of --logs, which install.py enables.
-TUNNEL = ("wg-quick@logs.service", "systemd-journal-upload.service")
+# The tunnel of --logs, and the end and the receiver of --central, which install.py enables.
+TUNNEL = (
+    "wg-quick@logs.service",
+    "systemd-journal-upload.service",
+    "wg-quick@central.service",
+    "systemd-journal-remote.socket",
+    "systemd-journal-remote.service",
+)
 
 
 class Plan:

@@ -52,6 +52,7 @@ Estándar: el [*Filesystem Hierarchy Standard*](../fuentes/fhs/fhs-3.0.txt) 3.0.
 ├── fstab                           la línea de /swapfile
 ├── nftables.conf
 ├── nftables.d/
+│   ├── central.nft                 solo con --central
 │   ├── mail.nft                    solo con --mail
 │   └── turn.nft                    solo con TURN
 ├── postfix/
@@ -78,21 +79,29 @@ Estándar: el [*Filesystem Hierarchy Standard*](../fuentes/fhs/fhs-3.0.txt) 3.0.
 │   ├── journald.conf.d/
 │   │   └── 00-<app>.conf
 │   └── system/
-│       ├── <app>*.service, <app>*.timer, <app>-backup.path
+│       ├── <app>*.service, <app>*.timer, <app>-backup.path, <app>-peers.path
+│       ├── <app>.service.d/
+│       │   └── central.conf        solo con --central
 │       ├── <app>-task@<tarea>.timer.d/
 │       │   └── calendar.conf       solo con --task
 │       ├── <app>-browser@<tarea>.timer.d/
 │       │   └── calendar.conf       solo con --browser
+│       ├── systemd-journal-remote.service.d/
+│       │   └── <app>.conf          solo con --central
+│       ├── systemd-journal-remote.socket.d/
+│       │   └── <app>.conf          solo con --central
 │       ├── systemd-journal-upload.service.d/
 │       │   └── <app>.conf          solo con --logs
 │       └── valkey-server@<app>.service.d/
 │           └── group.conf
 ├── tmpfiles.d/
-│   └── <app>.conf
+│   ├── <app>.conf
+│   └── <app>-central.conf          solo con --central
 ├── turnserver.conf                 solo con TURN
 ├── valkey/
 │   └── valkey-<app>.conf
 └── wireguard/
+    ├── central.conf                solo con --central
     └── logs.conf                   solo con --logs
 /root/
 ├── .cache/uv/                      la caché de uv de deploy.py
@@ -120,16 +129,20 @@ Estándar: el [*Filesystem Hierarchy Standard*](../fuentes/fhs/fhs-3.0.txt) 3.0.
 │   └── uv
 ├── lib/<app>/
 │   ├── backup-request              el único comando de la receptora
-│   └── mail                        solo con --mail
+│   ├── mail                        solo con --mail
+│   └── peers                       solo con --central
 └── sbin/
     ├── <app>-database              database.py
     └── <app>-deploy                deploy.py
 /var/
 ├── cache/private/<app>-backup/     la caché de restic
+├── log/journal/remote/             el journal de cada máquina, solo con --central
 └── lib/
     ├── <app>/
     │   ├── files/
-    │   └── last-backup             su fecha es la del último respaldo
+    │   ├── last-backup             su fecha es la del último respaldo
+    │   └── peers/                  solo con --central
+    │       └── peers.conf
     ├── <app>-dump/
     │   └── <app>.dump
     └── valkey/
@@ -208,7 +221,7 @@ Estándar: [RFC 8656](../fuentes/rfc/rfc8656.txt).
 Estándar: NIST SP 800-41 Rev. 1, [*Guidelines on Firewalls and Firewall Policy*](../fuentes/nist/sp800-41r1.txt).
 
 - El firewall es el nftables de Debian 13, con `/etc/nftables.conf`, que `install.py` instala y carga. Incluye `/etc/nftables.d/*.nft`, donde una pieza que la app puede no tener agrega sus reglas.
-- Entran el 22 y el 80 por TCP, y el 443 por TCP y por UDP, el del HTTP/3 de Caddy. Con TURN entran también los puertos de «Coturn», y con `--mail`, el 25 por TCP, el de «Correo».
+- Entran el 22 y el 80 por TCP, y el 443 por TCP y por UDP, el del HTTP/3 de Caddy. Con TURN entran también los puertos de «Coturn»; con `--mail`, el 25 por TCP, el de «Correo», y con `--central`, el 51820 por UDP, el del túnel de «Registros», y el 19532 por TCP solo desde ese túnel.
 - Lo que sale no se filtra: la app habla con dominios de terceros, cuyas direcciones cambian.
 - De ICMPv6 entra lo que el [RFC 4890 §4.4.1 y §4.4.2](https://www.rfc-editor.org/rfc/rfc4890.txt) no deja descartar, y de ICMPv4, el tipo 3 y el ping, como en IPv6: la máquina no tiene una red interna que esconder.
 - Lo que entra se descarta salvo lo que deja entrar esta sección, con las mismas reglas en IPv4 y en IPv6 ([NIST SP 800-41 §4](../fuentes/nist/sp800-41r1.txt), [§4.1.2](../fuentes/nist/sp800-41r1.txt) y [§4.1.3](../fuentes/nist/sp800-41r1.txt)).
@@ -219,11 +232,11 @@ Estándar: NIST SP 800-41 Rev. 1, [*Guidelines on Firewalls and Firewall Policy*
 
 ## Máquina
 
-- Cada programa sale de los paquetes de Debian, salvo Caddy: `postgresql`, `postgresql-17-postgis-3` si la app usa PostGIS, `valkey-server`, `restic`, `sudo`, `python3`, `nftables`, `unattended-upgrades`, `systemd-timesyncd` y `ca-certificates`, con el que `deploy.py` comprueba el certificado de GitHub; `coturn` si usa TURN, `postfix` y `ssl-cert` con `--mail`, `systemd-journal-remote` y `wireguard-tools` si envía su journal con `--logs`, `openjdk-21-jre-headless` si tiene una pieza en Java ([java.md](java.md)), y `chromium-headless-shell` si tiene una tarea que maneja un navegador ([fastapi.md](fastapi.md#tareas)).
+- Cada programa sale de los paquetes de Debian, salvo Caddy: `postgresql`, `postgresql-17-postgis-3` si la app usa PostGIS, `valkey-server`, `restic`, `sudo`, `python3`, `nftables`, `unattended-upgrades`, `systemd-timesyncd` y `ca-certificates`, con el que `deploy.py` comprueba el certificado de GitHub; `coturn` si usa TURN, `postfix` y `ssl-cert` con `--mail`, `systemd-journal-remote` y `wireguard-tools` si envía su journal con `--logs` o recibe el de las demás con `--central`, `openjdk-21-jre-headless` si tiene una pieza en Java ([java.md](java.md)), y `chromium-headless-shell` si tiene una tarea que maneja un navegador ([fastapi.md](fastapi.md#tareas)).
 - `caddy` sale de su repositorio APT: recibe cada petición de internet, el de Debian 13 es el 2.6.2, de 2022, y Debian da a sus paquetes en Go un soporte de seguridad limitado, con los arreglos en sus actualizaciones menores. [Debian 13, *Go- and Rust-based packages*](https://www.debian.org/releases/trixie/release-notes/issues.en.html#go-and-rust-based-packages)
 - Antes de instalar, `packages.py` escribe en apt el repositorio de Caddy, `caddy.sources`, con su llave, `caddy.asc`, y la serie de [stack.md](../stack.md#despliegue), en `caddy.pref`: apt no instala otra serie ni el `caddy` de Debian, y sin la serie falla.
 - `unattended-upgrades` instala también cada versión de Caddy de esa serie, por el origen de su repositorio en `/etc/apt/apt.conf.d/51caddy-upgrades`: sin él, Caddy queda en la versión que se instaló. Una serie nueva espera a que la fije stack.md.
-- `sudo python3 packages.py` instala esos paquetes antes de `install.py`, con las mismas `--extension`, `--turn`, `--mail`, `--logs`, `--java` y `--browser` que recibe `install.py`. `packages.py --list` los nombra sin instalarlos, en cualquier sistema: quien despliega ve qué instala antes de entrar a la máquina. `--all` vale por todas las opciones: con `--list`, nombra todo lo que `packages.py` puede instalar.
+- `sudo python3 packages.py` instala esos paquetes antes de `install.py`, con las mismas `--extension`, `--turn`, `--mail`, `--central`, `--logs`, `--java` y `--browser` que recibe `install.py`. `packages.py --list` los nombra sin instalarlos, en cualquier sistema: quien despliega ve qué instala antes de entrar a la máquina. `--all` vale por todas las opciones: con `--list`, nombra todo lo que `packages.py` puede instalar.
 - `sudo python3 swap.py` crea `/swapfile` con lo que le falta al swap para llegar a la memoria, como pide «Valkey», y lo agrega a `/etc/fstab`. Un `/swapfile` que no alcanza lo vuelve a crear, y con tanto swap como memoria no cambia nada.
 - La máquina llega a `install.py` con los paquetes de `packages.py` y el swap de `swap.py`, e `install.py` falla si faltan, o si Caddy no es de la serie de `caddy.pref`.
 - `systemd-timesyncd` sincroniza la hora, e `install.py` falla si no está habilitado: las credenciales temporales de TURN, las sesiones y las fechas del journal dependen del reloj. `systemd-timesyncd` choca con cualquier otro paquete de hora, como `chrony`, y lo reemplaza.
@@ -299,6 +312,11 @@ Estándares: [systemd.exec](../fuentes/systemd/systemd.exec.xml) de systemd y el
 - Equipaggio reconoce cada máquina por la llave de su túnel: el `systemd-journal-remote` de Debian 13 no verifica certificados de cliente, porque está compilado sin GnuTLS.
 - `install.py` genera la llave privada del túnel la primera vez, la conserva en `logs.conf`, con permisos 600, e imprime la pública para registrarla en equipaggio. Con esa llave solo se agregan entradas: no se lee ni se borra lo que ya se envió.
 - `systemd-journal-upload` reintenta sin límite, con `StartLimitIntervalSec=0` en `systemd-journal-upload.service.d/<app>.conf`: la unidad de Debian deja de reintentar después de cinco fallos rápidos, y no vuelve a enviar aunque equipaggio responda de nuevo.
+- Solo la máquina de equipaggio recibe: `install.py --central` levanta el otro extremo del túnel, `wg-quick@central`, con `/etc/wireguard/central.conf`, en `10.77.0.1/24` y el 51820 por UDP. Genera su llave privada la primera vez, la conserva con permisos 600 e imprime la pública, la `--logs-key` de cada máquina que envía. `--central` no va con `--logs`: la máquina de equipaggio no se envía a sí misma.
+- Una máquina que recibe no se reinstala sin `--central`: `install.py` falla si existe `/etc/wireguard/central.conf`, porque cada máquina que envía tiene su llave pública.
+- `systemd-journal-remote` escucha solo en `10.77.0.1:19532`, con `FreeBind=yes`, porque la interfaz puede no existir cuando arranca su socket, y por HTTP: el túnel cifra y reconoce cada máquina por su llave, y el de Debian 13 no tiene GnuTLS. Guarda el journal de cada máquina en `/var/log/journal/remote/remote-<su dirección>.journal`, con `--split-mode=host`. Son los drop-ins `<app>.conf` de `systemd-journal-remote.socket.d/` y de `systemd-journal-remote.service.d/`.
+- La app escribe los `[Peer]` de las máquinas en `/var/lib/<app>/peers/peers.conf`, la carpeta hermana de su `StateDirectory=`, que `sweep` no toca: un borrador y después un cambio de nombre. Solo el servidor la escribe, con `ReadWritePaths=` en `<app>.service.d/central.conf`, y la crea `/etc/tmpfiles.d/<app>-central.conf`, de la cuenta de la app y con permisos 750.
+- `<app>-peers.path` arranca `<app>-peers.service` cada vez que cambia esa carpeta, y `wg-quick@central` lo arranca cada vez que levanta la interfaz: los `[Peer]` viven solo en ella. El servicio corre como `root` `/usr/local/lib/<app>/peers`, que toma solo secciones `[Peer]` con una llave y una dirección `/32` del túnel, falla con cualquier otra línea sin cambiar la interfaz, y las aplica con `wg syncconf`: la app no cambia la interfaz ni su llave. El servicio no tiene límite de arranques, con `StartLimitIntervalSec=0`: una ráfaga de escrituras no deja los `[Peer]` sin aplicar.
 
 ## Respaldos
 
@@ -414,7 +432,8 @@ Estándares: de Valkey, [*Administration*](../fuentes/valkey/admin.md) y [*Secur
 | Que numpy importa con el filtro de llamadas de cada unidad que corre la app, y no sin su excepción de `mbind` | Python con el filtro de cada unidad, por `systemd-run`, con [scripts/infra/seccomp.sh](../scripts/infra/seccomp.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Que `install.py --browser` instala el timer de la tarea en su calendario y falla sin `chromium-headless-shell`, con una tarea que también va en `--task` o con una que tiene unidad propia; que su vuelta termina a la hora; que la tarea abre una página en el Chromium de Debian con Playwright, como la cuenta del servidor, y que sin cada excepción de su filtro, o con `MemoryDenyWriteExecute=`, no la abre; y que una reinstalación sin `--browser` le quita el timer y `uninstall.py` borra la unidad | [scripts/infra/browser.sh](../scripts/infra/browser.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Exposición de cada unidad | `systemd-analyze security --offline=yes --threshold=20 <unidad>`, en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
-| Los puertos que entran, que no entra un origen de enlace local, `169.254.0.0/16`, ni una petición de TURN desde un túnel, y que lo que sale no se filtra, de «Firewall» | `nftables.conf` cargado en el nftables de Debian 13, solo, con `turn.nft` y con `mail.nft`, con conexiones desde otro namespace de red, en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
+| Los puertos que entran, que no entra un origen de enlace local, `169.254.0.0/16`, ni una petición de TURN desde un túnel, y que lo que sale no se filtra, de «Firewall» | `nftables.conf` cargado en el nftables de Debian 13, solo, con `turn.nft`, con `mail.nft` y con `central.nft`, con conexiones desde otro namespace de red, en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
+| Que `install.py --central` falla con `--logs`; levanta el extremo del túnel con su llave, que una segunda corrida conserva, y el receptor solo en `10.77.0.1:19532`; aplica los `[Peer]` que escribe la cuenta de la app cada vez que los escribe, y no aplica un archivo con otra línea o una dirección fuera del túnel; que el journal de una máquina llega por el túnel, a través del firewall, al archivo de su dirección, y que sin `--central` falla en una máquina que recibe | `install.py` en un Debian 13 con systemd, arrancado con `systemd-nspawn`, con la máquina que envía en otro namespace de red, con [scripts/infra/central.sh](../scripts/infra/central.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Que `install.py --mail` falla con un host que no es un nombre; que Postfix recibe de afuera, con STARTTLS, solo el correo para su host, y se lo pasa a la app con `X-Original-To` y su secreto; que entrega sin cambiarlo lo que la app le pasa en `127.0.0.1:25` y le manda a la app el aviso de cada resultado, también si el servidor del destinatario anuncia DSN, y que sin sus dos opciones pasa el pedido del aviso, no avisa y convierte el cuerpo; que acepta el correo más grande de la API, pasado su límite por defecto, y rechaza uno mayor que `message_size_limit`; que con la app caída guarda el mensaje y lo entrega cuando vuelve; que una segunda corrida conserva el secreto, y que sin `--mail` cierra el 25 y borra el programa | `install.py` en un Debian 13 con systemd, arrancado con `systemd-nspawn`, con el servidor del destinatario en otro namespace de red y una app que registra lo que recibe, con [scripts/infra/mail.sh](../scripts/infra/mail.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Que coturn releva hacia internet, y no hacia una red privada o loopback, con otro secreto ni pasada la cuota, y que `denied-peer-ip` sigue los registros de IANA y niega 6to4 | `turnserver.conf` en el coturn de Debian 13, con `turnutils_uclient` desde otro namespace de red, y [scripts/infra/peers.py](../scripts/infra/peers.py), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Que el journal llega al registro central por el túnel de la plantilla, en el archivo de la dirección de su llave, y que otra llave con la misma dirección no llega | `logs.conf` y `journal-upload.conf` con el `systemd-journal-upload` y el WireGuard de Debian 13, desde otro namespace de red, con [scripts/infra/logs.sh](../scripts/infra/logs.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |

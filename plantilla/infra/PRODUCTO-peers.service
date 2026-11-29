@@ -1,0 +1,17 @@
+[Unit]
+Description=PRODUCTO peers of the central log
+After=wg-quick@central.service
+Requires=wg-quick@central.service
+# Each write of the app starts it, and a burst of writes must not leave the peers unapplied.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/PRODUCTO/peers
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+# despliegue.md, «Registros»: the peers live only in the interface, so they go back each time it
+# comes up.
+[Install]
+WantedBy=wg-quick@central.service

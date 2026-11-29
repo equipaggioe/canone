@@ -1,7 +1,7 @@
 """Listen on the ports of the server, or probe them from outside.
 
     python3 network.py listen
-    python3 network.py probe <address> [turn|mail]
+    python3 network.py probe <address> [turn|mail|central]
     python3 network.py out <address>
     python3 network.py invalid <address> <source>
     python3 network.py tunneled <address> <native source>
@@ -24,6 +24,10 @@ TURN_TCP = (3478,)
 TURN_UDP = (3478, 49152, 65535)
 # despliegue.md, «Firewall»: what comes in only with --mail.
 MAIL_TCP = (25,)
+# despliegue.md, «Registros»: the tunnel comes in only with --central, and its receiver only
+# through the tunnel.
+CENTRAL_UDP = (51820,)
+CENTRAL_TCP = (19532,)
 # RFC 8656, 21.4: TURN takes no request from Teredo or 6to4.
 TUNNELED = ("2001:0:102:302::2", "2002:102:302::2")
 TIMEOUT = 2
@@ -44,10 +48,10 @@ def echo(server: socket.socket) -> None:
 
 def listen() -> None:
     """Listen on every port the probe tries."""
-    for port in TCP_OPEN + TCP_CLOSED + TURN_TCP + MAIL_TCP:
+    for port in TCP_OPEN + TCP_CLOSED + TURN_TCP + MAIL_TCP + CENTRAL_TCP:
         server = socket.create_server(("0.0.0.0", port))
         threading.Thread(target=accept, args=(server,), daemon=True).start()
-    for port in UDP_OPEN + UDP_CLOSED + TURN_UDP:
+    for port in UDP_OPEN + UDP_CLOSED + TURN_UDP + CENTRAL_UDP:
         server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         server.bind(("0.0.0.0", port))
         threading.Thread(target=echo, args=(server,), daemon=True).start()
@@ -104,6 +108,9 @@ def probe(address: str, *rules: str) -> None:
             ("tcp", reaches_tcp, TURN_TCP, "turn" in rules),
             ("udp", reaches_udp, TURN_UDP, "turn" in rules),
             ("tcp", reaches_tcp, MAIL_TCP, "mail" in rules),
+            # The relays of TURN, from 49152 to 65535, hold the port of the tunnel.
+            ("udp", reaches_udp, CENTRAL_UDP, "central" in rules or "turn" in rules),
+            ("tcp", reaches_tcp, CENTRAL_TCP, False),
         )
         for port in ports
         if reaches(address, port) != expected

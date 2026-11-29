@@ -1,13 +1,14 @@
 r"""Install the packages of the machine, before install.py.
 
-    sudo python3 packages.py [--extension <name>]... [--turn] [--mail <host>] [--logs]
+    sudo python3 packages.py [--extension <name>]... [--turn] [--mail <host>] [--central] [--logs]
         [--java <piece>]... [--browser <task>=<OnCalendar>]... [--all]
-    python3 packages.py --list [--extension <name>]... [--turn] [--mail <host>] [--logs]
-        [--java <piece>]... [--browser <task>=<OnCalendar>]... [--all]
+    python3 packages.py --list [--extension <name>]... [--turn] [--mail <host>] [--central]
+        [--logs] [--java <piece>]... [--browser <task>=<OnCalendar>]... [--all]
 
---extension, --turn, --mail, --logs, --java and --browser say what install.py receives with the same
-names, and --all stands for all of them: every package this program can install. --list prints the
-packages, one per line, and installs nothing: it runs on any system, also outside the machine.
+--extension, --turn, --mail, --central, --logs, --java and --browser say what install.py receives
+with the same names, and --all stands for all of them: every package this program can install.
+--list prints the packages, one per line, and installs nothing: it runs on any system, also outside
+the machine.
 
 Caddy comes from its own repository: packages.py writes it to apt, with its key, the series of
 stack.md and its origin for unattended-upgrades, before it installs.
@@ -49,6 +50,8 @@ TURN = ("coturn",)
 # despliegue.md, «Correo»: Postfix, and the certificate it offers with STARTTLS.
 MAIL = ("postfix", "ssl-cert")
 LOGS = ("systemd-journal-remote", "wireguard-tools")
+# despliegue.md, «Registros»: the end of the tunnel and the receiver of the journal.
+CENTRAL = ("systemd-journal-remote", "wireguard-tools")
 # despliegue.md, «Máquina»: the JRE of Debian 13 that runs each piece in Java.
 JAVA = ("openjdk-21-jre-headless",)
 # ADR-0172: the Chromium of Debian 13 that a task of install.py --browser drives.
@@ -56,7 +59,13 @@ BROWSER = ("chromium-headless-shell",)
 
 
 def packages(
-    extensions: list[str], turn: bool, mail: bool, logs: bool, java: bool, browser: bool
+    extensions: list[str],
+    turn: bool,
+    mail: bool,
+    central: bool,
+    logs: bool,
+    java: bool,
+    browser: bool,
 ) -> list[str]:
     """Return the packages of a machine with those options of install.py."""
     names = list(BASE)
@@ -66,13 +75,16 @@ def packages(
         names += TURN
     if mail:
         names += MAIL
+    if central:
+        names += CENTRAL
     if logs:
         names += LOGS
     if java:
         names += JAVA
     if browser:
         names += BROWSER
-    return names
+    # One package can come from two options.
+    return list(dict.fromkeys(names))
 
 
 def install(names: list[str]) -> None:
@@ -95,6 +107,9 @@ def main() -> None:
     parser.add_argument("--extension", action="append", default=[], help="like postgis")
     parser.add_argument("--turn", action="store_true", help="the app relays calls with coturn")
     parser.add_argument("--mail", help="the host Postfix answers as, on the machine of equipaggio")
+    parser.add_argument(
+        "--central", action="store_true", help="the machine receives the journal of the others"
+    )
     parser.add_argument("--logs", action="store_true", help="the machine sends its journal")
     parser.add_argument("--java", action="append", default=[], help="a piece in Java")
     parser.add_argument(
@@ -105,13 +120,20 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.all:
         names = packages(
-            list(EXTENSIONS), turn=True, mail=True, logs=True, java=True, browser=True
+            list(EXTENSIONS),
+            turn=True,
+            mail=True,
+            central=True,
+            logs=True,
+            java=True,
+            browser=True,
         )
     else:
         names = packages(
             arguments.extension,
             arguments.turn,
             arguments.mail is not None,
+            arguments.central,
             arguments.logs,
             bool(arguments.java),
             bool(arguments.browser),

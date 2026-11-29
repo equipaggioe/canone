@@ -3,7 +3,7 @@ r"""Install the users, database, units, Valkey, Caddy, firewall, journal, coturn
     python3 install.py <app> <domain> <memory> --admin <name> --key <key> --key <key> \
         --signer <key> --signer <key> --owner <owner> [--private] [--desktop linux|windows|macos] [--mobile <piece>] \
         [--without sweep|web|panel|landing] [--allow <feature>] [--extension <name>] \
-        [--turn [--turn-ip <public ipv4>]] [--mail <host>] \
+        [--turn [--turn-ip <public ipv4>]] [--mail <host>] [--central] \
         [--logs <host:port> --logs-key <key of equipaggio> --logs-ip <address in the tunnel>] \
         [--java <piece>] [--task <task>=<OnCalendar>] [--browser <task>=<OnCalendar>] \
         [--worker <task>] [--development]
@@ -18,7 +18,9 @@ runs with sudo from that account, and --admin, --key and --signer only add keys.
 its own unit, and a worker that no --worker names any more loses its unit.
 
 --mail installs Postfix, for the machine of equipaggio: it delivers the email of the app, and hands
-the mail it receives for <host> to the app.
+the mail it receives for <host> to the app. --central installs, for the same machine, the end
+of the tunnel of the machines that send their journal, its receiver, and the program that applies
+the [Peer] the app writes.
 
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
@@ -92,6 +94,19 @@ LOGS = {
     "journal-upload-retry.conf": f"{UNITS}/systemd-journal-upload.service.d/PRODUCTO.conf",
 }
 UPLOADER = Path("/usr/lib/systemd/systemd-journal-upload")
+# The end of the tunnel, its receiver and the program that applies the [Peer] of the app, only
+# with --central.
+CENTRAL = {
+    "central.conf": "/etc/wireguard/central.conf",
+    "central.nft": "/etc/nftables.d/central.nft",
+    "journal-remote-socket.conf": f"{UNITS}/systemd-journal-remote.socket.d/PRODUCTO.conf",
+    "journal-remote.conf": f"{UNITS}/systemd-journal-remote.service.d/PRODUCTO.conf",
+    "central-tmpfiles.conf": "/etc/tmpfiles.d/PRODUCTO-central.conf",
+    "central-server.conf": f"{UNITS}/PRODUCTO.service.d/central.conf",
+    "peers": "/usr/local/lib/PRODUCTO/peers",
+}
+RECEIVER = Path("/usr/lib/systemd/systemd-journal-remote")
+PEERS_UNIT = "PRODUCTO-peers."
 # The certificates of ca-certificates, which deploy.py checks GitHub against.
 CERTIFICATES = Path("/etc/ssl/certs/ca-certificates.crt")
 # The desktop installer of each system, with the name Caddy serves it by.
@@ -318,6 +333,9 @@ def parse() -> argparse.Namespace:
     parser.add_argument(
         "--mail", type=mail_host, help="the host Postfix answers as and receives for"
     )
+    parser.add_argument(
+        "--central", action="store_true", help="the machine receives the journal of the others"
+    )
     parser.add_argument("--logs", help="the WireGuard endpoint of equipaggio, like host:51820")
     parser.add_argument("--logs-key", help="the WireGuard public key of equipaggio")
     parser.add_argument(
@@ -517,6 +535,37 @@ def check_logs(arguments: argparse.Namespace) -> None:
         )
 
 
+def check_central(arguments: argparse.Namespace) -> None:
+    """Fail on --central without its tools or with --logs.
+
+    Fail without --central on a machine that receives: each machine knows the key of its end.
+    """
+    if not arguments.central:
+        if Path(CENTRAL["central.conf"]).exists():
+            raise SystemExit(
+                "This machine receives the journal of the others, so it needs --central: each one"
+                f" knows the key in {CENTRAL['central.conf']}."
+            )
+        return
+    if arguments.logs is not None:
+        raise SystemExit("--central receives the journal, and the machine sends none with --logs.")
+    if shutil.which("wg-quick") is None or not RECEIVER.is_file():
+        raise SystemExit(
+            "wireguard-tools or systemd-journal-remote is not installed, and --central needs them."
+        )
+
+
+def central_key() -> str:
+    """Return the private key of the end of the tunnel, new the first time: machines know it."""
+    config = Path(CENTRAL["central.conf"])
+    if config.is_file():
+        for line in config.read_text(encoding="utf-8").splitlines():
+            if line.startswith("PrivateKey = "):
+                return line.removeprefix("PrivateKey = ")
+    key = subprocess.run(["wg", "genkey"], capture_output=True, text=True, check=True)
+    return key.stdout.strip()
+
+
 def logs_key() -> str:
     """Return the private key of the tunnel, new the first time: equipaggio knows its pair."""
     config = Path(LOGS["logs.conf"])
@@ -592,6 +641,7 @@ def main() -> None:
     if arguments.browser and not CHROMIUM.is_file():
         raise SystemExit("chromium-headless-shell is not installed, and --browser needs it.")
     check_logs(arguments)
+    check_central(arguments)
     check_tasks(arguments.task + arguments.browser, arguments.worker)
     admin = find_admin(arguments)
     check_keys(arguments.key + arguments.signer)
@@ -613,6 +663,7 @@ def main() -> None:
         "TUNEL": str(arguments.logs_ip),
         "CENTRAL": arguments.logs_key or "",
         "EXTREMO": arguments.logs or "",
+        "PRIVADA": central_key() if arguments.central else "",
         # ADR-0106: what deploy.py downloads, written as Python.
         "DUENO": arguments.owner,
         "PRIVADO": repr(arguments.private),
@@ -666,6 +717,8 @@ def main() -> None:
         skipped += (BROWSER_UNIT,)
     if not arguments.worker:
         skipped += (WORKER_UNIT,)
+    if not arguments.central:
+        skipped += (PEERS_UNIT,)
     triggers = []
     for source in sorted(HERE.glob("PRODUCTO*")):
         if source.name.startswith(skipped):
@@ -691,6 +744,20 @@ def main() -> None:
     else:
         Path(MAIL["mail.nft"]).unlink(missing_ok=True)
         Path(MAIL["mail"].replace("PRODUCTO", app)).unlink(missing_ok=True)
+    # The end of the tunnel of the machines that send, and the [Peer] the app writes for them.
+    if arguments.central:
+        for name, target in CENTRAL.items():
+            write(HERE / name, Path(target.replace("PRODUCTO", app)), values)
+        Path(CENTRAL["central.conf"]).chmod(0o600)
+        Path(CENTRAL["peers"].replace("PRODUCTO", app)).chmod(0o755)
+        subprocess.run(
+            ["systemd-tmpfiles", "--create", f"/etc/tmpfiles.d/{app}-central.conf"], check=True
+        )
+    else:
+        for name, target in CENTRAL.items():
+            Path(target.replace("PRODUCTO", app)).unlink(missing_ok=True)
+        for suffix in ("service", "path"):
+            (UNITS / f"{PEERS_UNIT.replace('PRODUCTO', app)}{suffix}").unlink(missing_ok=True)
     subprocess.run(["systemd-tmpfiles", "--create", f"/etc/tmpfiles.d/{app}.conf"], check=True)
     subprocess.run(["sysctl", "--system"], check=True)
     # ADR-0093: what comes in is denied unless the ruleset lists it.
@@ -725,6 +792,16 @@ def main() -> None:
     if arguments.mail:
         subprocess.run(["systemctl", "enable", "postfix.service"], check=True)
         subprocess.run(["systemctl", "restart", "postfix.service"], check=True)
+    if arguments.central:
+        peers = f"{PEERS_UNIT.replace('PRODUCTO', app)}service"
+        subprocess.run(["systemctl", "enable", "systemd-journal-remote.socket", peers], check=True)
+        subprocess.run(["systemctl", "restart", "systemd-journal-remote.socket"], check=True)
+        subprocess.run(["systemctl", "enable", "wg-quick@central.service"], check=True)
+        subprocess.run(["systemctl", "restart", "wg-quick@central.service"], check=True)
+        public = subprocess.run(
+            ["wg", "pubkey"], input=values["PRIVADA"], capture_output=True, text=True, check=True
+        )
+        print(f"The key of the central log, for --logs-key: {public.stdout.strip()}")
     if arguments.logs:
         for unit in ("wg-quick@logs.service", "systemd-journal-upload.service"):
             subprocess.run(["systemctl", "enable", unit], check=True)

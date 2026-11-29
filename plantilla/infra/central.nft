@@ -1,0 +1,4 @@
+# despliegue.md, «Registros»: with --central, the machines reach the tunnel from the internet, and
+# the receiver of the journal only through it.
+add rule inet filter input udp dport 51820 accept
+add rule inet filter input iifname "central" tcp dport 19532 accept

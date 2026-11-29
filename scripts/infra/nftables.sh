@@ -1,9 +1,10 @@
 #!/bin/sh
 # Loads the ruleset in a server namespace and probes it from a client namespace, also from a source
-# that is never valid. With the rules of TURN or of the mail, it puts them where the ruleset includes
-# them, as install.py --turn or --mail does, and probes them; those of TURN also from Teredo and 6to4.
+# that is never valid. With the rules of TURN, of the mail or of the central log, it puts them where
+# the ruleset includes them, as install.py --turn, --mail or --central does, and probes them; those of
+# TURN also from Teredo and 6to4.
 #
-#     sh nftables.sh <ruleset> [<turn.nft or mail.nft>]
+#     sh nftables.sh <ruleset> [<turn.nft, mail.nft or central.nft>]
 set -eu
 here=$(dirname "$0")
 listener=
@@ -12,7 +13,7 @@ cleanup() {
     if [ -n "$listener" ]; then kill "$listener" 2>/dev/null || true; fi
     ip netns del server 2>/dev/null || true
     ip netns del client 2>/dev/null || true
-    rm -f /etc/nftables.d/turn.nft /etc/nftables.d/mail.nft
+    rm -f /etc/nftables.d/turn.nft /etc/nftables.d/mail.nft /etc/nftables.d/central.nft
     exit "$status"
 }
 trap cleanup EXIT

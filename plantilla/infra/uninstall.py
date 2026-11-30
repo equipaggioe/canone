@@ -195,7 +195,9 @@ def remove_app(app: str) -> None:
     systemctl("daemon-reload")
     if journal_changed:
         systemctl("restart", "systemd-journald.service")
-    systemctl("reload", "caddy.service", "ssh.service", "postgresql@17-main.service")
+    systemctl("reload", "caddy.service", "postgresql@17-main.service")
+    # install.py: where ssh.socket hands the port to sshd, a reload cannot bind it again.
+    systemctl("restart", "ssh.service")
 
 
 def remove_machine() -> None:

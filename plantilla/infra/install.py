@@ -811,7 +811,10 @@ def main() -> None:
         )
         print(f"The key of this machine, for equipaggio: {public.stdout.strip()}")
     subprocess.run(["sshd", "-t"], check=True)
-    subprocess.run(["systemctl", "reload", "ssh.service"], check=True)
+    # A reload fails where ssh.socket hands the port to sshd: on SIGHUP sshd runs itself again and
+    # cannot bind the port systemd holds. Seen on 2026-11-30 on a Debian 13.8 of a provider. A
+    # restart keeps the open sessions.
+    subprocess.run(["systemctl", "restart", "ssh.service"], check=True)
     # ADR-0084: the console of the provider takes the account that administers, not root.
     subprocess.run(["passwd", "--lock", "root"], check=True)
 

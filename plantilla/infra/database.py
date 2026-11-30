@@ -63,7 +63,8 @@ def create_database(app: str, extensions: list[str]) -> None:
         f"\\connect {app}",
         # An extension that is not trusted, like postgis, needs a
         # superuser.
-        *(f"CREATE EXTENSION IF NOT EXISTS {name};" for name in extensions),
+        # Quoted: a name like uuid-ossp is not an identifier without the quotes.
+        *(f'CREATE EXTENSION IF NOT EXISTS "{name}";' for name in extensions),
         # The reader sees what the owner creates, and changes nothing.
         f"ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public "
         f"GRANT SELECT ON TABLES TO {reader};",

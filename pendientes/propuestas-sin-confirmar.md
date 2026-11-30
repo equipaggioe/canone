@@ -29,6 +29,8 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 
 | [0257](../adr/0257-una-app-de-flutter-publicada-en-la-web-es-una-pwa-en-su-propio-host.md) | Entero, en estado «Propuesta»: la PWA de una app de Flutter en su propio host, `PWAS` de `clients.py`, `RELEASE_<PIEZA>_WEB`, `install.py --pwa`, la URL de hash, la CSP y el service worker |
 | [0258](../adr/0258-una-app-de-flutter-en-la-web-usa-la-passkey-con-navigator-credentials.md) | Entero, en estado «Propuesta»: en la web, una app de Flutter usa la passkey con `navigator.credentials` y entra por `/api/auth/passkey/cookie` |
+| [0259](../adr/0259-el-stack-de-flutter-suma-geolocator-clock-fake-async-y-flutter-launcher-icons.md) | Entero, en estado «Propuesta»: geolocator, clock, fake_async y flutter_launcher_icons en el bloque de Flutter de `stack.md` |
+| [0260](../adr/0260-el-stack-de-sveltekit-suma-uqr-para-dibujar-un-codigo-qr.md) | Entero, en estado «Propuesta»: `uqr` en el bloque de SvelteKit de `stack.md` |
 
 ## Qué hay que decidir
 

@@ -27,6 +27,9 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 | [0255](../adr/0255-la-maquina-de-equipaggio-entrega-el-correo-con-postfix-y-le-pasa-a-la-app-lo-que-recibe.md) | Puntos 4 a 7: un solo host para Postfix, el envío solo por IPv4, el certificado de `ssl-cert` y la forma en que el programa le pasa el mensaje a la API |
 | [0256](../adr/0256-la-maquina-de-equipaggio-recibe-el-journal-con-install-py-central-y-aplica-los-peer-de-la-app.md) | Puntos 3 a 6: la carpeta de los `[Peer]` es la hermana del `StateDirectory=` y el servidor la escribe con `ReadWritePaths=`, el programa de root que solo acepta una llave y una dirección del túnel, la unidad que vigila la carpeta y arranca con la interfaz, sin límite de arranques, y que `--central` no va con `--logs` ni falta en una máquina que recibe |
 
+| [0257](../adr/0257-una-app-de-flutter-publicada-en-la-web-es-una-pwa-en-su-propio-host.md) | Entero, en estado «Propuesta»: la PWA de una app de Flutter en su propio host, `PWAS` de `clients.py`, `RELEASE_<PIEZA>_WEB`, `install.py --pwa`, la URL de hash, la CSP y el service worker |
+| [0258](../adr/0258-una-app-de-flutter-en-la-web-usa-la-passkey-con-navigator-credentials.md) | Entero, en estado «Propuesta»: en la web, una app de Flutter usa la passkey con `navigator.credentials` y entra por `/api/auth/passkey/cookie` |
+
 ## Qué hay que decidir
 
 Cada fila, por separado: si se confirma, su ADR dice en el estado quién la confirmó y cuándo; si no,

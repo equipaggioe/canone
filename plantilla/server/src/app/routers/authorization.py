@@ -78,8 +78,14 @@ async def grant(session: SessionDep, body: Grant, caller: ClientDep) -> Redirect
 
 @router.get("/web/start")
 async def web_start(request: Request) -> Response:
-    """Start the web flow: its state and verifier wait in Valkey."""
-    key, url = await authorization.start_web(request.headers.get("host", ""))
+    """Start the web flow of a surface.
+
+    Its state and its verifier wait in Valkey.
+    """
+    surface = request.query_params.get("surface", "")
+    if surface not in clients.SURFACES:
+        return invalid(request)
+    key, url = await authorization.start_web(surface)
     response = see_other(url)
     response.set_cookie(
         FLOW_COOKIE,
@@ -100,7 +106,7 @@ async def web_return(
     caller: ClientDep,
     flow_key: Annotated[str | None, Cookie(alias=FLOW_COOKIE)] = None,
 ) -> Response:
-    """Exchange the code of the web, set its cookie, go to the app."""
+    """Exchange the code, set the cookie, go to the surface."""
     params, _ = query(request)
     flow = await authorization.take_flow(flow_key) if flow_key else None
     if flow is None or "error" in params or params.get("state") != flow.state:
@@ -112,7 +118,7 @@ async def web_return(
     exchange = {
         "code": params.get("code", ""),
         "client_id": clients.WEB,
-        "redirect_uri": clients.web_return(request.headers.get("host", "")),
+        "redirect_uri": clients.web_return(),
         "code_verifier": flow.verifier,
     }
     account = await authorization.redeem(session, {k: v for k, v in exchange.items() if v})
@@ -120,7 +126,7 @@ async def web_return(
     token, session_id = await sessions.open_web(session, account, caller, language)
     await recovery.signed_in(session, account, caller)
     await authorization.spent(exchange["code"], session_id)
-    response = see_other("/")
+    response = see_other(f"/{flow.surface}/")
     response.delete_cookie(FLOW_COOKIE, path="/", secure=True, httponly=True, samesite="strict")
     sessions.set_cookie(response, token)
     return response

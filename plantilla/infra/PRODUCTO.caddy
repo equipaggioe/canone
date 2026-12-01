@@ -1,0 +1,9 @@
+DOMINIO {
+	import site PRODUCTO "PERMISOS"
+	# The pieces the app has, which install.py writes in a folder of its own.
+	import PRODUCTO/*.caddy
+	# A path that no piece serves.
+	handle {
+		respond 404
+	}
+}

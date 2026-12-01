@@ -19,7 +19,7 @@ from app.config import settings
 from app.models.account.account import Account
 from app.models.account.passkey import Passkey
 
-ORIGIN = f"https://app.{settings.domain}"
+ORIGIN = f"https://{settings.domain}"
 UP, UV, BE, BS, AT, ED = 0x01, 0x04, 0x08, 0x10, 0x40, 0x80
 
 

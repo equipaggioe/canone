@@ -2,7 +2,8 @@
 # Runs install.py on a Debian 13 with systemd running: a new machine needs two --signer, which
 # go to allowed_signers for the namespace deploy.py checks and are only added afterwards; it fails
 # without systemd-timesyncd enabled, without ca-certificates or with a Caddy of another series; apt
-# reads the automatic reboot at 04:00; credentials.py
+# reads the automatic reboot at 04:00; the site of the domain imports only the pieces of the last
+# run, and without a landing its root goes to the web, or to the panel without a web; credentials.py
 # encrypts each field where its unit loads it; Valkey opens only its socket, for the group of the
 # app, with its maxmemory; root has no password, and an account of the app does not administer; and
 # a name of the app that would make an account systemd does not take fails; the keys of the
@@ -74,6 +75,23 @@ test "$(wc -l < "$signers")" = 2
 run --signer "$(key s3)" --signer "$(key s1)"
 test "$(wc -l < "$signers")" = 3
 grep -qF "$(key s3)" "$signers"
+
+step "The site imports only the pieces of the last run, and without a landing the root goes to a surface"
+sites=/etc/caddy/sites
+pieces() { ls "$sites/demo" | tr '
+' ' '; }
+test -f "$sites/demo.caddy"
+test "$(pieces)" = "demo-landing.caddy demo-panel.caddy demo-web.caddy "
+run --without landing
+test "$(pieces)" = "demo-panel.caddy demo-root.caddy demo-web.caddy "
+grep -qx 'redir / /web/' "$sites/demo/demo-root.caddy"
+run --without landing --without web
+test "$(pieces)" = "demo-panel.caddy demo-root.caddy "
+grep -qx 'redir / /panel/' "$sites/demo/demo-root.caddy"
+run --without landing --without web --without panel
+test "$(pieces)" = ""
+run
+test "$(pieces)" = "demo-landing.caddy demo-panel.caddy demo-web.caddy "
 
 step "Without systemd-timesyncd enabled, it fails"
 systemctl disable --quiet systemd-timesyncd.service

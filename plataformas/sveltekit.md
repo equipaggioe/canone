@@ -289,6 +289,7 @@ Estándar: [*Static site generation*](../fuentes/sveltekit/adapter-static.md) de
 
 - El adaptador es `adapter-static`: Caddy sirve la web como archivos estáticos.
 - `adapter-static` lleva un `fallback`, que sirve las páginas con `ssr = false` de [Opciones de página](#opciones-de-página): no tienen HTML prerenderizado.
+- `paths.base` es la ruta en que Caddy sirve la pieza: `/web` en `web/` y `/panel` en `panel/`. `landing/` va en la raíz, sin `paths.base` ([despliegue.md](despliegue.md#caddy)).
 - Una pieza con páginas `ssr = false` lleva el `fallback` `200.html`, y no `index.html`, que chocaría con la portada prerenderizada ([Static site generation, *fallback*](../fuentes/sveltekit/adapter-static.md)).
 - Una pieza sin páginas `ssr = false`, toda prerenderizada como una landing, lleva el `fallback` `404.html`: Caddy lo sirve con un 404 a una ruta que no existe, y SvelteKit dibuja en él la página de error ([Static site generation, *GitHub Pages*](../fuentes/sveltekit/adapter-static.md), [ADR-0142](../adr/0142-una-pieza-prerenderizada-responde-404-con-su-pagina.md)).
 - El layout raíz exporta `prerender = true`, y se prerenderizan todas las páginas que pueden prerenderizarse ([Static site generation, *Usage*](../fuentes/sveltekit/adapter-static.md)).
@@ -311,6 +312,7 @@ Estándar: [*Static site generation*](../fuentes/sveltekit/adapter-static.md) de
 | `includeIgnoreFile` en `eslint.config.js` y `pnpm-lock.yaml` en `.prettierignore` | [scripts/verificar.py](../scripts/verificar.py) |
 | El proxy de `/api` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | El modo `hash`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `style-src-attr 'unsafe-inline'` y `assetsInlineLimit: 0` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
+| `paths.base` de `web/`, `panel/` y `landing/` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | `script-src` sin `'strict-dynamic'` | La prueba de Playwright de cada página en CI, que falla con el `securitypolicyviolation` del `import()` bloqueado |
 | `separators: [':']` en `uno.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | Ni `$:`, `export let`, `$$props`, `$$restProps`, `on:`, `<slot>`, `<svelte:component>` ni `<svelte:self>` | `compilerOptions: { runes: true }` y `svelte-check --fail-on-warnings` en CI |

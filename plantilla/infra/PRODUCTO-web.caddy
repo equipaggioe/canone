@@ -1,5 +1,5 @@
-app.DOMINIO {
-	import surface PRODUCTO web "PERMISOS"
-	# Only the landing is public.
+redir /web /web/
+handle_path /web/* {
+	import piece PRODUCTO web
 	header X-Robots-Tag "noindex, nofollow"
 }

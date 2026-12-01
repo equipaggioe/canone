@@ -1,17 +1,20 @@
 #!/bin/sh
 # Runs the Caddyfile and the sites of plantilla/infra in Caddy, with a server on 8000 that counts
-# what reaches it: each host serves its piece with the headers of Security Headers, the
-# Permissions-Policy of install.py and its charset, without Server, X-Powered-By, COEP nor the
-# headers the cheat sheet advises against, only the landing is indexed, also under /api/*, a piece
-# without index.html serves 200.html at its root and at any other route, one without 200.html
-# answers a route that does not exist with its 404.html and a 404, /api/* carries the headers too
-# and no-store unless the server set its own Cache-Control, a body over its limit gets 413, by its
-# Content-Length or cut by request_body, and never reaches the server whole, and /downloads/ serves
-# the installers. Caddy signs its own certificates.
+# what reaches it: the domain serves the landing at /, the web at /web/ and the panel at /panel/,
+# each with the headers of Security Headers, the Permissions-Policy of install.py and its charset,
+# without Server, X-Powered-By, COEP nor the headers the cheat sheet advises against, /web and
+# /panel go to their folder, only the landing is indexed, also under /api/*, a piece without
+# index.html serves 200.html at its root and at any other route, one without 200.html answers a
+# route that does not exist with its 404.html and a 404, /api/* carries the headers too and
+# no-store unless the server set its own Cache-Control, a body over its limit gets 413, by its
+# Content-Length or cut by request_body, and never reaches the server whole, /downloads/ serves the
+# installers, without a landing the root goes to the web, or to the panel without a web, and a path
+# that no piece serves answers 404. Caddy signs its own certificates.
 #
 #     sh caddy.sh <canone>
 set -eu
 canone=$1
+infra=$canone/plantilla/infra
 work=$(mktemp -d)
 pids=
 cleanup() {
@@ -23,7 +26,7 @@ cleanup() {
 trap cleanup EXIT
 step() { printf '\n== %s\n' "$*"; }
 # The placeholders take the values install.py writes, here with --allow geolocation.
-policy=$(python3 - "$canone/plantilla/infra" <<'EOF'
+policy=$(python3 - "$infra" <<'EOF'
 import sys
 
 sys.path.insert(0, sys.argv[1])
@@ -32,12 +35,27 @@ import install
 print(", ".join(f"{name}=(self)" if name == "geolocation" else f"{name}=()" for name in install.FEATURES))
 EOF
 )
-mkdir -p "$work/caddy/sites"
-printf '{\n\tlocal_certs\n\tskip_install_trust\n}\n' | cat - "$canone/plantilla/infra/Caddyfile" > "$work/caddy/Caddyfile"
-for site in "$canone"/plantilla/infra/PRODUCTO-*.caddy; do
+sites=$work/caddy/sites
+mkdir -p "$sites"
+printf '{\n\tlocal_certs\n\tskip_install_trust\n}\n' | cat - "$infra/Caddyfile" > "$work/caddy/Caddyfile"
+# Writes a site of plantilla/infra as install.py does: the site in sites/, a piece in sites/app/.
+place() {
+    target=$sites/app/$(basename "$1" | sed s/PRODUCTO/app/)
+    if [ "$(basename "$1")" = PRODUCTO.caddy ]; then target=$sites/app.caddy; fi
     sed -e s/PRODUCTO/app/g -e s/DOMINIO/example.com/g -e "s/PERMISOS/$policy/g" \
-        "$site" > "$work/caddy/sites/$(basename "$site")"
-done
+        -e "s/ENTRADA/$2/g" "$1" > "$target"
+}
+# Writes the pieces it receives in a new sites/app/, and reloads Caddy if it runs.
+pieces() {
+    rm -rf "$sites/app"
+    mkdir "$sites/app"
+    entry=$1
+    shift
+    for piece in "$@"; do place "$infra/PRODUCTO-$piece.caddy" "$entry"; done
+    if [ -n "$pids" ]; then caddy reload --config "$work/caddy/Caddyfile"; fi
+}
+place "$infra/PRODUCTO.caddy" ""
+pieces "" landing web panel
 for piece in web panel landing; do
     mkdir -p "/srv/app/current/$piece"
     echo "$piece" > "/srv/app/current/$piece/index.html"
@@ -88,18 +106,14 @@ python3 "$work/server.py" 2> "$work/server.log" &
 pids="$pids $!"
 caddy run --config "$work/caddy/Caddyfile" > "$work/caddy.log" 2>&1 &
 pids="$pids $!"
-https() {
-    host=$1
-    shift
-    curl -sk --resolve "$host:443:127.0.0.1" --resolve "$host:80:127.0.0.1" "$@"
-}
+https() { curl -sk --resolve example.com:443:127.0.0.1 --resolve example.com:80:127.0.0.1 "$@"; }
 i=0
-until https app.example.com -o /dev/null https://app.example.com/; do
+until https -o /dev/null https://example.com/; do
     i=$((i + 1))
     if [ "$i" -ge 50 ]; then cat "$work/caddy.log"; exit 1; fi
     sleep 0.2
 done
-status() { https app.example.com -o /dev/null -w '%{http_code}' "$@"; }
+status() { https -o /dev/null -w '%{http_code}' "$@"; }
 reached() { grep -c -- "$1" "$work/server.log" || true; }
 headers() {
     grep -qix 'strict-transport-security: max-age=63072000; includeSubDomains; preload' "$1"
@@ -116,13 +130,16 @@ headers() {
         if grep -qi "^$name:" "$1"; then echo "$name in $1"; exit 1; fi
     done
 }
-
-step "Each host serves its piece, with the headers and its charset, and only the landing is indexed"
-for pair in example.com:landing app.example.com:web panel.example.com:panel; do
-    host=${pair%%:*}
-    https "$host" -D "$work/headers" -o "$work/body" "https://$host/"
-    test "$(cat "$work/body")" = "${pair#*:}"
+# Asks for a URL and leaves its headers in $work/clean and its body in $work/body.
+fetch() {
+    https -D "$work/headers" -o "$work/body" "$@"
     tr -d '\r' < "$work/headers" > "$work/clean"
+}
+
+step "Each path serves its piece, with the headers and its charset, and only the landing is indexed"
+for pair in /:landing /web/:web /panel/:panel; do
+    fetch "https://example.com${pair%%:*}"
+    test "$(cat "$work/body")" = "${pair#*:}"
     headers "$work/clean"
     grep -qix 'content-type: text/html; charset=utf-8' "$work/clean"
     if [ "${pair#*:}" = landing ]; then
@@ -132,73 +149,94 @@ for pair in example.com:landing app.example.com:web panel.example.com:panel; do
     fi
 done
 
+step "/web and /panel go to their folder"
+for piece in web panel; do
+    fetch "https://example.com/$piece"
+    grep -qx "location: /$piece/" "$work/clean"
+done
+
 step "A piece without index.html serves 200.html at its root and at any other route"
 rm /srv/app/current/panel/index.html
 echo fallback > /srv/app/current/panel/200.html
-test "$(https panel.example.com https://panel.example.com/)" = fallback
-test "$(https panel.example.com https://panel.example.com/login)" = fallback
-test "$(https example.com https://example.com/)" = landing
+test "$(https https://example.com/panel/)" = fallback
+test "$(https https://example.com/panel/login)" = fallback
+test "$(https https://example.com/)" = landing
 
 step "A piece without 200.html answers a route that does not exist with its 404.html, a 404 and the headers"
 echo missing > /srv/app/current/landing/404.html
-code=$(https example.com -D "$work/headers" -o "$work/body" -w '%{http_code}' https://example.com/nothing)
+code=$(https -D "$work/headers" -o "$work/body" -w '%{http_code}' https://example.com/nothing)
 test "$code" = 404
 test "$(cat "$work/body")" = missing
 tr -d '\r' < "$work/headers" > "$work/clean"
 headers "$work/clean"
 grep -qix 'content-type: text/html; charset=utf-8' "$work/clean"
 grep -qix 'x-robots-tag: index, follow' "$work/clean"
-test "$(https example.com https://example.com/)" = landing
+test "$(https https://example.com/)" = landing
 # A prerendered page with data: page.html, and page/ with its __data.json.
 echo privacy > /srv/app/current/landing/privacy.html
 mkdir /srv/app/current/landing/privacy
 echo '{}' > /srv/app/current/landing/privacy/__data.json
-test "$(https example.com https://example.com/privacy)" = privacy
-test "$(https example.com https://example.com/privacy/__data.json)" = '{}'
+test "$(https https://example.com/privacy)" = privacy
+test "$(https https://example.com/privacy/__data.json)" = '{}'
 # A page built as a folder with its index.html.
 mkdir /srv/app/current/landing/help
 echo help > /srv/app/current/landing/help/index.html
-test "$(https example.com https://example.com/help)" = help
+test "$(https https://example.com/help)" = help
 # Without 404.html either, Caddy answers 404 with no page.
-test "$(status https://app.example.com/nothing)" = 404
+test "$(status https://example.com/web/nothing)" = 404
 # With 200.html, a route that does not exist is still the fallback's.
-test "$(https panel.example.com https://panel.example.com/nothing)" = fallback
+test "$(https https://example.com/panel/nothing)" = fallback
 
-step "/api/* reaches the server with the headers, and is not cached nor indexed on any host"
-for host in example.com app.example.com panel.example.com; do
-    https "$host" -D "$work/headers" -o /dev/null "https://$host/api/ping"
-    tr -d '\r' < "$work/headers" > "$work/clean"
-    headers "$work/clean"
-    grep -qix 'cache-control: no-store' "$work/clean"
-    grep -qix 'x-robots-tag: noindex, nofollow' "$work/clean"
-done
-test "$(reached 'GET /api/ping')" = 3
+step "/api/* reaches the server with the headers, and is not cached nor indexed"
+fetch https://example.com/api/ping
+headers "$work/clean"
+grep -qix 'cache-control: no-store' "$work/clean"
+grep -qix 'x-robots-tag: noindex, nofollow' "$work/clean"
+test "$(reached 'GET /api/ping')" = 1
 
 step "A Cache-Control of the server stays"
-https app.example.com -D "$work/headers" -o /dev/null https://app.example.com/api/cached
-tr -d '\r' < "$work/headers" > "$work/clean"
+fetch https://example.com/api/cached
 grep -qix 'cache-control: max-age=60' "$work/clean"
 if grep -qix 'cache-control: no-store' "$work/clean"; then exit 1; fi
 
 step "A body up to its limit reaches the server: 1 MB, and 10 MB in multipart"
 head -c 1000000 /dev/zero > "$work/1mb"
 head -c 9999000 /dev/zero > "$work/10mb"
-test "$(status -H 'Content-Type: application/json' --data-binary @"$work/1mb" https://app.example.com/api/small)" = 200
+test "$(status -H 'Content-Type: application/json' --data-binary @"$work/1mb" https://example.com/api/small)" = 200
 test "$(reached 'POST /api/small 1000000')" = 1
-test "$(status -F file=@"$work/10mb" https://app.example.com/api/upload)" = 200
+test "$(status -F file=@"$work/10mb" https://example.com/api/upload)" = 200
 test "$(reached 'POST /api/upload')" = 1
 
 step "Over the limit, 413 by its Content-Length, and nothing reaches the server"
 head -c 1000001 /dev/zero > "$work/1mb+"
 head -c 10000001 /dev/zero > "$work/10mb+"
-test "$(status -H 'Content-Type: application/json' --data-binary @"$work/1mb+" https://app.example.com/api/big)" = 413
-test "$(status -F file=@"$work/10mb+" https://app.example.com/api/huge)" = 413
+test "$(status -H 'Content-Type: application/json' --data-binary @"$work/1mb+" https://example.com/api/big)" = 413
+test "$(status -F file=@"$work/10mb+" https://example.com/api/huge)" = 413
 test "$(reached /api/big)" = 0
 test "$(reached /api/huge)" = 0
 
 step "Over the limit without a Content-Length, request_body cuts it with 413"
-test "$(status --http1.1 -H 'Content-Type: application/json' -H 'Transfer-Encoding: chunked' --data-binary @"$work/1mb+" https://app.example.com/api/chunked)" = 413
+test "$(status --http1.1 -H 'Content-Type: application/json' -H 'Transfer-Encoding: chunked' --data-binary @"$work/1mb+" https://example.com/api/chunked)" = 413
 if grep -q 'POST /api/chunked 1000001' "$work/server.log"; then exit 1; fi
 
 step "/downloads/ serves the installers"
-test "$(https app.example.com https://app.example.com/downloads/desktop-linux.bin)" = installer
+test "$(https https://example.com/downloads/desktop-linux.bin)" = installer
+
+step "Without a landing, the root goes to the web, and a path that no piece serves answers 404"
+pieces web root web panel
+fetch https://example.com/
+grep -qx 'location: /web/' "$work/clean"
+headers "$work/clean"
+test "$(status https://example.com/nothing)" = 404
+test "$(https https://example.com/web/)" = web
+
+step "Without a landing nor a web, the root goes to the panel"
+pieces panel root panel
+fetch https://example.com/
+grep -qx 'location: /panel/' "$work/clean"
+
+step "Without pieces, the root answers 404 and /api/* still reaches the server"
+pieces ""
+test "$(status https://example.com/)" = 404
+test "$(status https://example.com/api/alone)" = 200
+test "$(reached 'GET /api/alone')" = 1

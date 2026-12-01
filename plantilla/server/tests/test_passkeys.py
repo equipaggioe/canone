@@ -120,15 +120,14 @@ async def test_challenge_is_used_once(
     ("origin", "status"),
     [
         (f"https://{settings.domain}", 200),
-        (f"https://app.{settings.domain}", 200),
-        (f"https://panel.{settings.domain}", 200),
         (APP, 200),
         ("https://evil.example", 401),
-        (f"http://app.{settings.domain}", 401),
+        (f"https://app.{settings.domain}", 401),
+        (f"http://{settings.domain}", 401),
         ("android:apk-key-hash:other", 401),
     ],
 )
-async def test_origin_is_a_web_surface_or_an_app(
+async def test_origin_is_the_domain_or_an_app(
     client: AsyncClient,
     account: Account,
     passkey: Authenticator,

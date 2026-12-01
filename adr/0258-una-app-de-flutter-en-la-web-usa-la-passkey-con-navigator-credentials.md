@@ -18,7 +18,7 @@ cuenta (`POST /api/auth/recovery/passkey`). El plugin `passkey` de la plantilla 
 implementación web.
 
 La PWA corre en un origin de la lista de las passkeys
-([ADR-0257](0257-una-app-de-flutter-publicada-en-la-web-es-una-pwa-en-su-propio-host.md)), y la web
+([ADR-0257](0257-una-app-de-flutter-publicada-en-la-web-es-una-pwa-en-su-propia-ruta.md)), y la web
 de SvelteKit ya llama a WebAuthn desde su propia página.
 
 ## Decisión

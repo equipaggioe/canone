@@ -183,25 +183,28 @@ async def spent(code: str, session_id: UUID) -> None:
 
 @dataclass(frozen=True)
 class Flow:
-    """The web flow that the server runs: its state and its verifier."""
+    """The web flow of the server: its state, verifier and surface."""
 
     state: str
     verifier: str
+    surface: str
 
 
-async def start_web(host: str) -> tuple[str, str]:
+async def start_web(surface: str) -> tuple[str, str]:
     """Start the web flow of a surface; return its ID and request URL.
 
     The verifier is 32 random bytes in base64url.
     """
-    flow = Flow(state=secrets.token_urlsafe(32), verifier=secrets.token_urlsafe(32))
+    flow = Flow(
+        state=secrets.token_urlsafe(32), verifier=secrets.token_urlsafe(32), surface=surface
+    )
     key = secrets.token_urlsafe(32)
     await store.client.set(f"auth:flow:{digest(key)}", json.dumps(asdict(flow)), ex=LIFETIME)
     query = urlencode(
         {
             "response_type": "code",
             "client_id": clients.WEB,
-            "redirect_uri": clients.web_return(host),
+            "redirect_uri": clients.web_return(),
             "code_challenge": challenge_of(flow.verifier),
             "code_challenge_method": S256,
             "state": flow.state,

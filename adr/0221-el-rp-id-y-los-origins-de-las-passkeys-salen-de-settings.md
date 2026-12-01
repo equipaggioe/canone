@@ -1,6 +1,6 @@
 # ADR-0221 · El RP ID y los origins de las passkeys salen de `Settings`
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 2 lo reemplaza el [ADR-0262](0262-cada-superficie-tiene-su-ruta-en-el-dominio-y-la-web-y-el-panel-comparten-la-sesion.md)
 - **Fecha:** 2026-11-23
 - **Alcance:** `plataformas/autenticacion.md`, `fastapi.md` y `plantilla/server/`
 

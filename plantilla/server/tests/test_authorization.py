@@ -28,7 +28,7 @@ pytestmark = pytest.mark.skipif(
     Method.PASSKEY not in METHODS, reason="the product offers no passkey"
 )
 
-HOST = f"app.{settings.domain}"
+HOST = settings.domain
 DESKTOP = "desktop"
 RETURN = "http://127.0.0.1:5555/callback"
 VERIFIER = secrets.token_urlsafe(32)
@@ -311,9 +311,9 @@ async def test_code_presented_twice_deletes_its_session(
     assert (await session.scalars(sa.select(AccountSession.id))).all() == []
 
 
-async def web_flow(browser: AsyncClient) -> tuple[str, dict[str, str]]:
-    """Start the web flow; return its cookie and its request."""
-    response = await browser.get("/api/auth/web/start")
+async def web_flow(browser: AsyncClient, surface: str = "web") -> tuple[str, dict[str, str]]:
+    """Start the flow of a surface; return its cookie and request."""
+    response = await browser.get("/api/auth/web/start", params={"surface": surface})
     assert response.status_code == 303
     location = urlsplit(response.headers["location"])
     assert location.path == "/api/auth/authorize"
@@ -339,20 +339,25 @@ async def test_web_flow_keeps_state_and_verifier_behind_a_cookie(browser: AsyncC
     assert authorization.challenge_of(flow.verifier) == request["code_challenge"]
 
 
+@pytest.mark.parametrize("surface", ["web", "panel"])
 async def test_web_flow_returns_with_the_cookie_of_the_session(
-    browser: AsyncClient, session: AsyncSession, passkey: tuple[Account, Authenticator]
+    browser: AsyncClient,
+    session: AsyncSession,
+    passkey: tuple[Account, Authenticator],
+    surface: str,
 ) -> None:
-    """The return exchanges the code, sets the session, goes to the app.
+    """The return exchanges the code and sets the session.
 
-    It takes the flow once and deletes its cookie.
+    It goes to the surface that started the flow, takes the flow once
+    and deletes its cookie.
     """
-    cookie, request = await web_flow(browser)
+    cookie, request = await web_flow(browser, surface)
     flow = SimpleCookie(cookie)["__Host-flow"].value
     redirect = urlsplit(await sign_in(browser, passkey, request))
     headers = {"Cookie": f"__Host-flow={flow}"}
     back = await browser.get(f"{redirect.path}?{redirect.query}", headers=headers)
     assert back.status_code == 303
-    assert back.headers["location"] == "/"
+    assert back.headers["location"] == f"/{surface}/"
     cookies = SimpleCookie()
     for value in back.headers.get_list("set-cookie"):
         cookies.load(value)
@@ -363,6 +368,20 @@ async def test_web_flow_returns_with_the_cookie_of_the_session(
     again = await browser.get(f"{redirect.path}?{redirect.query}", headers=headers)
     assert again.status_code == 400
     assert again.headers["content-type"].startswith("text/html")
+
+
+@pytest.mark.parametrize("params", [{}, {"surface": "landing"}, {"surface": "//evil.example"}])
+async def test_web_flow_starts_only_from_a_surface(
+    browser: AsyncClient, params: dict[str, str]
+) -> None:
+    """A start outside the web and the panel shows the error.
+
+    It sets no cookie.
+    """
+    response = await browser.get("/api/auth/web/start", params=params)
+    assert response.status_code == 400
+    assert response.headers["content-type"].startswith("text/html")
+    assert "set-cookie" not in response.headers
 
 
 async def test_web_return_with_another_state_fails(

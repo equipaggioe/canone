@@ -36,7 +36,7 @@ from tests.authenticator import Authenticator, register
 EMAIL = "ana@example.com"
 PHONE = "+56221234567"
 PASSWORD = "Correct horse battery"
-HOST = f"app.{settings.domain}"
+HOST = settings.domain
 # A test of the passkey needs the method.
 needs_passkey = pytest.mark.skipif(
     Method.PASSKEY not in METHODS, reason="the product offers no passkey"

@@ -731,6 +731,9 @@ CSP = {
     ),
     "assetsInlineLimit: 0": ("build", r"\bassetsInlineLimit\s*:\s*0\b"),
 }
+# plataformas/sveltekit.md, «Entrega»: paths.base es la ruta en que Caddy sirve la pieza, y la
+# landing, en la raíz, no lo lleva.
+BASES = {"web": "/web", "panel": "/panel", "landing": ""}
 
 
 def sin_comentarios(codigo: str) -> str:
@@ -776,7 +779,7 @@ def objeto(codigo: str, clave: str) -> str:
 
 
 def vite_sveltekit(vite: Path) -> list[str]:
-    """Lo que vite.config.ts fija del proxy y de la CSP, sin contar lo comentado."""
+    """Lo que vite.config.ts fija del proxy, de la CSP y de paths.base, sin contar lo comentado."""
     nombre = vite.parent.name
     codigo = sin_comentarios(vite.read_text(encoding="utf-8")) if vite.exists() else ""
     fallas = []
@@ -792,6 +795,11 @@ def vite_sveltekit(vite: Path) -> list[str]:
     for requisito, (bloque, patron) in CSP.items():
         if not re.search(patron, bloques[bloque]):
             fallas.append(f"plataformas/sveltekit.md: {nombre}/vite.config.ts no fija {requisito}")
+    base = re.search(rf"\bbase\s*:\s*{Q}([^'\"]*){Q}", objeto(codigo, "paths"))
+    esperada = BASES.get(nombre)
+    if esperada is not None and (base.group(1) if base else "") != esperada:
+        falta = f"no fija paths.base '{esperada}'" if esperada else "fija paths.base, y va en la raíz"
+        fallas.append(f"plataformas/sveltekit.md: {nombre}/vite.config.ts {falta}")
     return fallas
 
 

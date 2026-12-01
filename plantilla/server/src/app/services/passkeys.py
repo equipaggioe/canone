@@ -31,7 +31,7 @@ from app.schemas.auth import (
     PasskeyOptions,
     PasskeyRegistration,
 )
-from app.services import authenticators, clients, events, notices
+from app.services import authenticators, events, notices
 from app.services.authenticators import WAIT_FROM
 from app.services.sessions import Client
 
@@ -49,7 +49,7 @@ class Refused(Exception):
 
 def origins() -> list[str]:
     """Return the origins of a ceremony: the web and the apps."""
-    return [f"https://{host}" for host in clients.surfaces()] + settings.app_origins
+    return [f"https://{settings.domain}", *settings.app_origins]
 
 
 def challenge_key(challenge: bytes) -> str:

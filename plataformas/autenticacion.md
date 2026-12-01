@@ -15,8 +15,8 @@ Vale si el producto usa la passkey: la página de autorización la pide.
 - Una app de escritorio recibe el retorno solo en `http://127.0.0.1:{puerto}/<ruta>`, y no en `[::1]`: toda máquina de escritorio tiene loopback IPv4.
 - El servidor sirve la página de autorización en `GET /api/auth/authorize`, con su estilo y su script en la misma página y el texto traducido con su catálogo. La petición espera en Valkey 10 minutos la passkey, que la página manda a `POST /api/auth/authorize`; el servidor responde la URI de retorno con el código, y la página va a ella.
 - Las páginas del servidor toman los colores de `brand/tokens/`: los del tema inicial, en el modo del sistema o en el único del producto. Son `CSS` de `colors.py`, que genera `scripts/tokens.py`.
-- Los clientes son la constante `CLIENTS` de `clients.py`, cada `client_id` con sus URI de retorno. La web es el cliente `web`, con una URI de retorno por superficie de `domain`: `https://<superficie>/api/auth/web/return`.
-- El flujo de la web empieza en `GET /api/auth/web/start`, su cookie es `__Host-flow`, y al volver la app va a `/` de su superficie.
+- Los clientes son la constante `CLIENTS` de `clients.py`, cada `client_id` con sus URI de retorno. La web es el cliente `web`, con una sola URI de retorno: `https://<dominio>/api/auth/web/return`.
+- El flujo de la web empieza en `GET /api/auth/web/start?surface=<superficie>`, desde `web` o `panel`, su cookie es `__Host-flow`, y al volver va a `/<superficie>/`. Sin una de esas dos superficies, muestra el error en el navegador y no deja la cookie.
 - Un `client_id` o una `redirect_uri` repetidos muestran el error en el navegador y no redirigen: no se sabe a dónde volver.
 - El endpoint de autorización autentica al usuario en cada petición, aunque el navegador tenga abierta una sesión de la web ([RFC 8252 §8.6](../fuentes/rfc/rfc8252.txt)).
 - La petición de autorización lleva `code_challenge` con `code_challenge_method` `S256`. Sin él, o con `plain`, responde `invalid_request` ([RFC 7636 §4.2](../fuentes/rfc/rfc7636.txt) y [§4.4.1](../fuentes/rfc/rfc7636.txt)).
@@ -51,9 +51,9 @@ Las reglas del código para entrar valen si el producto lo usa; las demás, para
 - El número viaja y se guarda con `+`, el código de país y solo dígitos.
 - El servidor valida el número con `phonenumbers`.
 - Si un cliente es una app de Android, su hash va en la penúltima línea del SMS.
-- El host de la línea del código es el de la web donde se escribe el código: el `Host` de la petición que pide el código, que tiene que ser una superficie de `domain`. Otro responde 400.
+- El host de la línea del código es el de la web donde se escribe el código: el `Host` de la petición que pide el código, que tiene que ser `domain`. Otro responde 400.
 - El hash de cada app de Android es `sms_hashes` de `Settings`, por la pieza de su `User-Agent`: cambia con la llave que firma la app.
-- La web donde se escribe el código sirve `/.well-known/apple-app-site-association` como archivo estático, desde `static/.well-known/apple-app-site-association`, y una app de iOS declara ese host entre sus dominios asociados. [Apple](https://developer.apple.com/documentation/security/enabling-autofill-for-domain-bound-sms-codes)
+- La landing sirve `https://<dominio>/.well-known/apple-app-site-association` como archivo estático, desde `static/.well-known/apple-app-site-association`, y una app de iOS declara `<dominio>` entre sus dominios asociados. [Apple](https://developer.apple.com/documentation/security/enabling-autofill-for-domain-bound-sms-codes)
 - Cada número recibe un SMS por minuto, hasta 5 por hora y hasta 10 por día, y cada IP pide hasta 10 por hora.
 - El código para entrar sigue las reglas del de [Recuperación](#recuperación).
 - El código para entrar se pide en `POST /api/auth/sms/code` con el teléfono, y abre la sesión por `POST /api/auth/sms/cookie` o `/token` con el teléfono y el código.
@@ -176,7 +176,7 @@ Vale si el producto usa la passkey.
 - El cliente le manda al servidor la respuesta de `create()` o de `get()` entera, con `clientExtensionResults` y `transports`.
 - La landing sirve `https://<dominio>/.well-known/assetlinks.json` como archivo estático, desde `static/.well-known/assetlinks.json`.
 - El dominio es `domain` de `Settings`: cada máquina tiene el suyo.
-- La lista de origins es `https://<dominio>`, `https://app.<dominio>` y `https://panel.<dominio>`, y los `android:apk-key-hash:…` de `app_origins` de `Settings`, los de las llaves que firman las apps de ese despliegue.
+- La lista de origins es `https://<dominio>` y los `android:apk-key-hash:…` de `app_origins` de `Settings`, los de las llaves que firman las apps de ese despliegue.
 - El login con passkey pide antes sus opciones en `POST /api/auth/passkey/options`, y el servidor busca el challenge por el que trae `clientDataJSON`.
 - Las passkeys de la cuenta se ven en `GET /api/account/passkeys`, con cuándo se deshabilitó cada una, se vinculan por `PUT /api/account/passkeys/{id}` después de pedir las opciones en `POST /api/account/passkeys/options`, se borran por `DELETE /api/account/passkeys/{id}` y se vuelven a habilitar por `POST /api/account/passkeys/{id}/enable`.
 - El challenge de un registro guarda el user handle para el que se pidió: una cuenta nueva toma ese handle, y vincular una passkey exige el de la cuenta.
@@ -199,7 +199,7 @@ Vale si el producto usa la passkey.
 - El servidor guarda el `signCount` y el `backupState` nuevos después de las demás comprobaciones del login, y `uvInitialized` queda como se registró ([WebAuthn §7.2](../fuentes/w3c/webauthn-3.html)).
 - Un credential ID de más de 1023 bytes, o que ya es de otra passkey, hace fallar el registro ([WebAuthn §7.1](../fuentes/w3c/webauthn-3.html)).
 - `excludeCredentials` lista las passkeys de la cuenta: dos passkeys de una cuenta no quedan en el mismo autenticador ([WebAuthn §5.4](../fuentes/w3c/webauthn-3.html) y [§13.4.6](../fuentes/w3c/webauthn-3.html)).
-- El servidor compara `origin` exacto contra una lista fija: el de cada superficie web y el de cada app que usa la API de su sistema ([WebAuthn §13.4.8](../fuentes/w3c/webauthn-3.html) y [§13.4.9](../fuentes/w3c/webauthn-3.html)).
+- El servidor compara `origin` exacto contra una lista fija: el del dominio y el de cada app que usa la API de su sistema ([WebAuthn §13.4.8](../fuentes/w3c/webauthn-3.html) y [§13.4.9](../fuentes/w3c/webauthn-3.html)).
 - Si el `backupState` de una passkey pasa de 1 a 0, la app le pide al titular revisar sus otros autenticadores y, si no tiene otro, agregar uno ([WebAuthn §6.1.3](../fuentes/w3c/webauthn-3.html)).
 - Cada passkey guarda su credential ID, su clave pública, `signCount`, `uvInitialized`, `transports`, `backupEligible`, `backupState`, su nombre, su creación y su último uso ([WebAuthn §6.1.3](../fuentes/w3c/webauthn-3.html) y [§7.1](../fuentes/w3c/webauthn-3.html)).
 - El titular ve sus passkeys, con su nombre y su último uso, y borra la que quiera: así revoca la de un dispositivo perdido ([NIST SP 800-63B-4 §3.2.1](../fuentes/nist/sp800-63b-4.txt)).
@@ -376,7 +376,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Una passkey abre la sesión por sus dos rutas, la de la cookie y la de los tokens | `test_passkey_signs_in_the_web_and_the_app` |
 | Las opciones del login llevan un challenge de 16 bytes que vive 10 minutos en Valkey, el RP ID igual a `domain`, `userVerification` `preferred`, `allowCredentials` vacío y ninguna extensión | `test_options_ask_a_challenge_of_16_bytes_for_10_minutes` |
 | El challenge se borra al usarlo, y uno que el servidor no generó no vale | `test_challenge_is_used_once` |
-| El servidor compara `origin` exacto con las superficies de `domain` y `app_origins` | `test_origin_is_a_web_surface_or_an_app` |
+| El servidor compara `origin` exacto con `https://<dominio>` y `app_origins` | `test_origin_is_the_domain_or_an_app` |
 | El RP ID es `domain` | `test_rp_id_is_the_domain` |
 | Una ceremonia con `crossOrigin` verdadero o con `topOrigin` se rechaza | `test_cross_origin_and_top_origin_are_refused` |
 | Un `clientExtensionResults` que no está vacío hace fallar el login | `test_client_extension_results_must_be_empty` |
@@ -400,10 +400,11 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | El canje sin un parámetro obligatorio, también `redirect_uri` si la petición lo llevó, responde `invalid_request` | `test_exchange_without_a_parameter_is_invalid_request` |
 | Un código presentado dos veces responde `invalid_grant` y borra la sesión que creó | `test_code_presented_twice_deletes_its_session` |
 | El flujo de la web guarda el `state` y un `code_verifier` de 32 bytes en Valkey, bajo un id en una cookie `__Host-` `Secure`, `HttpOnly` y `SameSite=Strict`, y pide `S256` | `test_web_flow_keeps_state_and_verifier_behind_a_cookie` |
-| El retorno de la web toma el flujo una sola vez, borra su cookie, deja la cookie de sesión y vuelve a la app con un 303 | `test_web_flow_returns_with_the_cookie_of_the_session` |
+| El flujo de la web empieza solo desde `web` o `panel`, y sin una de ellas muestra el error y no deja la cookie | `test_web_flow_starts_only_from_a_surface` |
+| El retorno de la web toma el flujo una sola vez, borra su cookie, deja la cookie de sesión y vuelve con un 303 a `/<superficie>/` | `test_web_flow_returns_with_the_cookie_of_the_session` |
 | El retorno de la web rechaza un `state` que no es el de su flujo | `test_web_return_with_another_state_fails` |
 | El código para registrarse son 6 dígitos que viven 10 minutos en Valkey, por un correo con texto y HTML, y el correo pasa a minúsculas | `test_email_code_is_6_digits_for_10_minutes` |
-| El SMS del código lleva el hash de la app de Android en la penúltima línea, y en la última el `Host` de la petición, que tiene que ser una superficie de `domain` | `test_sms_code_binds_the_host_and_the_android_hash` |
+| El SMS del código lleva el hash de la app de Android en la penúltima línea, y en la última el `Host` de la petición, que tiene que ser `domain` | `test_sms_code_binds_the_host_and_the_android_hash` |
 | El servidor valida el número con `phonenumbers` | `test_phone_is_validated_with_phonenumbers` |
 | Un código se invalida al tercer intento fallido | `test_code_fails_on_the_third_attempt` |
 | El código vale una sola vez, y uno nuevo reemplaza al anterior | `test_code_is_used_once_and_a_new_one_replaces_it` |

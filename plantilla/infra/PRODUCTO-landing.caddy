@@ -1,5 +1,5 @@
-DOMINIO {
-	import surface PRODUCTO landing "PERMISOS"
+handle {
+	import piece PRODUCTO landing
 	# Only the landing is public.
 	header X-Robots-Tag "index, follow"
 }

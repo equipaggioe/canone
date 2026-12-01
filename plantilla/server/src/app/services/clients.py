@@ -9,6 +9,9 @@ from app.config import settings
 LOOPBACK = "127.0.0.1"
 # The client of the flow that the server runs for the web, in its tab.
 WEB = "web"
+# ADR-0262: the pieces that start that flow, each under its path of
+# the domain.
+SURFACES = ("web", "panel")
 
 
 @dataclass(frozen=True)
@@ -19,20 +22,15 @@ class Registration:
     redirect_uris: frozenset[str]
 
 
-def surfaces() -> tuple[str, ...]:
-    """Return the hosts of the web surfaces of domain."""
-    return (settings.domain, f"app.{settings.domain}", f"panel.{settings.domain}")
-
-
-def web_return(host: str) -> str:
-    """Return the URI where the web flow of a surface comes back."""
-    return f"https://{host}/api/auth/web/return"
+def web_return() -> str:
+    """Return the URI where the web flow comes back."""
+    return f"https://{settings.domain}/api/auth/web/return"
 
 
 def registration(client_id: str) -> Registration | None:
     """Find a client: the web, or an app of CLIENTS."""
     if client_id == WEB:
-        return Registration(WEB, frozenset(web_return(host) for host in surfaces()))
+        return Registration(WEB, frozenset({web_return()}))
     uris = CLIENTS.get(client_id)
     return None if uris is None else Registration(client_id, uris)
 

@@ -1,6 +1,6 @@
-# The arguments: the app, the piece and its Permissions-Policy. The server
-# listens on 8000 (ADR-0077).
-(surface) {
+# The arguments: the app and its Permissions-Policy. The server listens on
+# 8000 (ADR-0077).
+(site) {
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
 		X-Content-Type-Options nosniff
@@ -11,7 +11,7 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		Cross-Origin-Opener-Policy same-origin
 		Cross-Origin-Resource-Policy same-site
-		Permissions-Policy "{args.2}"
+		Permissions-Policy "{args.1}"
 		-Server
 		-X-Powered-By
 	}
@@ -34,33 +34,36 @@
 		root * /srv/{args.0}
 		file_server
 	}
-	handle {
-		root * /srv/{args.0}/current/{args.1}
-		# To try_files, / is a directory: without index.html, Caddy answers 404.
-		@spa_root {
-			path /
-			not file /index.html
-		}
-		rewrite @spa_root /200.html
-		# ADR-0142: a prerendered page with data is page.html next to a page/
-		# folder with its __data.json: the folder is not the page.
-		try_files {path} {path}.html {path}/index.html /200.html
-		# ADR-0142: a piece without 200.html, all of it prerendered, answers
-		# a route that does not exist with its 404.html and a 404. Not
-		# handle_errors: an error route does not carry the headers. A
-		# directory, like /, is a page with its index.html.
-		@missing {
-			not file {path} {path}index.html
-			file /404.html
-		}
-		handle @missing {
-			rewrite * /404.html
-			file_server {
-				status 404
-			}
-		}
-		file_server
+}
+
+# The arguments: the app and the piece, whose build serves the path of its
+# handle.
+(piece) {
+	root * /srv/{args.0}/current/{args.1}
+	# To try_files, / is a directory: without index.html, Caddy answers 404.
+	@spa_root {
+		path /
+		not file /index.html
 	}
+	rewrite @spa_root /200.html
+	# ADR-0142: a prerendered page with data is page.html next to a page/
+	# folder with its __data.json: the folder is not the page.
+	try_files {path} {path}.html {path}/index.html /200.html
+	# ADR-0142: a piece without 200.html, all of it prerendered, answers
+	# a route that does not exist with its 404.html and a 404. Not
+	# handle_errors: an error route does not carry the headers. A
+	# directory, like /, is a page with its index.html.
+	@missing {
+		not file {path} {path}index.html
+		file /404.html
+	}
+	handle @missing {
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
+	file_server
 }
 
 import sites/*.caddy

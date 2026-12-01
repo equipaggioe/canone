@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import store
 from app.config import settings
-from app.services import clients, limits, messages, transport
+from app.services import limits, messages, transport
 from app.services.limits import Rule
 from app.services.sessions import Client
 from app.translations import catalog
@@ -134,10 +134,10 @@ def sms_text(code: str, language: str, host: str, piece: str) -> str:
 
     An Android app finds its hash in the second last line, and the last
     one binds the code to the host of the web where it is written: the
-    surface the request came to.
+    domain, which the request came to.
     """
-    if host not in clients.surfaces():
-        raise HTTPException(HTTPStatus.BAD_REQUEST, "The host is not a surface of the domain")
+    if host != settings.domain:
+        raise HTTPException(HTTPStatus.BAD_REQUEST, "The host is not the domain")
     lines = [catalog(language).gettext("Your code is {code}.").format(code=code)]
     if piece in settings.sms_hashes:
         lines.append(settings.sms_hashes[piece])

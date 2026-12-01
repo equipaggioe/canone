@@ -40,7 +40,7 @@ EMAIL = "ana@example.com"
 PHONE = "+56221234567"
 PASSWORD = "Correct horse battery"
 NEW = "Staple of a purple ocean"
-HOST = f"app.{settings.domain}"
+HOST = settings.domain
 CLIENT = Client("127.0.0.1", "test")
 
 

@@ -34,7 +34,7 @@ needs_open = pytest.mark.skipif(not OPEN_REGISTRATION, reason="the registration 
 
 PHONE = "+56221234567"
 NEW_PHONE = "+56221234568"
-HOST = f"app.{settings.domain}"
+HOST = settings.domain
 WITH_PASSKEY = frozenset({Method.PASSKEY, Method.SMS})
 
 
@@ -70,7 +70,7 @@ def code_in(request: httpx.Request) -> str:
 
 
 async def ask(client: AsyncClient, phone: str = PHONE) -> Response:
-    """Ask for the code to sign in, from a surface of the domain."""
+    """Ask for the code to sign in, from the domain."""
     return await client.post("/api/auth/sms/code", json={"phone": phone}, headers={"Host": HOST})
 
 

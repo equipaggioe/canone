@@ -229,6 +229,9 @@ def enable_workers(app: str, workers: list[str]) -> None:
 
 # Units and sites of a piece the app may not have.
 OPTIONAL = ("sweep", "web", "panel", "landing")
+# ADR-0262: the site of the domain, and the redirect of its root without a landing.
+SITE = "PRODUCTO.caddy"
+ROOT_SITE = "PRODUCTO-root."
 # ADR-0070: the standardized features of the W3C registry, at commit 2939804, and
 # publickey-credentials-create of Web Authentication Level 3. The policy denies the ones the app
 # does not allow.
@@ -651,10 +654,12 @@ def main() -> None:
     policy = ", ".join(
         f"{name}=(self)" if name in arguments.allow else f"{name}=()" for name in FEATURES
     )
+    entry = next((piece for piece in ("web", "panel") if piece not in arguments.without), "")
     values = {
         "PRODUCTO": app,
         "DOMINIO": arguments.domain,
         "PERMISOS": policy,
+        "ENTRADA": entry,
         "MEMORIA": arguments.memory,
         "SECRETO": turn_secret() if arguments.turn else "",
         "CORREO": arguments.mail or "",
@@ -719,11 +724,21 @@ def main() -> None:
         skipped += (WORKER_UNIT,)
     if not arguments.central:
         skipped += (PEERS_UNIT,)
+    if "landing" not in arguments.without or not entry:
+        skipped += (ROOT_SITE,)
+    # The site imports the folder of its pieces, which holds only the pieces of this run.
+    pieces = SITES / app
+    if pieces.exists():
+        shutil.rmtree(pieces)
+    pieces.mkdir(parents=True)
     triggers = []
     for source in sorted(HERE.glob("PRODUCTO*")):
         if source.name.startswith(skipped):
             continue
-        folder = SITES if source.suffix == ".caddy" else UNITS
+        if source.suffix != ".caddy":
+            folder = UNITS
+        else:
+            folder = SITES if source.name == SITE else pieces
         target = folder / source.name.replace("PRODUCTO", app)
         write(source, target, values)
         # A template is enabled by its instances.

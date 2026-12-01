@@ -1791,6 +1791,70 @@
         }
       }
     },
+    "/api/auth/setup": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Setup",
+        "description": "Say whether the first superadmin is still to register.\n\nThe client of the superadmin offers the registration with the\nsetup code while it is, and signing in once it is not.",
+        "operationId": "authSetup",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/register/cookie": {
       "post": {
         "tags": [
@@ -6181,6 +6245,21 @@
         ],
         "title": "SessionView",
         "description": "An open session of the account, by its device."
+      },
+      "SetupState": {
+        "properties": {
+          "pending": {
+            "type": "boolean",
+            "title": "Pending"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pending"
+        ],
+        "title": "SetupState",
+        "description": "Whether the setup code still registers the first superadmin."
       },
       "SmsCode": {
         "properties": {

@@ -11,7 +11,7 @@ from app.dependencies import ClientDep, PrincipalDep, SessionDep, public
 from app.enums import SessionKind, TokenErrorCode
 from app.errors import PROBLEM_JSON, TokenRefusal
 from app.models.account.account import Account
-from app.schemas.auth import Identifier, Registration, TokenError, TokenResponse
+from app.schemas.auth import Identifier, Registration, SetupState, TokenError, TokenResponse
 from app.services import authorization, recovery, registration, sessions
 from app.services.sessions import Client, Principal
 from app.translations import language
@@ -174,6 +174,17 @@ async def register_code(
     """Send the code of a new account to its email or its phone."""
     host = request.headers.get("host", "")
     await registration.send_code(session, body, caller, accepted(request), host)
+
+
+@router.get("/setup", dependencies=[Depends(public)])
+async def setup(response: Response, session: SessionDep) -> SetupState:
+    """Say whether the first superadmin is still to register.
+
+    The client of the superadmin offers the registration with the
+    setup code while it is, and signing in once it is not.
+    """
+    response.headers.update(NO_STORE)
+    return SetupState(pending=await registration.setup_pending(session))
 
 
 @router.post("/register/cookie", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)])

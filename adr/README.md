@@ -265,3 +265,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0258](0258-una-app-de-flutter-en-la-web-usa-la-passkey-con-navigator-credentials.md) | Una app de Flutter en la web usa la passkey con `navigator.credentials` | `autenticacion.md`, `flutter.md` y `repositorio.md` |
 | [0259](0259-el-stack-de-flutter-suma-geolocator-clock-fake-async-y-flutter-launcher-icons.md) | El stack de Flutter suma geolocator, clock, fake_async y flutter_launcher_icons | `stack.md` y `flutter.md` |
 | [0260](0260-el-stack-de-sveltekit-suma-uqr-para-dibujar-un-codigo-qr.md) | El stack de SvelteKit suma `uqr` para dibujar un código QR | `stack.md` y `sveltekit.md` |
+| [0261](0261-el-cliente-del-superadministrador-ofrece-el-registro-con-el-codigo-de-instalacion-solo-mientras-no-hay-superadministrador.md) | El cliente del superadministrador ofrece el registro con el código de instalación solo mientras no hay superadministrador | `autenticacion.md` y con `server/` |

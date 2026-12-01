@@ -105,6 +105,12 @@ class SmsReauth(InputSchema):
     code: Code
 
 
+class SetupState(Schema):
+    """Whether the setup code still registers the first superadmin."""
+
+    pending: bool
+
+
 class TokenResponse(Schema):
     """The tokens of an app, with the member names of RFC 6749."""
 

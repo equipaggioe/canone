@@ -486,6 +486,20 @@ async def test_setup_code_registers_the_first_superadmin_once(
     assert response.status_code == 403
 
 
+@needs_passkey
+async def test_setup_is_pending_until_the_first_superadmin(
+    client: AsyncClient, session: AsyncSession, sent: list[httpx.Request], clock: list[int]
+) -> None:
+    """GET /api/auth/setup says whether the setup code still works."""
+    response = await client.get("/api/auth/setup")
+    assert response.status_code == 200
+    assert response.json() == {"pending": True}
+    assert response.headers["cache-control"] == "no-store"
+    response = await register(client, Authenticator(), None, setupCode=settings.setup_code)
+    assert response.status_code == 200
+    assert (await client.get("/api/auth/setup")).json() == {"pending": False}
+
+
 @needs_open
 @needs_passkey
 async def test_code_registers_a_user_after_the_superadmin(

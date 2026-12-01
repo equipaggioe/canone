@@ -80,6 +80,15 @@ async def send_code(
     codes.send_sms(session, identifier.phone, text)
 
 
+async def setup_pending(session: AsyncSession) -> bool:
+    """Return whether the setup code still registers a superadmin.
+
+    It does while the database has none.
+    """
+    taken = await session.scalar(sa.select(sa.exists().where(Account.role == Role.SUPERADMIN)))
+    return not taken
+
+
 async def role(session: AsyncSession, setup_code: str | None) -> Role:
     """Return the role of a new account.
 

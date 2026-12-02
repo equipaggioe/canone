@@ -639,7 +639,10 @@ def claims(header: str) -> dict[str, Any]:
 async def test_web_push_is_a_declarative_message_encrypted_and_signed(
     session: AsyncSession, account: Account, services: Services
 ) -> None:
-    """Only the browser reads it, and VAPID says who sends it."""
+    """Only the browser reads it, and VAPID says who sends it.
+
+    Its route goes relative to the scope of the subscription.
+    """
     await devices(session, account)
     await sent(session, account)
     ((url, headers, body),) = services.posts
@@ -648,7 +651,7 @@ async def test_web_push_is_a_declarative_message_encrypted_and_signed(
     assert headers["Content-Encoding"] == "aes128gcm"
     assert json.loads(decrypt(body)) == {
         "web_push": 8030,
-        "notification": {"title": "es", "body": "Texto", "navigate": "/lugar"},
+        "notification": {"title": "es", "body": "Texto", "navigate": "./lugar"},
     }
     found = claims(headers["Authorization"])
     assert found["aud"] == "https://push.example.com"
@@ -798,7 +801,7 @@ async def test_notice_reaches_every_device(
     assert headers["TTL"] == str(28 * 24 * 60 * 60)
     assert json.loads(decrypt(body))["notification"] == {
         **message["notification"],
-        "navigate": "/account",
+        "navigate": "./account",
     }
 
 

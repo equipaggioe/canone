@@ -225,7 +225,7 @@ Estándares: la [*Push API*](../fuentes/w3c/push-api.html) de W3C, [RFC 8030](..
 - La web pide la clave pública de VAPID en `GET /api/account/push/key`.
 - En la web, el push de una llamada entrante lleva `Urgency: high` ([RFC 8030 §5.3](../fuentes/rfc/rfc8030.txt)).
 - El JWT lleva en `sub` un `mailto:` de contacto del producto ([RFC 8292 §2.1](../fuentes/rfc/rfc8292.txt)).
-- Un Web Push es un mensaje declarativo: `web_push` vale 8030, y `notification` lleva `title`, `body` y, en `navigate`, la ruta que abre ([Push API, *Declarative push message*](../fuentes/w3c/push-api.html)).
+- Un Web Push es un mensaje declarativo: `web_push` vale 8030, y `notification` lleva `title`, `body` y, en `navigate`, la ruta que abre, relativa al alcance de la suscripción, que es la ruta de su pieza en el dominio: `./account` abre `/web/account` desde la web ([Push API, *Declarative push message* y *Receiving a Push Message*](../fuentes/w3c/push-api.html)).
 - Un aviso que reemplaza al anterior del mismo asunto, como el nuevo estado de algo vigilado, lleva un `tag`: el dispositivo cambia por él la notificación con el mismo `tag` que todavía muestra, en vez de apilar otra. Un aviso que cuenta algo aparte, como uno de seguridad, no lleva ([Push API, *Declarative push message*](../fuentes/w3c/push-api.html)).
 - La web le manda al servidor su suscripción como la serializa `toJSON()`: `endpoint`, `expirationTime` y, en `keys`, `p256dh` y `auth` en base64url ([Push API, *PushSubscription interface*](../fuentes/w3c/push-api.html) y [*PushEncryptionKeyName enumeration*](../fuentes/w3c/push-api.html)).
 - Cada Web Push lleva el JWT de VAPID del servidor ([RFC 8292 §2](../fuentes/rfc/rfc8292.txt)).
@@ -317,4 +317,4 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 | El FID es de la sesión de una app y la suscripción, de la web; la otra forma responde 403 | `test_session_of_the_other_form_is_a_403`, del servidor |
 | El FID y la suscripción se borran con su sesión | `test_session_that_ends_forgets_its_device`, del servidor |
 | Un mensaje de FCM lleva `title`, `body`, la ruta en `navigate`, el canal y su vencimiento | `test_fcm_message_names_its_channel_its_route_and_its_expiry`, del servidor |
-| Un Web Push es un mensaje declarativo cifrado para el navegador, con el JWT de VAPID: `aud`, `exp` y `sub` | `test_web_push_is_a_declarative_message_encrypted_and_signed`, del servidor |
+| Un Web Push es un mensaje declarativo cifrado para el navegador, con el JWT de VAPID: `aud`, `exp` y `sub`, y su ruta relativa al alcance de la suscripción | `test_web_push_is_a_declarative_message_encrypted_and_signed`, del servidor |

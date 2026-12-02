@@ -146,8 +146,14 @@ async def find(session: AsyncSession, live: sa.Select[UUID]) -> list[Subscriptio
 
 
 def declarative(content: Content) -> bytes:
-    """Write a push as a declarative message."""
-    notification = {"title": content.title, "body": content.body, "navigate": content.navigate}
+    """Write a push as a declarative message.
+
+    The browser resolves navigate against the scope of the subscription,
+    the path of its piece in the domain: the route goes relative to it.
+    """
+    # ADR-0262: /account of the web is /web/account of the domain.
+    navigate = f".{content.navigate}"
+    notification = {"title": content.title, "body": content.body, "navigate": navigate}
     if content.tag:
         notification["tag"] = content.tag
     document = {"web_push": 8030, "notification": notification}

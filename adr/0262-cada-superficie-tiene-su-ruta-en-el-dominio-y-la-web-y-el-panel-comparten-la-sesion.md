@@ -9,10 +9,12 @@
 - **Fecha:** 2026-12-01
 - **Alcance:** «Caddy» de [`plataformas/despliegue.md`](../plataformas/despliegue.md), «Código de
   autorización», «Código por SMS» y «Passkeys» de
-  [`plataformas/autenticacion.md`](../plataformas/autenticacion.md), «Entrega» de
+  [`plataformas/autenticacion.md`](../plataformas/autenticacion.md), «Push» de
+  [`plataformas/transversal.md`](../plataformas/transversal.md), «Entrega» y «Push» de
   [`plataformas/sveltekit.md`](../plataformas/sveltekit.md); `Caddyfile`, los sitios e
   `install.py` de `plantilla/infra/`; `services/clients.py`, `services/authorization.py`,
-  `routers/authorization.py`, `services/codes.py`, `services/passkeys.py` y sus pruebas en
+  `routers/authorization.py`, `services/codes.py`, `services/passkeys.py`, `services/web_push.py`
+  y sus pruebas en
   `plantilla/server/`; `scripts/infra/caddy.sh`, `scripts/infra/install.sh` y
   `scripts/verificar.py`
 
@@ -48,6 +50,10 @@ hace fallar el prerender, y `svelte/no-navigation-without-resolve`, de la config
    lleva. `verificar.py` lo comprueba.
 7. *(propuesta)* El sitio `<app>.caddy` sirve el dominio e importa las piezas de
    `/etc/caddy/sites/<app>/`, que `install.py` vacía y vuelve a escribir en cada corrida.
+8. *(propuesta)* El `navigate` de un Web Push va relativo al alcance de la suscripción, como
+   `./account`, y el service worker lo resuelve contra el alcance de su registro. El navegador
+   que muestra el mensaje sin el service worker lo resuelve igual (Push API, *Receiving a Push
+   Message*). El de FCM sigue siendo la ruta de la app, `/account`.
 
 ## Consecuencias
 
@@ -60,6 +66,7 @@ hace fallar el prerender, y `svelte/no-navigation-without-resolve`, de la config
 - Un despliegue necesita un solo registro DNS.
 - `apple-app-site-association` y `assetlinks.json` los sirve la landing en la raíz: un producto
   sin landing no los tiene.
+- El service worker de cada pieza abre `navigate` contra su alcance.
 - Cada repositorio cambia `paths.base` de `web/` y `panel/`, las URL de sus pruebas en el
   navegador y el enlace que inicia el login con passkey. Los hosts de Consola (`canone.hosts`)
   pasan a ser uno.
@@ -72,5 +79,9 @@ hace fallar el prerender, y `svelte/no-navigation-without-resolve`, de la config
   desarrollador eligió una sola.
 - **Volver siempre a `/web/` después del login:** el superadministrador que entra desde el panel
   terminaría en la web.
+- **`navigate` con la ruta del dominio, como `/account`:** abre la landing, porque el navegador la
+  resuelve contra el alcance y la ruta absoluta lo descarta.
+- **Que solo el service worker le sume la ruta de la pieza:** Safari muestra el mensaje sin él, y
+  abriría la landing.
 - **Un `appDir` propio en cada pieza:** Caddy sirve cada build desde su carpeta y le quita el
   prefijo de su ruta, así que su `_app/` no choca con el de otra pieza.

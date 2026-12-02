@@ -1,7 +1,9 @@
 # ADR-0257 · Una app de Flutter publicada en la web es una PWA en su propia ruta
 
-- **Estado:** Propuesta. La propone banditore el 2026-11-30; ningún punto está confirmado. El
-  2026-12-01 pasa de un host propio a una ruta propia, por el
+- **Estado:** Aceptada el 2026-12-01 en su punto 1 por el desarrollador: la PWA de una app de
+  Flutter va en su propia ruta de `<dominio>`. Los puntos 2 a 8 siguen en *(propuesta)*. La
+  propuso banditore el 2026-11-30, con un host propio, y el 2026-12-01 pasó a una ruta propia,
+  por el
   [ADR-0262](0262-cada-superficie-tiene-su-ruta-en-el-dominio-y-la-web-y-el-panel-comparten-la-sesion.md)
 - **Fecha:** 2026-11-30
 - **Alcance:** `flutter.md`, `transversal.md`, `despliegue.md`, `plantilla/infra/`,
@@ -23,7 +25,7 @@ passkeys ya la acepta, y la cookie de la sesión es la misma.
 
 ## Decisión
 
-Todos los puntos son *(propuesta)*.
+Los puntos 2 a 8 son *(propuesta)*.
 
 1. Una app de `mobile/` que el repositorio publica en la web se compila con `flutter build web` y
    se sirve como PWA en una ruta propia de `<dominio>`, `/<nombre>/`, nunca en `/web/` ni en

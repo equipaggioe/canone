@@ -4,7 +4,7 @@ Una app en Flutter.
 
 ## Proyecto
 
-- La app es para Android y para iOS, y para escritorio y la web si el repositorio lo elige.
+- La app es para Android y para iOS, y para escritorio y la web si el repositorio lo elige. En la web es una PWA en su propia ruta ([despliegue.md](despliegue.md#caddy)).
 - `pubspec.yaml` declara exactos flutter_riverpod y riverpod_annotation, y en `dev_dependencies`, riverpod_generator: las mutations de Riverpod son experimentales y pueden cambiar sin una versión mayor. [Riverpod 3.5.0](https://raw.githubusercontent.com/rrousselGit/riverpod/flutter_riverpod-v3.5.0/website/docs/concepts2/mutations.mdx)
 - Las demás dependencias van exactas o con `^`.
 - CI corre `dart run dependency_validator`, que falla con un paquete importado sin declarar o una dependencia que no se usa ([stack.md](../stack.md#qué-entra)). `pubspec.yaml` lleva `dependency_validator:` con `allow_pins: true`: sin él, también falla con cada versión exacta, y las de Riverpod lo son.

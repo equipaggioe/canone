@@ -145,12 +145,12 @@ def java_piece(name: str) -> str:
 TASK = re.compile(r"[a-z][a-z0-9_]{0,30}")
 TASK_UNIT = "PRODUCTO-task@"
 OWN_UNITS = ("migrate", "mock", "purge", "sweep")
-# ADR-0172: a task that drives Chromium runs in an instance of PRODUCTO-browser@, with the
-# Chromium of Debian that packages.py --browser installs.
+# despliegue.md, «Procesos»: a task that drives Chromium runs in an instance of PRODUCTO-browser@,
+# with the Chromium of Debian that packages.py --browser installs.
 BROWSER_UNIT = "PRODUCTO-browser@"
 CHROMIUM = Path("/usr/bin/chromium-headless-shell")
-# ADR-0251: a task of WORKERS runs without end in an instance of PRODUCTO-worker@, which
-# deploy.py restarts with the server.
+# despliegue.md, «Procesos»: a task of WORKERS runs without end in an instance of
+# PRODUCTO-worker@, which deploy.py restarts with the server.
 WORKER_UNIT = "PRODUCTO-worker@"
 WANTS = UNITS / "multi-user.target.wants"
 CURRENT = "/srv/PRODUCTO/current"
@@ -229,10 +229,10 @@ def enable_workers(app: str, workers: list[str]) -> None:
 
 # Units and sites of a piece the app may not have.
 OPTIONAL = ("sweep", "web", "panel", "landing")
-# ADR-0262: the site of the domain, and the redirect of its root without a landing.
+# despliegue.md, «Caddy»: the site of the domain, and the redirect of its root without a landing.
 SITE = "PRODUCTO.caddy"
 ROOT_SITE = "PRODUCTO-root."
-# ADR-0070: the standardized features of the W3C registry, at commit 2939804, and
+# despliegue.md, «Caddy»: the standardized features of the W3C registry, at commit 2939804, and
 # publickey-credentials-create of Web Authentication Level 3. The policy denies the ones the app
 # does not allow.
 FEATURES = (
@@ -405,7 +405,7 @@ def find_admin(arguments: argparse.Namespace) -> str:
                 "Run install.py as root with --admin and --key, or with sudo from it."
             )
     app = arguments.app
-    # ADR-0087: sysusers keeps an account that exists, and the app would run in sudo.
+    # despliegue.md, «SSH»: sysusers keeps an account that exists, and the app would run in sudo.
     if user in (app, f"{app}_owner", f"{app}-receiver"):
         raise SystemExit(f"{user} is an account of the app, not the one that administers.")
     return user
@@ -429,7 +429,8 @@ def create_admin(name: str, keys: list[str]) -> None:
     try:
         pwd.getpwnam(name)
     except KeyError:
-        # ADR-0084: a key kept off your computer lets you in when that computer is lost.
+        # despliegue.md, «SSH»: a key kept off your computer lets you in when that computer is
+        # lost.
         if len(keys) < 2:
             raise SystemExit("A new account needs two keys: yours and one kept elsewhere.")
         password = getpass.getpass(f"Password of {name}: ")
@@ -455,7 +456,8 @@ def add_signers(app: str, keys: list[str]) -> None:
     """Add the keys that sign the releases, for the namespace deploy.py checks."""
     target = Path(SIGNERS.replace("PRODUCTO", app))
     present = target.read_text(encoding="utf-8").splitlines() if target.is_file() else []
-    # ADR-0104: a key kept off your computer lets you deploy when that computer is lost.
+    # despliegue.md, «Versiones»: a key kept off your computer lets you deploy when that computer
+    # is lost.
     if not any(line.strip() for line in present) and len(keys) < 2:
         raise SystemExit("A new machine needs two --signer: yours and one kept elsewhere.")
     lines = [f'deploy namespaces="deploy" {key}' for key in keys]
@@ -606,7 +608,8 @@ def check_swap() -> None:
 
 def check_caddy() -> None:
     """Fail unless Caddy is of the series of caddy.pref, the one packages.py installs."""
-    # ADR-0155: a machine that did not run this packages.py keeps another Caddy, and says nothing.
+    # despliegue.md, «Máquina»: a machine that did not run this packages.py keeps another Caddy,
+    # and says nothing.
     preferences = (HERE / "caddy.pref").read_text(encoding="utf-8")
     series = re.search(r"^Pin: version (.+)\*$", preferences, re.M).group(1)
     query = ["dpkg-query", "-W", "-f", "${Version}", "caddy"]
@@ -624,12 +627,13 @@ def main() -> None:
     check_app(arguments.app)
     check_swap()
     check_caddy()
-    # ADR-0092: without it, 20auto-upgrades turns on nothing and nothing says so.
+    # despliegue.md, «Máquina»: without it, 20auto-upgrades turns on nothing and nothing says so.
     if shutil.which("unattended-upgrade") is None:
         raise SystemExit("unattended-upgrades is not installed, and Debian would not update.")
     if not CERTIFICATES.is_file():
         raise SystemExit("ca-certificates is not installed, and deploy.py would not reach GitHub.")
-    # ADR-0102: the credentials of TURN, the sessions and the journal go by the clock.
+    # despliegue.md, «Máquina»: the credentials of TURN, the sessions and the journal go by the
+    # clock.
     timesyncd = ["systemctl", "is-enabled", "--quiet", "systemd-timesyncd.service"]
     if subprocess.run(timesyncd, check=False).returncode != 0:
         raise SystemExit("systemd-timesyncd is not enabled, and the clock would drift.")
@@ -669,7 +673,7 @@ def main() -> None:
         "CENTRAL": arguments.logs_key or "",
         "EXTREMO": arguments.logs or "",
         "PRIVADA": central_key() if arguments.central else "",
-        # ADR-0106: what deploy.py downloads, written as Python.
+        # despliegue.md, «Versiones»: what deploy.py downloads, written as Python.
         "DUENO": arguments.owner,
         "PRIVADO": repr(arguments.private),
         "INSTALABLES": repr(
@@ -686,11 +690,13 @@ def main() -> None:
         write(HERE / name, path, values)
         if name in EXECUTABLES:
             path.chmod(0o755)
-    # ADR-0096: coturn relays only for an app with calls, and its secret is not for everyone.
+    # despliegue.md, «Coturn»: coturn relays only for an app with calls, and its secret is not for
+    # everyone.
     if arguments.turn:
         for name, target in TURN.items():
             write(HERE / name, Path(target), values)
-        # ADR-0096: behind a NAT, coturn hands out its public address, not the private one.
+        # despliegue.md, «Coturn»: behind a NAT, coturn hands out its public address, not the
+        # private one.
         if arguments.turn_ip is not None:
             with Path(TURN["turnserver.conf"]).open("a", encoding="utf-8") as config:
                 config.write(f"external-ip={arguments.turn_ip}/{private_ip()}\n")
@@ -699,12 +705,13 @@ def main() -> None:
         encrypt(app, "turn_secret", values["SECRETO"])
     else:
         Path(TURN["turn.nft"]).unlink(missing_ok=True)
-    # ADR-0100: the journal goes to equipaggio only from a machine whose key it knows.
+    # despliegue.md, «Registros»: the journal goes to equipaggio only from a machine whose key it
+    # knows.
     if arguments.logs:
         for name, target in LOGS.items():
             write(HERE / name, Path(target.replace("PRODUCTO", app)), values)
         Path(LOGS["logs.conf"]).chmod(0o600)
-    # ADR-0078: whoever deploys adds the key of each receiver.
+    # despliegue.md, «Respaldos»: whoever deploys adds the key of each receiver.
     receivers = Path(RECEIVERS.replace("PRODUCTO", app))
     receivers.parent.mkdir(parents=True, exist_ok=True)
     receivers.touch(exist_ok=True)
@@ -775,10 +782,10 @@ def main() -> None:
             (UNITS / f"{PEERS_UNIT.replace('PRODUCTO', app)}{suffix}").unlink(missing_ok=True)
     subprocess.run(["systemd-tmpfiles", "--create", f"/etc/tmpfiles.d/{app}.conf"], check=True)
     subprocess.run(["sysctl", "--system"], check=True)
-    # ADR-0093: what comes in is denied unless the ruleset lists it.
+    # despliegue.md, «Firewall»: what comes in is denied unless the ruleset lists it.
     subprocess.run(["systemctl", "enable", "nftables.service"], check=True)
     subprocess.run(["systemctl", "reload-or-restart", "nftables.service"], check=True)
-    # ADR-0085: each role logs in by peer, from the account of its name.
+    # despliegue.md, «PostgreSQL»: each role logs in by peer, from the account of its name.
     create_database(app, arguments.extension)
     allow_reader(app, admin)
     for folder, role in ((app, app), (f"{app}-migrate", f"{app}_owner")):
@@ -790,7 +797,7 @@ def main() -> None:
     if journal.read_bytes() != journal_before:
         subprocess.run(["systemctl", "restart", "systemd-journald.service"], check=True)
     subprocess.run(["systemctl", "reload", "postgresql@17-main.service"], check=True)
-    # ADR-0077: the app has its own instance, apart from the one of the package.
+    # despliegue.md, «Valkey»: the app has its own instance, apart from the one of the package.
     subprocess.run(["systemctl", "disable", "--now", "valkey-server.service"], check=True)
     subprocess.run(["systemctl", "enable", "--now", f"valkey-server@{app}.service"], check=True)
     # deploy.py starts the server and the pieces in Java once there is a current version.
@@ -830,7 +837,8 @@ def main() -> None:
     # cannot bind the port systemd holds. Seen on 2026-11-30 on a Debian 13.8 of a provider. A
     # restart keeps the open sessions.
     subprocess.run(["systemctl", "restart", "ssh.service"], check=True)
-    # ADR-0084: the console of the provider takes the account that administers, not root.
+    # despliegue.md, «SSH»: the console of the provider takes the account that administers, not
+    # root.
     subprocess.run(["passwd", "--lock", "root"], check=True)
 
 

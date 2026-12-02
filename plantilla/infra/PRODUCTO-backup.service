@@ -8,7 +8,8 @@ Type=oneshot
 DynamicUser=yes
 CacheDirectory=PRODUCTO-backup
 LoadCredentialEncrypted=restic_password:/etc/credstore.encrypted/PRODUCTO-backup/restic_password
-# ADR-0078: the rest-server of the receiver, through its tunnel.
+# despliegue.md, «Respaldos»: the rest-server of the receiver,
+# through its tunnel.
 Environment=RESTIC_REPOSITORY=rest:http://127.0.0.1:8001/PRODUCTO/
 Environment=RESTIC_PASSWORD_FILE=%d/restic_password
 Environment=RESTIC_CACHE_DIR=/var/cache/PRODUCTO-backup

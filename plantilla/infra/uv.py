@@ -15,9 +15,11 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-# ADR-0090: the one exact version of python.md, which each pyproject.toml requires.
+# python.md, «Proyecto»: the one exact version of python.md, which each pyproject.toml
+# requires.
 VERSION = "0.13.10"
-# ADR-0110: the SHA-256 of the archive of each processor, from the release of that version.
+# despliegue.md, «Máquina»: the SHA-256 of the archive of each processor, from the release
+# of that version.
 CHECKSUMS = {
     "x86_64": "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c",
     "aarch64": "14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2",

@@ -36,8 +36,8 @@ class EventLog(Base):
     )
 
     id: Mapped[BigIntPk]
-    # ADR-0100: the transaction that wrote it; a row that commits late
-    # has a lower one than the rows already read.
+    # fastapi.md, «Salud»: the transaction that wrote it; a row that
+    # commits late has a lower one than the rows already read.
     xid: Mapped[int] = mapped_column(Xid8, server_default=sa.text("pg_current_xact_id()"))
     occurred_at: Mapped[datetime] = mapped_column(server_default=sa.text("now()"), index=True)
     action: Mapped[str]

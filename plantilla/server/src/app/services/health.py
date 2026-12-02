@@ -50,8 +50,9 @@ async def last_critical() -> datetime | None:
 async def settled_events(after: tuple[int, int] | None, size: int) -> list[EventLog]:
     """Return events by transaction, below the oldest one still open.
 
-    ADR-0100: a transaction that commits late writes rows below those
-    already read; below the oldest open one, no row is still to come.
+    fastapi.md, «Salud»: a transaction that commits late writes rows
+    below those already read; below the oldest open one, no row is still
+    to come.
     """
     oldest = sa.func.pg_snapshot_xmin(sa.func.pg_current_snapshot())
     query = sa.select(EventLog).where(EventLog.xid < oldest)

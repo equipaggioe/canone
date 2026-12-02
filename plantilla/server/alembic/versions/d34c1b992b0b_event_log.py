@@ -42,7 +42,7 @@ def upgrade() -> None:
     )
     op.create_index(op.f("ix_event_log_occurred_at"), "event_log", ["occurred_at"])
     op.create_index("ix_event_log_critical", "event_log", ["occurred_at"], postgresql_where=sa.text("level = 'critical'"))
-    # ADR-0100: SQLAlchemy has no xid8.
+    # fastapi.md, «Salud»: SQLAlchemy has no xid8.
     op.execute("ALTER TABLE event_log ADD COLUMN xid xid8 NOT NULL DEFAULT pg_current_xact_id()")
     op.create_index("ix_event_log_xid", "event_log", ["xid", "id"])
     op.create_index("ix_event_log_failures", "event_log", ["actor_id", "occurred_at", "id"], postgresql_where=sa.text("action IN ('authn_login_fail', 'authn_token_reuse')"))

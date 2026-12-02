@@ -10,7 +10,8 @@ Group=PRODUCTO
 WorkingDirectory=/srv/PRODUCTO/current/server
 LoadCredentialEncrypted=app:/etc/credstore.encrypted/PRODUCTO
 StateDirectory=PRODUCTO/files
-# ADR-0251: python -m app.tasks runs a task of WORKERS in rounds, and never ends on its own.
+# despliegue.md, «Procesos»: python -m app.tasks runs a task of WORKERS in rounds, and never
+# ends on its own.
 ExecStart=/srv/PRODUCTO/current/server/.venv/bin/python -m app.tasks %i
 Restart=on-failure
 NoNewPrivileges=yes
@@ -36,8 +37,8 @@ MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
-# ADR-0149: the OpenBLAS of numpy sets the memory policy of its threads with mbind, and a
-# denied syscall kills the process.
+# despliegue.md, «Procesos»: the OpenBLAS of numpy sets the memory policy of its threads
+# with mbind, and a denied syscall kills the process.
 SystemCallFilter=mbind
 CapabilityBoundingSet=
 AmbientCapabilities=

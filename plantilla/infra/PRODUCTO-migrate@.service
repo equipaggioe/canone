@@ -8,7 +8,7 @@ User=PRODUCTO_owner
 Group=PRODUCTO_owner
 WorkingDirectory=/srv/PRODUCTO/releases/%i/server
 LoadCredentialEncrypted=app:/etc/credstore.encrypted/PRODUCTO
-# ADR-0070: the owner of the schema, over the server one in the folder.
+# despliegue.md, «Versiones»: the owner of the schema, over the server one in the folder.
 LoadCredentialEncrypted=app_database_url:/etc/credstore.encrypted/PRODUCTO-migrate/database_url
 # The migrations and the seeders, in one transaction.
 ExecStart=/srv/PRODUCTO/releases/%i/server/.venv/bin/python -m app.tasks migrate
@@ -35,8 +35,8 @@ MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
-# ADR-0149: the OpenBLAS of numpy sets the memory policy of its threads with mbind, and a
-# denied syscall kills the process.
+# despliegue.md, «Procesos»: the OpenBLAS of numpy sets the memory policy of its threads
+# with mbind, and a denied syscall kills the process.
 SystemCallFilter=mbind
 CapabilityBoundingSet=
 AmbientCapabilities=

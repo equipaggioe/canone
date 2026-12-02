@@ -1,5 +1,6 @@
 #!/bin/sh
-# ADR-0078: the only command of the receiver. It asks for the backup and waits for its result.
+# despliegue.md, «Respaldos»: the only command of the receiver. It asks for the backup and
+# waits for its result.
 unit=PRODUCTO-backup.service
 show() { systemctl show --property="$1" --value "$unit"; }
 # Without the tunnel, restic would retry for hours.

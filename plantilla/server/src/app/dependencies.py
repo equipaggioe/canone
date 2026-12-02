@@ -235,5 +235,6 @@ async def reauthenticated_superadmin(principal: SuperadminDep) -> Principal:
     return await reauthenticated(principal)
 
 
-# ADR-0236: each change a superadmin makes asks a fresh authentication.
+# autenticacion.md, «Superadministrador»: each change a superadmin
+# makes asks a fresh authentication.
 ActingSuperadminDep = Annotated[Principal, Depends(reauthenticated_superadmin)]

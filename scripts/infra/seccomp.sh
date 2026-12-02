@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs Python with the system call filter of each unit that runs the app: numpy imports, and its
-# OpenBLAS calls mbind, which the filter would deny without its exception (ADR-0149). Without the
-# exception the same import dies, so the check bites.
+# OpenBLAS calls mbind, which the filter would deny without its exception (despliegue.md,
+# «Procesos»). Without the exception the same import dies, so the check bites.
 #
 #     sh seccomp.sh <canone>
 set -eu

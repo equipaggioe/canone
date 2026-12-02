@@ -22,8 +22,8 @@ jobs:
             systemd-analyze security --offline=yes --threshold=20 "$unit"
           done
 
-  # ADR-0149: the units that run the app let numpy import. systemd-run needs the runner's systemd,
-  # not a container.
+  # plataformas/despliegue.md, «Procesos»: the units that run the app let numpy import. systemd-run
+  # needs the runner's systemd, not a container.
   seccomp:
     runs-on: ubuntu-latest
     steps:

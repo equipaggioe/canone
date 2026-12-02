@@ -1,12 +1,12 @@
 # The arguments: the app and its Permissions-Policy. The server listens on
-# 8000 (ADR-0077).
+# 8000 (despliegue.md, «Procesos»).
 (site) {
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
-		# ADR-0071: the CSP of SvelteKit is a meta tag, which ignores
-		# frame-ancestors.
+		# despliegue.md, «Caddy»: the CSP of SvelteKit is a meta tag, which
+		# ignores frame-ancestors.
 		Content-Security-Policy "frame-ancestors 'none'"
 		Referrer-Policy strict-origin-when-cross-origin
 		Cross-Origin-Opener-Policy same-origin
@@ -18,8 +18,8 @@
 	handle /api/* {
 		@upload header Content-Type multipart/form-data*
 		@other not header Content-Type multipart/form-data*
-		# ADR-0155: request_body answers 413 to a Content-Length over its
-		# limit, before the body reaches the server.
+		# despliegue.md, «Caddy»: request_body answers 413 to a Content-Length
+		# over its limit, before the body reaches the server.
 		request_body @upload {
 			max_size 10MB
 		}
@@ -46,12 +46,13 @@
 		not file /index.html
 	}
 	rewrite @spa_root /200.html
-	# ADR-0142: a prerendered page with data is page.html next to a page/
-	# folder with its __data.json: the folder is not the page.
+	# despliegue.md, «Versiones»: a prerendered page with data is page.html
+	# next to a page/ folder with its __data.json: the folder is not the
+	# page.
 	try_files {path} {path}.html {path}/index.html /200.html
-	# ADR-0142: a piece without 200.html, all of it prerendered, answers
-	# a route that does not exist with its 404.html and a 404. Not
-	# handle_errors: an error route does not carry the headers. A
+	# despliegue.md, «Versiones»: a piece without 200.html, all of it
+	# prerendered, answers a route that does not exist with its 404.html and
+	# a 404. Not handle_errors: an error route does not carry the headers. A
 	# directory, like /, is a page with its index.html.
 	@missing {
 		not file {path} {path}index.html

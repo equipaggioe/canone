@@ -45,12 +45,14 @@ async def work(task: str) -> None:
         """Let the round end, and start no other."""
         loop.call_soon_threadsafe(stop.set)
 
-    # ADR-0252: systemd stops the worker between two rounds.
+    # fastapi.md, «Tareas»: systemd stops the worker between two
+    # rounds.
     previous = signal.signal(signal.SIGTERM, ask)
     try:
         while not stop.is_set():
             with tracer.start_as_current_span(task):
-                # ADR-0251: a round that fails does not end the worker.
+                # fastapi.md, «Tareas»: a round that fails does not end
+                # the worker.
                 try:
                     await TASKS[task]()
                 except Exception:

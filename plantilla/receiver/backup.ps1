@@ -1,7 +1,7 @@
 <#
-ADR-0078: the receiver asks the server of a product for its backup, and keeps it in Repos.
-Then it forgets what passed its retention and checks its copy, with the password of the
-repository in PasswordFile: the server only adds.
+despliegue.md, «Respaldos»: the receiver asks the server of a product for its backup, and
+keeps it in Repos. Then it forgets what passed its retention and checks its copy, with the
+password of the repository in PasswordFile: the server only adds.
 
     .\backup.ps1 -Product <app> -Server <host> -Repos <folder> -PasswordFile <file>
 

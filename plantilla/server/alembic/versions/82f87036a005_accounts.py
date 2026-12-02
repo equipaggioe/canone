@@ -19,8 +19,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 # The role of the server, named as the app.
 ROLE = "PRODUCTO"
-# ADR-0232: an account with a number has its row in phone, checked at the
-# commit, when the registration or the change has written both.
+# autenticacion.md, «Código por SMS»: an account with a number has its
+# row in phone, checked at the commit, when the registration or the
+# change has written both.
 PHONE_BOUND = (
     """
 CREATE FUNCTION phone_bound() RETURNS trigger LANGUAGE plpgsql AS $$

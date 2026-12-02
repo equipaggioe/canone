@@ -1,4 +1,5 @@
-// ADR-0155: unattended-upgrades also installs the versions of Caddy, from its own repository.
+// despliegue.md, «Máquina»: unattended-upgrades also installs the versions of Caddy, from its
+// own repository.
 Unattended-Upgrade::Origins-Pattern {
 	"origin=cloudsmith/caddy/stable";
 };

@@ -67,7 +67,8 @@ def main() -> None:
         if field in APART:
             encrypt(CREDENTIALS / f"{app}-{APART[field]}" / field, field, value)
         else:
-            # ADR-0070: the units load the folder with the prefix app.
+            # despliegue.md, «Configuración»: the units load the folder with the prefix
+            # app.
             encrypt(CREDENTIALS / app / field, f"app_{field}", value)
     subprocess.run(["systemctl", "try-restart", f"{app}.service"], check=True)
 

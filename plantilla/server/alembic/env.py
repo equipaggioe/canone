@@ -76,7 +76,8 @@ def run_migrations_offline() -> None:
 
 def do_run_migrations(connection: Connection) -> None:
     """Run the migrations on one connection."""
-    # canone ADR-0199: alembic check also sees a changed server default.
+    # fastapi.md, «Migraciones»: alembic check also sees a changed
+    # server default.
     context.configure(
         connection=connection,
         target_metadata=target_metadata,

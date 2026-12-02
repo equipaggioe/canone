@@ -9,8 +9,8 @@ from app.config import settings
 LOOPBACK = "127.0.0.1"
 # The client of the flow that the server runs for the web, in its tab.
 WEB = "web"
-# ADR-0262: the pieces that start that flow, each under its path of
-# the domain.
+# autenticacion.md, «Código de autorización»: the pieces that start
+# that flow, each under its path of the domain.
 SURFACES = ("web", "panel")
 
 

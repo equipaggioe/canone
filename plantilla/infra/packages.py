@@ -23,7 +23,8 @@ import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# ADR-0155: the repository of Caddy, its key, its series and its origin for unattended-upgrades.
+# despliegue.md, «Máquina»: the repository of Caddy, its key, its series and its origin for
+# unattended-upgrades.
 CADDY = {
     "caddy.asc": Path("/etc/apt/keyrings/caddy.asc"),
     "caddy.sources": Path("/etc/apt/sources.list.d/caddy.sources"),
@@ -54,7 +55,8 @@ LOGS = ("systemd-journal-remote", "wireguard-tools")
 CENTRAL = ("systemd-journal-remote", "wireguard-tools")
 # despliegue.md, «Máquina»: the JRE of Debian 13 that runs each piece in Java.
 JAVA = ("openjdk-21-jre-headless",)
-# ADR-0172: the Chromium of Debian 13 that a task of install.py --browser drives.
+# despliegue.md, «Procesos»: the Chromium of Debian 13 that a task of install.py --browser
+# drives.
 BROWSER = ("chromium-headless-shell",)
 
 

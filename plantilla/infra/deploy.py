@@ -40,12 +40,12 @@ PRIVATE: bool = PRIVADO
 DESKTOP: tuple[str, ...] = INSTALABLES
 # despliegue.md: the pieces in Java, each with its unit, which run the current version too.
 JAVA: tuple[str, ...] = PIEZAS_JAVA
-# ADR-0251: the workers, each with its unit, which run the current version too.
+# despliegue.md, «Procesos»: the workers, each with its unit, which run the current version too.
 WORKERS: tuple[str, ...] = TRABAJADORES
 # A private repository downloads with a read-only token, which
 # credentials.py encrypts.
 TOKEN = Path("/etc/credstore.encrypted") / f"{APP}-deploy" / "github_token"
-# ADR-0106: the only unit of the server that install.py installs.
+# despliegue.md, «Versiones»: the only unit of the server that install.py installs.
 SERVICE = f"{APP}.service"
 MIGRATE = "PRODUCTO-migrate@{}.service"
 HEALTH_SECONDS = 30
@@ -57,7 +57,7 @@ CURRENT = ROOT / "current"
 DOWNLOADS = ROOT / "downloads"
 SIGNERS = Path("/etc") / APP / "allowed_signers"
 VERSION = re.compile(r"v\d+\.\d+\.\d+")
-# ADR-0077: the server always listens on 8000.
+# despliegue.md, «Procesos»: the server always listens on 8000.
 HEALTH = "http://127.0.0.1:8000/api/health"
 API = f"https://api.github.com/repos/{REPO}"
 

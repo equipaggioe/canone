@@ -151,7 +151,8 @@ def declarative(content: Content) -> bytes:
     The browser resolves navigate against the scope of the subscription,
     the path of its piece in the domain: the route goes relative to it.
     """
-    # ADR-0262: /account of the web is /web/account of the domain.
+    # transversal.md, «Push»: /account of the web is /web/account
+    # of the domain.
     navigate = f".{content.navigate}"
     notification = {"title": content.title, "body": content.body, "navigate": navigate}
     if content.tag:

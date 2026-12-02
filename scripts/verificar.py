@@ -1269,9 +1269,10 @@ def metaspace_lint(proyecto: Path, nombre: str) -> list[str]:
     return [f"plataformas/android.md: {nombre}/gradle.properties no lleva {METASPACE}"]
 
 
-# ADR-0129: cada enlace a fuentes/ apunta a un archivo que existe, la sección que nombra un origen,
-# como «[RFC 6749 §4.1.3](...)» o «[PEP 8, *Imports*](...)», existe en su archivo, y cada archivo de
-# fuentes/ es el origen de alguna convención, salvo una lista de la que un programa toma valores.
+# plataformas/README.md, «Fuentes»: cada enlace a fuentes/ apunta a un archivo que existe, la
+# sección que nombra un origen, como «[RFC 6749 §4.1.3](...)» o «[PEP 8, *Imports*](...)», existe en
+# su archivo, y cada archivo de fuentes/ es el origen de alguna convención, salvo una lista de la
+# que un programa toma valores.
 FUENTE = re.compile(r"\[([^\]]*)\]\(\.\./fuentes/([^)#]+)[^)]*\)")
 NUMERO = re.compile(r"§\s*([0-9A-Z](?:[0-9A-Za-z.]*[0-9A-Za-z])?)")
 TITULO = re.compile(r",\s*\*([^*]+)\*")
@@ -1350,9 +1351,9 @@ def un_origen(listas: set[str]) -> list[str]:
     return fallas
 
 
-# ADR-0130: el párrafo «Estándar:» de una sección nombra los documentos que son origen de sus
-# convenciones, y nada más: fuera del texto de sus enlaces no hay secciones, entradas ni «salvo».
-# Una sección sin ningún origen no se compara: es de una página sin reescribir.
+# plataformas/README.md, «Fuentes»: el párrafo «Estándar:» de una sección nombra los documentos que
+# son origen de sus convenciones, y nada más: fuera del texto de sus enlaces no hay secciones,
+# entradas ni «salvo». Una sección sin ningún origen no se compara: es de una página sin reescribir.
 ENLACE = re.compile(r"\[[^\]]*\]\([^)]*\)")
 MAS_QUE_DOCUMENTOS = re.compile(
     r"\bsalvo\b|\*[^*]+\*|`[^`]+`|\bsecci(?:ón|ones)\b|\bentradas?\b|\bpárrafos?\b|\benter[oa]s?\b",
@@ -1393,7 +1394,8 @@ def estandar_de_secciones(listas: set[str]) -> list[str]:
     return fallas
 
 
-# ADR-0136: cada línea de permissions es una función que install.py --allow acepta.
+# repositorio.md, «Archivos del raíz»: cada línea de permissions es una función que install.py
+# --allow acepta.
 def funciones_permitidas() -> set[str]:
     arbol = ast.parse((PLANTILLA / "infra" / "install.py").read_text(encoding="utf-8"))
     for nodo in arbol.body:

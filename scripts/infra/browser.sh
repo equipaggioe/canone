@@ -1,11 +1,11 @@
 #!/bin/sh
-# Runs a task of install.py --browser on a Debian 13 with systemd running (ADR-0172): without
-# --browser there is no unit; a task named in --task and in --browser, one with a unit of its own,
-# and --browser without chromium-headless-shell fail; with --browser the timer runs on its
-# calendar and ends a round at its limit; the task drives the Chromium of Debian with Playwright,
-# as the server account; without each exception of its filter, or with MemoryDenyWriteExecute=,
-# the same task does not open it; a reinstall without --browser takes the timer, and uninstall.py app the
-# unit. uv finds Playwright in UV_CACHE_DIR, filled before the machine lost its network.
+# Runs a task of install.py --browser on a Debian 13 with systemd running (despliegue.md, «Procesos»):
+# without --browser there is no unit; a task named in --task and in --browser, one with a unit of its
+# own, and --browser without chromium-headless-shell fail; with --browser the timer runs on its calendar
+# and ends a round at its limit; the task drives the Chromium of Debian with Playwright, as the server
+# account; without each exception of its filter, or with MemoryDenyWriteExecute=, the same task does not
+# open it; a reinstall without --browser takes the timer, and uninstall.py app the unit. uv finds
+# Playwright in UV_CACHE_DIR, filled before the machine lost its network.
 #
 #     sh browser.sh <canone>
 set -eu

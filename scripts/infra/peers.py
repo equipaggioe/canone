@@ -28,7 +28,8 @@ def registered(folder: Path) -> set[tuple[str, str]]:
                     continue
                 for block in row["Address Block"].split(","):
                     network = ipaddress.ip_network(re.sub(r"\[\d+\]", "", block).strip())
-                    # ADR-0096: coturn reads the unspecified address as any address.
+                    # despliegue.md, «Coturn»: coturn reads the unspecified address
+                    # as any address.
                     if network.num_addresses == 1 and int(network[0]) == 0:
                         continue
                     blocks.add((str(network[0]), str(network[-1])))

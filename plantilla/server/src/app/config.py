@@ -16,7 +16,8 @@ VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 class Settings(BaseSettings):
     """Every field is required and has no default."""
 
-    # ADR-0070: the units load the credentials folder with this prefix.
+    # despliegue.md, «Configuración»: the units load the credentials
+    # folder with this prefix.
     model_config = SettingsConfigDict(env_prefix="app_")
 
     # autenticacion.md: the Android origins of the keys that sign

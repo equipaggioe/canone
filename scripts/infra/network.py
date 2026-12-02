@@ -14,12 +14,12 @@ import sys
 import threading
 import time
 
-# ADR-0093: what comes in, and what does not.
+# despliegue.md, «Firewall»: what comes in, and what does not.
 TCP_OPEN = (22, 80, 443)
 TCP_CLOSED = (8000, 5432)
 UDP_OPEN = (443,)
 UDP_CLOSED = (53,)
-# ADR-0096: what comes in only with TURN.
+# despliegue.md, «Coturn»: what comes in only with TURN.
 TURN_TCP = (3478,)
 TURN_UDP = (3478, 49152, 65535)
 # despliegue.md, «Firewall»: what comes in only with --mail.

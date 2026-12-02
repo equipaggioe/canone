@@ -97,8 +97,8 @@ def api_router(
     return api
 
 
-# ADR-0099: the telemetry stays in the process, whatever the
-# environment says.
+# fastapi.md, «Trazas»: the telemetry stays in the process, whatever
+# the environment says.
 app = FastAPI(
     lifespan=lifespan,
     generate_unique_id_function=operation_id,

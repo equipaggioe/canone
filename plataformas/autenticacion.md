@@ -456,6 +456,8 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Si el producto no usa la passkey, el superadministrador se registra con el código de instalación y una contraseña, y entra y la cambia | `test_superadmin_without_passkey_uses_the_password` |
 | Volver a autenticarse con la contraseña renueva la sesión, y una equivocada responde 401 | `test_reauth_with_the_password_renews_the_session` |
 | El código del SMS abre la sesión por sus dos rutas, y una app recibe la respuesta del canje del código | `test_sms_signs_in_the_web_and_the_app` |
+| Un teléfono de revisión no recibe SMS y entra con su código fijo después de pedirlo, y otro teléfono recibe su SMS como siempre | `test_review_phone_signs_in_with_its_fixed_code_and_gets_no_sms` y `test_another_phone_still_gets_its_sms` |
+| Cada número de `review_codes` va en E.164 y su código tiene 6 dígitos | El tipo de `review_codes` en `config.py`, que no deja arrancar el servidor con otro valor |
 | Pedir el código para entrar con un teléfono sin cuenta responde 404, y una IP que recibe 10 en 15 minutos queda bloqueada 30 minutos | `test_code_to_an_unknown_phone_is_a_404` |
 | Un código para entrar equivocado responde 400 de tipo `invalid-code` y cuenta un fallo del teléfono, que un código nuevo no reinicia y un inicio de sesión sí | `test_wrong_code_is_invalid_code_and_a_failure_of_the_phone` |
 | El teléfono espera desde el quinto fallo y se deshabilita al centésimo; el SMS sale a un teléfono habilitado y fuera de su espera, y deshabilitado responde 403 también al código correcto | `test_phone_waits_and_disables_like_any_authenticator` |

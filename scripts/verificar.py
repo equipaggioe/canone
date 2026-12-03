@@ -803,6 +803,42 @@ def vite_sveltekit(vite: Path) -> list[str]:
     return fallas
 
 
+def legales(superficie: Path) -> list[str]:
+    """«Proyecto»: dónde van el aviso de privacidad y la baja de la cuenta, si la pieza los tiene."""
+    src = superficie / "src"
+    legal = src / "lib/content/legal"
+    avisos = sorted(src.rglob("Privacy.svelte"))
+    privacy = src / "routes/privacy/+page.svelte"
+    baja = src / "routes/delete-account/+page.svelte"
+
+    def relativo(archivo: Path) -> str:
+        return archivo.relative_to(superficie.parent).as_posix()
+
+    fallas = []
+    if superficie.name != "landing":
+        return [
+            f"plataformas/sveltekit.md: {relativo(archivo)} va en la landing"
+            for archivo in [*avisos, privacy, baja]
+            if archivo.exists()
+        ]
+    for aviso in avisos:
+        if aviso.parent.parent != legal:
+            fallas.append(f"plataformas/sveltekit.md: {relativo(aviso)} no está en src/lib/content/legal/<idioma>/")
+    idiomas = {aviso.parent.name for aviso in avisos if aviso.parent.parent == legal}
+    if idiomas or privacy.exists():
+        ajustes = superficie / "project.inlang/settings.json"
+        locales = set(json.loads(ajustes.read_text(encoding="utf-8")).get("locales", [])) if ajustes.exists() else set()
+        for idioma in sorted(locales - idiomas):
+            fallas.append(f"plataformas/sveltekit.md: landing/ no tiene src/lib/content/legal/{idioma}/Privacy.svelte, el aviso de privacidad en {idioma}")
+        for idioma in sorted(idiomas - locales):
+            fallas.append(f"plataformas/sveltekit.md: landing/src/lib/content/legal/{idioma}/ no es un idioma de project.inlang")
+        if not privacy.exists():
+            fallas.append("plataformas/sveltekit.md: landing/ no sirve el aviso de privacidad en src/routes/privacy/+page.svelte")
+    if baja.exists() and not re.search(rf"\bDELETE\s*\(\s*{Q}/api/account{Q}", sin_comentarios(baja.read_text(encoding="utf-8"))):
+        fallas.append("plataformas/sveltekit.md: landing/src/routes/delete-account/+page.svelte no borra la cuenta con DELETE /api/account")
+    return fallas
+
+
 def versiones_playwright(repo: Path) -> list[str]:
     fallas = []
     for ruta in sorted(listar(repo)):
@@ -1590,6 +1626,7 @@ def revisar(repo: Path) -> list[str]:
                 relativo = svelte.relative_to(superficie.parent).as_posix()
                 fallas.append(f"plataformas/sveltekit.md: {relativo} apaga una advertencia a11y_ con svelte-ignore")
         fallas.extend(vite_sveltekit(superficie / "vite.config.ts"))
+        fallas.extend(legales(superficie))
         if "@sveltejs/adapter-static" not in deps:
             fallas.append(f"plataformas/sveltekit.md: {superficie.name}/ no usa adapter-static")
         uno = superficie / "uno.config.ts"

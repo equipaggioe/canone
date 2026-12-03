@@ -23,6 +23,7 @@ Estándar: [*Project structure*](../fuentes/sveltekit/project-structure.md) de S
 - `vite.config.ts` limita Vitest a `src/**/*.test.ts`: sin eso toma también las pruebas de Playwright de `tests/`, y falla al cargarlas. [Vitest 5.1.1](https://raw.githubusercontent.com/vitest-dev/vitest/v5.1.1/docs/config/include.md)
 - `playwright.config.ts` limita Playwright a `tests/`: sin eso toma también las pruebas de Vitest de `src/`, y falla al cargarlas. [Playwright 1.65.1](https://raw.githubusercontent.com/microsoft/playwright/v1.65.1/docs/src/test-api/class-testconfig.md)
 - El código importa de `src/lib/` con `#lib/` ([Project structure, *src*](../fuentes/sveltekit/project-structure.md)).
+- En la landing, el aviso de privacidad va en `src/lib/content/legal/<idioma>/Privacy.svelte`, uno por cada idioma de `project.inlang`, y se sirve en `/privacy` ([Project structure, *src*](../fuentes/sveltekit/project-structure.md)). La baja de la cuenta sin la app se sirve en `/delete-account` y borra la cuenta con `DELETE /api/account` ([autenticacion.md](autenticacion.md#cuentas)).
 - En `static/` va solo lo que se sirve con su nombre sin cambios, como `robots.txt`. Lo demás se importa, y Vite le pone un nombre con el hash de su contenido ([Project structure, *static*](../fuentes/sveltekit/project-structure.md)).
 - `%sveltekit.body%` va dentro de un `<div>` de `app.html`, y no directo en `<body>`: la hidratación destruye lo que las extensiones del navegador insertan ahí ([Project structure, *src*](../fuentes/sveltekit/project-structure.md)).
 - `package.json` declara `@sveltejs/kit`, `svelte` y `vite` en `devDependencies` ([Project structure, *package.json*](../fuentes/sveltekit/project-structure.md)).
@@ -54,8 +55,16 @@ Estándar: [*Project structure*](../fuentes/sveltekit/project-structure.md) de S
       version.ts      la recarga cuando sale un build nuevo
       api/            los tipos de openapi-typescript y el cliente de openapi-fetch
       components/
+      content/
+        legal/
+          <idioma>/
+            Privacy.svelte  el aviso de privacidad del idioma, en la landing
       state/          las clases con $state, en módulos .svelte.ts
     routes/
+      delete-account/
+        +page.svelte  la baja de la cuenta sin la app, en la landing
+      privacy/
+        +page.svelte  muestra el aviso del idioma, en la landing
     service-worker/
   static/
     theme.js          copia la elección en <html> antes de pintar
@@ -313,6 +322,7 @@ Estándar: [*Static site generation*](../fuentes/sveltekit/adapter-static.md) de
 | El proxy de `/api` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | El modo `hash`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `style-src-attr 'unsafe-inline'` y `assetsInlineLimit: 0` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | `paths.base` de `web/`, `panel/` y `landing/` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
+| El aviso de privacidad y la baja de la cuenta, solo en la landing; un aviso por idioma de `project.inlang` en `src/lib/content/legal/<idioma>/`, servido en `/privacy`, y la baja con `DELETE /api/account` | [scripts/verificar.py](../scripts/verificar.py) |
 | `script-src` sin `'strict-dynamic'` | La prueba de Playwright de cada página en CI, que falla con el `securitypolicyviolation` del `import()` bloqueado |
 | `separators: [':']` en `uno.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | Ni `$:`, `export let`, `$$props`, `$$restProps`, `on:`, `<slot>`, `<svelte:component>` ni `<svelte:self>` | `compilerOptions: { runes: true }` y `svelte-check --fail-on-warnings` en CI |

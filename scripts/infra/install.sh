@@ -3,7 +3,8 @@
 # go to allowed_signers for the namespace deploy.py checks and are only added afterwards; it fails
 # without systemd-timesyncd enabled, without ca-certificates or with a Caddy of another series; apt
 # reads the automatic reboot at 04:00; the site of the domain imports only the pieces of the last
-# run, and without a landing its root goes to the web, or to the panel without a web; credentials.py
+# run, a site of the app that an earlier run left goes, also when it left Caddy stopped, and
+# without a landing its root goes to the web, or to the panel without a web; credentials.py
 # encrypts each field where its unit loads it; Valkey opens only its socket, for the group of the
 # app, with its maxmemory; root has no password, and an account of the app does not administer; and
 # a name of the app that would make an account systemd does not take fails; the keys of the
@@ -92,6 +93,29 @@ run --without landing --without web --without panel
 test "$(pieces)" = ""
 run
 test "$(pieces)" = "demo-landing.caddy demo-panel.caddy demo-web.caddy "
+# A site of the app that an earlier run left and this one does not write goes, and one of another
+# name stays.
+cat > "$sites/demo-landing.caddy" << 'EOF'
+old.example {
+	import surface demo landing
+}
+EOF
+mkdir "$sites/demo-old"
+cat > "$sites/demox.caddy" << 'EOF'
+other.example {
+	respond 200
+}
+EOF
+# The broken site stopped Caddy, as the automatic reboot does with one that a reload never read.
+fails systemctl restart caddy.service
+run
+systemctl is-active --quiet caddy.service
+test ! -e "$sites/demo-landing.caddy"
+test ! -e "$sites/demo-old"
+test -f "$sites/demox.caddy"
+rm "$sites/demox.caddy"
+test "$(ls "$sites" | tr '
+' ' ')" = "demo demo.caddy "
 
 step "Without systemd-timesyncd enabled, it fails"
 systemctl disable --quiet systemd-timesyncd.service

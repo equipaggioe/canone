@@ -733,10 +733,15 @@ def main() -> None:
         skipped += (PEERS_UNIT,)
     if "landing" not in arguments.without or not entry:
         skipped += (ROOT_SITE,)
-    # The site imports the folder of its pieces, which holds only the pieces of this run.
+    # despliegue.md, «Caddy»: the sites of the app are only those of this run. What an earlier run
+    # left under its name and this one does not write would break the import of the Caddyfile.
+    for path in SITES.glob(f"{app}*"):
+        if path.name == app or path.name[len(app)] in ".-":
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
     pieces = SITES / app
-    if pieces.exists():
-        shutil.rmtree(pieces)
     pieces.mkdir(parents=True)
     triggers = []
     for source in sorted(HERE.glob("PRODUCTO*")):
@@ -807,7 +812,8 @@ def main() -> None:
         subprocess.run(["systemctl", "enable", unit], check=True)
     enable_workers(app, arguments.worker)
     subprocess.run(["systemctl", "enable", "--now", *triggers], check=True)
-    subprocess.run(["systemctl", "reload", "caddy.service"], check=True)
+    # A Caddy that a broken site left stopped starts with the sites of this run.
+    subprocess.run(["systemctl", "reload-or-restart", "caddy.service"], check=True)
     if arguments.turn:
         subprocess.run(["systemctl", "enable", "coturn.service"], check=True)
         subprocess.run(["systemctl", "restart", "coturn.service"], check=True)

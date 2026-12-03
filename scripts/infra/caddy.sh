@@ -8,8 +8,9 @@
 # route that does not exist with its 404.html and a 404, /api/* carries the headers too and
 # no-store unless the server set its own Cache-Control, a body over its limit gets 413, by its
 # Content-Length or cut by request_body, and never reaches the server whole, /downloads/ serves the
-# installers, without a landing the root goes to the web, or to the panel without a web, and a path
-# that no piece serves answers 404. Caddy signs its own certificates.
+# installers, and each app of mobile/ from /downloads/<name>, the only one also from /downloads/,
+# without a landing the root goes to the web, or to the panel without a web, and a path that no
+# piece serves answers 404. Caddy signs its own certificates.
 #
 #     sh caddy.sh <canone>
 set -eu
@@ -221,6 +222,36 @@ if grep -q 'POST /api/chunked 1000001' "$work/server.log"; then exit 1; fi
 
 step "/downloads/ serves the installers"
 test "$(https https://example.com/downloads/desktop-linux.bin)" = installer
+
+step "Each app of mobile/ downloads from /downloads/<name>, and the only one from /downloads/ too"
+# Writes the paths of install.py for the apps it receives, and reloads Caddy.
+downloads() {
+    python3 - "$infra" "$@" > "$sites/app/app-downloads.caddy" <<'EOF'
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import install
+
+print(install.downloads_site(sys.argv[2:]), end="")
+EOF
+    caddy reload --config "$work/caddy/Caddyfile"
+}
+goes() {
+    fetch "$1"
+    grep -qx "location: $2" "$work/clean"
+    headers "$work/clean"
+}
+downloads mobile-customer mobile-vendor
+goes https://example.com/downloads/customer /downloads/mobile-customer.apk
+goes https://example.com/downloads/vendor /downloads/mobile-vendor.apk
+test "$(status https://example.com/downloads/)" = 404
+downloads mobile-customer
+goes https://example.com/downloads/ /downloads/mobile-customer.apk
+goes https://example.com/downloads /downloads/mobile-customer.apk
+goes https://example.com/downloads/customer /downloads/mobile-customer.apk
+downloads mobile
+goes https://example.com/downloads/ /downloads/mobile.apk
+rm "$sites/app/app-downloads.caddy"
 
 step "Without a landing, the root goes to the web, and a path that no piece serves answers 404"
 pieces web root web panel

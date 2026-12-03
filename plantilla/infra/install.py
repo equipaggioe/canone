@@ -126,6 +126,30 @@ def mobile_piece(name: str) -> str:
     if not MOBILE.fullmatch(name):
         raise argparse.ArgumentTypeError(f"{name} is not a piece of mobile/")
     return name
+
+
+# despliegue.md, «Caddy»: the piece of the site with the paths of the apps of mobile/.
+DOWNLOADS_SITE = "PRODUCTO-downloads.caddy"
+
+
+def downloads_site(pieces: list[str]) -> str:
+    """Write the paths that download each app of mobile/ without the name of its file.
+
+    mobile-<name> downloads from /downloads/<name>, and the only app from /downloads/ as well.
+    """
+    targets = {piece.removeprefix("mobile-"): piece for piece in pieces if piece != "mobile"}
+    if len(pieces) == 1:
+        targets[""] = pieces[0]
+    lines = [
+        "# despliegue.md, «Caddy»: the path of each app of mobile/, without the name of its file.\n"
+    ]
+    for name, piece in sorted(targets.items()):
+        paths = f"/downloads/{name}" if name else "/downloads /downloads/"
+        for path in paths.split():
+            lines.append(f"redir {path} /downloads/{piece}.apk\n")
+    return "".join(lines)
+
+
 # java.md: a piece in Java is a folder at the root of the repository, and its unit is an
 # instance of PRODUCTO-java@.
 JAVA_PIECE = re.compile(r"[a-z][a-z0-9-]{0,30}")
@@ -756,6 +780,9 @@ def main() -> None:
         # A template is enabled by its instances.
         if target.suffix in (".timer", ".path") and "@." not in target.name:
             triggers.append(target.name)
+    if arguments.mobile:
+        downloads = pieces / DOWNLOADS_SITE.replace("PRODUCTO", app)
+        downloads.write_text(downloads_site(arguments.mobile), encoding="utf-8")
     triggers += install_tasks(app, TASK_UNIT, arguments.task)
     triggers += install_tasks(app, BROWSER_UNIT, arguments.browser)
     install_workers(app, arguments.worker)

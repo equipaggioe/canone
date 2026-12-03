@@ -75,6 +75,7 @@ Estándar: [WCAG 2.2](../fuentes/w3c/wcag22.html) de W3C.
 - El número de build de una app de Android, de Flutter o de Flet es un entero que vive en su manifiesto, junto a su versión, y sube con cada versión que se publica.
 - Una app de Android se publica en Google Play con Play App Signing: la llave que firma la app la genera y la guarda Play, y cada versión llega a Play firmada con la llave de subida. [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)
 - La descarga directa de una app de Android, si la tiene, es el APK universal que Play genera de esa misma versión: la tienda y la descarga llevan la misma firma, y una app instalada por una se actualiza por la otra. [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)
+- Hasta su primera versión en Google Play, una app de Android se compila también como APK, firmado con la llave de subida, que es su descarga directa, y su AAB se sube a mano en Play Console: Play recibe la primera versión de una app solo ahí. La variable de GitHub Actions `PLAY_<PIEZA>`, con `true` o `false`, como `PLAY_MOBILE_CUSTOMER`, dice si la app ya tiene su primera versión en Play. CI falla si falta o si vale otra cosa, por la misma razón que con `RELEASE_<PIEZA>_<PLATAFORMA>`.
 
 ## Errores
 
@@ -298,6 +299,7 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 | Convención | Herramienta |
 | :--- | :--- |
 | Una variable `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, por cada pieza que se publica y cada una de sus plataformas, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
+| Una variable `PLAY_<PIEZA>`, con `true` o `false`, por cada app de Android, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
 | El contraste de los roles de `brand/tokens/` | `scripts/tokens.py --check` |
 | Las partes de DTCG que sigue `brand/tokens/` | `scripts/tokens.py --check` |
 | Los dos modificadores, el nombre y el grupo de cada tema, y dos temas distintos | `scripts/tokens.py --check` |

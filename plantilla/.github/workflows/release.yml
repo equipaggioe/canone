@@ -145,7 +145,9 @@ jobs:
       - run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.archivo }}"
 
   # transversal.md, «Distribución»: the version goes to the internal track of Play, and the
-  # direct download is the universal APK that Play builds from it, as PIEZA.apk.
+  # direct download is the universal APK that Play builds from it, as PIEZA.apk. Before its first
+  # version in Play, with PLAY_PIEZA false, the APK is built with the upload key, and the AAB goes
+  # to Play Console by hand.
   # Not run yet: check it the first time a repository runs it on GitHub Actions.
   mobile:
     needs: artifact
@@ -188,12 +190,20 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
       - run: flutter build appbundle
-      - env:
+      - if: vars.PLAY_PIEZA == 'false'
+        run: >-
+          flutter build apk
+          && cp build/app/outputs/flutter-apk/app-release.apk PIEZA.apk
+          && cp build/app/outputs/bundle/release/app-release.aab PIEZA.aab
+          && gh release upload "$GITHUB_REF_NAME" PIEZA.apk PIEZA.aab
+      - if: vars.PLAY_PIEZA == 'true'
+        env:
           ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
         run: >-
           printf '%s' "$ACCOUNT" | uv run --script ../scripts/play.py PAQUETE
           build/app/outputs/bundle/release/app-release.aab PIEZA.apk
-      - run: gh release upload "$GITHUB_REF_NAME" PIEZA.apk
+      - if: vars.PLAY_PIEZA == 'true'
+        run: gh release upload "$GITHUB_REF_NAME" PIEZA.apk
 
   # transversal.md, «Distribución»: the iOS version reaches App Store Connect, and stays in
   # TestFlight. plataformas/flutter.md, «Entrega»: Runner signs Release by hand.
@@ -266,12 +276,20 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > key.properties
       - run: ./gradlew bundleRelease
-      - env:
+      - if: vars.PLAY_MOBILE == 'false'
+        run: >-
+          ./gradlew assembleRelease
+          && cp app/build/outputs/apk/release/app-release.apk mobile.apk
+          && cp app/build/outputs/bundle/release/app-release.aab mobile.aab
+          && gh release upload "$GITHUB_REF_NAME" mobile.apk mobile.aab
+      - if: vars.PLAY_MOBILE == 'true'
+        env:
           ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
         run: >-
           printf '%s' "$ACCOUNT" | uv run --script ../scripts/play.py PAQUETE
           app/build/outputs/bundle/release/app-release.aab mobile.apk
-      - run: gh release upload "$GITHUB_REF_NAME" mobile.apk
+      - if: vars.PLAY_MOBILE == 'true'
+        run: gh release upload "$GITHUB_REF_NAME" mobile.apk
 
   # The same for an app of mobile/ in Flet. flet build reads the upload key from its FLET_ variables.
   # The build and its signature ran on GitHub Actions; the upload to Play and to the release, not yet.
@@ -314,13 +332,22 @@ jobs:
           FLET_ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           FLET_ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
           PIP_CONSTRAINT: ${{ runner.temp }}/constraints.txt
-        run: uv run flet build aab --yes
-      - env:
+        run: |
+          uv run flet build aab --yes
+          if [ "${{ vars.PLAY_PIEZA }}" = false ]; then
+            uv run flet build apk --yes
+            cp build/apk/*.apk PIEZA.apk
+            cp build/aab/*.aab PIEZA.aab
+            gh release upload "$GITHUB_REF_NAME" PIEZA.apk PIEZA.aab
+          fi
+      - if: vars.PLAY_PIEZA == 'true'
+        env:
           ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
         run: >-
           printf '%s' "$ACCOUNT" | uv run --script ../scripts/play.py PAQUETE
           build/aab/*.aab PIEZA.apk
-      - run: gh release upload "$GITHUB_REF_NAME" PIEZA.apk
+      - if: vars.PLAY_PIEZA == 'true'
+        run: gh release upload "$GITHUB_REF_NAME" PIEZA.apk
 
   # The same for iOS. flet build ipa reads the team, the certificate and the profile from
   # [tool.flet.ios]. Not run yet: check it the first time a repository publishes on iOS.

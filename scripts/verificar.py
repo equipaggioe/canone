@@ -1731,6 +1731,12 @@ def variables_release(repo: Path, variables: dict[str, str]) -> list[str]:
         for pieza, plataformas in plataformas_por_pieza(repo).items()
         for plataforma in plataformas
     }
+    # transversal.md, «Distribución»: si cada app de Android ya tiene su primera versión en Play.
+    esperadas |= {
+        f"PLAY_{pieza.upper().replace('-', '_')}"
+        for pieza, plataformas in plataformas_por_pieza(repo).items()
+        if "ANDROID" in plataformas
+    }
     fallas = []
     for nombre in sorted(esperadas):
         if nombre not in variables:
@@ -1738,7 +1744,7 @@ def variables_release(repo: Path, variables: dict[str, str]) -> list[str]:
         elif variables[nombre] not in ("true", "false"):
             fallas.append(f"transversal.md: la variable {nombre} vale {variables[nombre]!r}, no true ni false")
     for nombre in sorted(set(variables) - esperadas):
-        if nombre.startswith("RELEASE_"):
+        if nombre.startswith(("RELEASE_", "PLAY_")):
             fallas.append(f"transversal.md: la variable {nombre} no es de ninguna pieza que se publica")
     return fallas
 

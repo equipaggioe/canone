@@ -3,7 +3,8 @@
 # go to allowed_signers for the namespace deploy.py checks and are only added afterwards; it fails
 # without systemd-timesyncd enabled, without ca-certificates or with a Caddy of another series; apt
 # reads the automatic reboot at 04:00; the site of the domain imports only the pieces of the last
-# run, a site of the app that an earlier run left goes, also when it left Caddy stopped, and
+# run, a site of the app that an earlier run left goes, also when it left Caddy stopped, each app
+# of --mobile downloads from its path, and
 # without a landing its root goes to the web, or to the panel without a web; credentials.py
 # encrypts each field where its unit loads it; Valkey opens only its socket, for the group of the
 # app, with its maxmemory; root has no password, and an account of the app does not administer; and
@@ -116,6 +117,14 @@ test -f "$sites/demox.caddy"
 rm "$sites/demox.caddy"
 test "$(ls "$sites" | tr '
 ' ' ')" = "demo demo.caddy "
+# Each app of mobile/ downloads from its path, and only while install.py gets it.
+run --mobile mobile-customer --mobile mobile-vendor
+test "$(pieces)" = "demo-downloads.caddy demo-landing.caddy demo-panel.caddy demo-web.caddy "
+grep -qx 'redir /downloads/customer /downloads/mobile-customer.apk' "$sites/demo/demo-downloads.caddy"
+grep -qx 'redir /downloads/vendor /downloads/mobile-vendor.apk' "$sites/demo/demo-downloads.caddy"
+systemctl is-active --quiet caddy.service
+run
+test "$(pieces)" = "demo-landing.caddy demo-panel.caddy demo-web.caddy "
 
 step "Without systemd-timesyncd enabled, it fails"
 systemctl disable --quiet systemd-timesyncd.service

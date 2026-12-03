@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     page_token_key: str
     # autenticacion.md: 256 random bits that sign the refresh tokens.
     refresh_key: str
+    # autenticacion.md: the fixed code of each review phone, by its
+    # number; {} without one.
+    review_codes: dict[
+        Annotated[str, StringConstraints(pattern=r"^\+[1-9][0-9]{7,14}$")],
+        Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")],
+    ]
     # autenticacion.md: the code that registers the first superadmin.
     setup_code: str
     # The SMS hash of each Android app, by the piece of its User-Agent.

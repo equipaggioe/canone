@@ -58,8 +58,12 @@ def digest(code: str) -> bytes:
 
 
 async def issue(purpose: str, address: str) -> str:
-    """Make a code for an address; it replaces the previous one."""
-    code = f"{secrets.randbelow(10**6):06d}"
+    """Make a code for an address; it replaces the previous one.
+
+    A review phone always gets its fixed code: the store's reviewer
+    receives no SMS.
+    """
+    code = settings.review_codes.get(address) or f"{secrets.randbelow(10**6):06d}"
     name = key(purpose, address)
     async with store.client.pipeline(transaction=True) as pipe:
         pipe.set(name, digest(code), px=limits.milliseconds(LIFETIME))
@@ -146,5 +150,10 @@ def sms_text(code: str, language: str, host: str, piece: str) -> str:
 
 
 def send_sms(session: AsyncSession, phone: str, text: str) -> None:
-    """Send the SMS of a code once the request commits."""
+    """Send the SMS of a code once the request commits.
+
+    A review phone gets none: its number is fictional.
+    """
+    if phone in settings.review_codes:
+        return
     messages.later(session, partial(transport.sms, phone, text, datetime.now(UTC) + LIFETIME))

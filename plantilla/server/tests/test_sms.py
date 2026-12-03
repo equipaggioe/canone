@@ -117,6 +117,44 @@ async def test_sms_signs_in_the_web_and_the_app(
     assert await actions(session) == ["authn_login_success", "session_created"]
 
 
+REVIEW_CODE = "482913"
+
+
+@pytest.mark.usefixtures("account")
+async def test_review_phone_signs_in_with_its_fixed_code_and_gets_no_sms(
+    client: AsyncClient,
+    session: AsyncSession,
+    sent: list[httpx.Request],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A review phone gets no SMS, and its fixed code opens the session.
+
+    It still asks for the code first, and another phone still gets its
+    SMS with a random code.
+    """
+    monkeypatch.setitem(settings.review_codes, PHONE, REVIEW_CODE)
+    assert (await sign_in(client, REVIEW_CODE)).status_code == 400
+    assert (await ask(client)).status_code == 204
+    assert sent == []
+    assert (await sign_in(client, REVIEW_CODE)).status_code == 200
+    assert await actions(session) == [
+        "authn_login_fail",
+        "authn_login_successafterfail",
+        "session_created",
+    ]
+
+
+@pytest.mark.usefixtures("account")
+async def test_another_phone_still_gets_its_sms(
+    client: AsyncClient, sent: list[httpx.Request], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A phone that is not a review phone gets its SMS, as always."""
+    monkeypatch.setitem(settings.review_codes, NEW_PHONE, REVIEW_CODE)
+    assert (await ask(client)).status_code == 204
+    assert json.loads(sent[-1].content)["to"] == PHONE
+    assert (await sign_in(client, code_in(sent[-1]))).status_code == 200
+
+
 async def test_code_to_an_unknown_phone_is_a_404(
     client: AsyncClient, account: Account, sent: list[httpx.Request]
 ) -> None:

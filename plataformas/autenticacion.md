@@ -53,6 +53,9 @@ Las reglas del código para entrar valen si el producto lo usa; las demás, para
 - Si un cliente es una app de Android, su hash va en la penúltima línea del SMS.
 - El host de la línea del código es el de la web donde se escribe el código: el `Host` de la petición que pide el código, que tiene que ser `domain`. Otro responde 400.
 - El hash de cada app de Android es `sms_hashes` de `Settings`, por la pieza de su `User-Agent`: cambia con la llave que firma la app.
+- Un teléfono de revisión es un número ficticio con un código fijo, para quien revisa una app en una tienda y no recibe el SMS: Google Play pide credenciales reutilizables que salten el código de un solo uso. [Google Play](https://support.google.com/googleplay/android-developer/answer/15748846)
+- Los teléfonos de revisión son `review_codes` de `Settings`, cada número con su código, y `{}` sin ninguno. A un teléfono de revisión no le sale ningún SMS, y su código vale para entrar, registrarse y recuperar la cuenta, con los mismos límites y fallos que cualquier otro.
+- El número de un teléfono de revisión no existe, como los 555-0100 a 555-0199 de Norteamérica, y su código de 6 dígitos se elige al azar. [Firebase](https://firebase.google.com/docs/auth/android/phone-auth)
 - La landing sirve `https://<dominio>/.well-known/apple-app-site-association` como archivo estático, desde `static/.well-known/apple-app-site-association`, y una app de iOS declara `<dominio>` entre sus dominios asociados. [Apple](https://developer.apple.com/documentation/security/enabling-autofill-for-domain-bound-sms-codes)
 - Cada número recibe un SMS por minuto, hasta 5 por hora y hasta 10 por día, y cada IP pide hasta 10 por hora.
 - El código para entrar sigue las reglas del de [Recuperación](#recuperación).

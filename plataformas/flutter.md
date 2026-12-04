@@ -322,6 +322,7 @@ Contrato: [transversal.md](transversal.md#mapas).
 Contrato: [transversal.md](transversal.md#openapi-y-clientes).
 
 - swagger_parser genera los modelos del cable y el cliente de la API desde `../server/openapi.json`, en `lib/data/services/api/`. `swagger_parser.yaml` lleva en `generation` `serializer: freezed`, `http_client: http` y `response_mode: all_statuses`: con el modo por defecto, el cliente acepta de los 2xx con cuerpo solo el más bajo, y lanza `ClientException` ante el 201 de un `PUT` que crea ([transversal.md](transversal.md#reintentos)). [swagger_parser 2.4.0](https://raw.githubusercontent.com/Carapacik/swagger_parser/2.4.0/swagger_parser/lib/src/dart/dart_client_mapper.dart)
+- La dirección del servidor llega por `--dart-define=API_BASE_URL`, y es su origen, sin ruta: `https://<dominio>`. Las rutas del OpenAPI ya empiezan por `/api` ([fastapi.md](fastapi.md)), y el cliente generado las agrega a esa dirección sin resolverlas ([OpenAPI, *Paths Object*](../fuentes/openapi/openapi-3.1.2.md)): con `/api` en la base, cada petición iría a `/api/api/...` y recibiría un 404. La app no arranca sin la dirección, ni con una que lleva ruta, consulta o fragmento, o no es `http` ni `https`.
 - Quien llama al cliente generado toma el valor de cada variante 2xx del resultado, y trata cualquier otra variante como un error de programación: el `http.Client` de la app ya lanzó esa respuesta como la excepción tipada del sobre.
 
 ## Paginación
@@ -417,6 +418,7 @@ Contrato: [transversal.md](transversal.md#distribución).
 | :--- | :--- |
 | Material de material_ui | `deprecated_member_use` de `dart analyze --fatal-infos` en CI |
 | `analysis_options.yaml` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| `API_BASE_URL` es el origen del servidor, sin ruta | La comprobación de la app al arrancar, con su prueba |
 | `swagger_parser.yaml` lleva en `generation` `serializer: freezed`, `http_client: http` y `response_mode: all_statuses` | [scripts/verificar.py](../scripts/verificar.py) |
 | La lista de flutter_lints, riverpod_lint y los tipos estrictos | `dart analyze --fatal-infos` en CI |
 | Las versiones exactas de Riverpod | [scripts/verificar.py](../scripts/verificar.py) |

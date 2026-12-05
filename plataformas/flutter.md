@@ -319,6 +319,8 @@ Contrato: [transversal.md](transversal.md#mapas).
 
 ## OpenAPI y clientes
 
+Estándar: la [especificación OpenAPI 3.1](../fuentes/openapi/openapi-3.1.2.md).
+
 Contrato: [transversal.md](transversal.md#openapi-y-clientes).
 
 - swagger_parser genera los modelos del cable y el cliente de la API desde `../server/openapi.json`, en `lib/data/services/api/`. `swagger_parser.yaml` lleva en `generation` `serializer: freezed`, `http_client: http` y `response_mode: all_statuses`: con el modo por defecto, el cliente acepta de los 2xx con cuerpo solo el más bajo, y lanza `ClientException` ante el 201 de un `PUT` que crea ([transversal.md](transversal.md#reintentos)). [swagger_parser 2.4.0](https://raw.githubusercontent.com/Carapacik/swagger_parser/2.4.0/swagger_parser/lib/src/dart/dart_client_mapper.dart)

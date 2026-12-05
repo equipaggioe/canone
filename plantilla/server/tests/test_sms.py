@@ -24,7 +24,7 @@ from app.models.account.account_session import AccountSession
 from app.models.account.phone import Phone
 from app.models.event.event_log import EventLog
 from app.services import account as account_service
-from app.services import codes, limits, sessions, sms
+from app.services import codes, limits, sessions, sms, transport
 from app.services.sessions import Client
 
 pytestmark = pytest.mark.skipif(Method.SMS not in METHODS, reason="the product offers no SMS code")
@@ -98,7 +98,7 @@ async def test_sms_signs_in_the_web_and_the_app(
 
     An app receives what the token endpoint answers.
     """
-    assert (await ask(client)).status_code == 204
+    assert (await ask(client)).status_code == 202
     assert json.loads(sent[-1].content)["to"] == PHONE
     response = await sign_in(client, code_in(sent[-1]), form)
     if form == "cookie":
@@ -134,7 +134,7 @@ async def test_review_phone_signs_in_with_its_fixed_code_and_gets_no_sms(
     """
     monkeypatch.setitem(settings.review_codes, PHONE, REVIEW_CODE)
     assert (await sign_in(client, REVIEW_CODE)).status_code == 400
-    assert (await ask(client)).status_code == 204
+    assert (await ask(client)).status_code == 202
     assert sent == []
     assert (await sign_in(client, REVIEW_CODE)).status_code == 200
     assert await actions(session) == [
@@ -150,9 +150,31 @@ async def test_another_phone_still_gets_its_sms(
 ) -> None:
     """A phone that is not a review phone gets its SMS, as always."""
     monkeypatch.setitem(settings.review_codes, NEW_PHONE, REVIEW_CODE)
-    assert (await ask(client)).status_code == 204
+    assert (await ask(client)).status_code == 202
     assert json.loads(sent[-1].content)["to"] == PHONE
     assert (await sign_in(client, code_in(sent[-1]))).status_code == 200
+
+
+@pytest.mark.usefixtures("account")
+async def test_code_that_does_not_reach_equipaggio_is_a_503(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Equipaggio refusing the SMS fails the request and logs why."""
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        """Refuse the SMS, as Equipaggio refuses an unknown key."""
+        return httpx.Response(401, json={})
+
+    refusing = httpx.AsyncClient(
+        base_url=transport.API,
+        transport=httpx.MockTransport(refuse),
+        headers=dict(transport.client.headers),
+    )
+    monkeypatch.setattr(transport, "client", refusing)
+    response = await ask(client)
+    assert response.status_code == 503
+    assert response.json()["type"] == errors.MESSAGE_NOT_SENT.uri
+    assert "A message did not reach Equipaggio" in caplog.text
 
 
 async def test_code_to_an_unknown_phone_is_a_404(
@@ -175,14 +197,14 @@ async def test_wrong_code_is_invalid_code_and_a_failure_of_the_phone(
 
     A new code does not reset it; a sign-in does.
     """
-    assert (await ask(client)).status_code == 204
+    assert (await ask(client)).status_code == 202
     response = await sign_in(client, other(code_in(sent[-1])))
     assert response.status_code == 400
     assert response.json()["type"] == errors.INVALID_CODE.uri
     assert await session.scalar(sa.select(Phone.failures)) == 1
     assert await actions(session) == ["authn_login_fail"]
     clock[0] += 61_000
-    assert (await ask(client)).status_code == 204
+    assert (await ask(client)).status_code == 202
     assert await session.scalar(sa.select(Phone.failures)) == 1
     assert (await sign_in(client, code_in(sent[-1]))).status_code == 200
     assert await session.scalar(sa.select(Phone.failures)) == 0
@@ -238,7 +260,7 @@ async def test_superadmin_does_not_sign_in_with_sms(
     assert await session.scalar(sa.select(Phone.failures)) == 1
     assert (await sign_in(client, code)).status_code == 403
     monkeypatch.setattr(methods, "METHODS", frozenset({Method.SMS}))
-    assert (await ask(client)).status_code == 204
+    assert (await ask(client)).status_code == 202
     assert (await sign_in(client, code_in(sent[-1]))).status_code == 200
 
 
@@ -255,7 +277,7 @@ async def test_reauth_with_sms_renews_the_session(
     await session.execute(sa.update(AccountSession).values(authenticated_at=moment))
     bearer = {"Authorization": f"Bearer {issued.access_token}"}
     response = await client.post("/api/auth/reauth/sms/code", headers={**bearer, "Host": HOST})
-    assert response.status_code == 204
+    assert response.status_code == 202
     assert json.loads(sent[-1].content)["to"] == PHONE
     wrong = {"code": other(code_in(sent[-1]))}
     assert (
@@ -291,7 +313,7 @@ async def test_registration_by_phone_takes_no_authenticator(
     code = {"phone": PHONE}
     assert (
         await client.post("/api/auth/register/code", json=code, headers=headers)
-    ).status_code == 204
+    ).status_code == 202
     registration = {"phone": PHONE, "code": code_in(sent[-1])}
     monkeypatch.setattr(methods, "METHODS", frozenset({Method.PASSKEY}))
     response = await client.post("/api/auth/register/token", json=registration)
@@ -305,7 +327,7 @@ async def test_registration_by_phone_takes_no_authenticator(
     account = (await session.scalars(sa.select(Account))).one()
     assert await session.get(Phone, account.id) is not None
     clock[0] += 61_000
-    assert (await ask(client)).status_code == 204
+    assert (await ask(client)).status_code == 202
     assert (await sign_in(client, code_in(sent[-1]))).status_code == 200
 
 

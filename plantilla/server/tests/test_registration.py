@@ -86,7 +86,7 @@ async def new_code(
     """Ask for a code an hour later, and read it from Equipaggio."""
     clock[0] += 3_700_000
     response = await ask(client, {"Host": HOST}, **identifier)
-    assert response.status_code == 204
+    assert response.status_code == 202
     return code_in(sent[-1])
 
 
@@ -134,7 +134,7 @@ async def test_email_code_is_6_digits_for_10_minutes(
     It lives 10 minutes in Valkey.
     """
     response = await ask(client, email="Bea@Example.COM")
-    assert response.status_code == 204
+    assert response.status_code == 202
     request = sent[-1]
     assert request.method == "PUT"
     assert re.fullmatch(r"/api/email/[0-9a-f-]{36}", request.url.path)
@@ -163,7 +163,7 @@ async def test_sms_code_binds_the_host_and_the_android_hash(
     monkeypatch.setitem(settings.sms_hashes, ANDROID, "FA+9qCX9VSu")
     agent = f"{ANDROID}/1.0.0"
     response = await ask(client, {"Host": HOST, "User-Agent": agent}, phone=PHONE)
-    assert response.status_code == 204
+    assert response.status_code == 202
     sms = body(sent[-1])
     assert re.fullmatch(r"/api/sms/[0-9a-f-]{36}", sent[-1].url.path)
     code = code_in(sent[-1])
@@ -172,7 +172,7 @@ async def test_sms_code_binds_the_host_and_the_android_hash(
     assert sms["to"] == PHONE
     await store.client.flushdb()
     response = await ask(client, {"Host": HOST, "User-Agent": "web"}, phone=PHONE)
-    assert response.status_code == 204
+    assert response.status_code == 202
     lines = body(sent[-1])["body"].split("\n")
     assert len(lines) == 2
     assert lines[-1] == f"@{HOST} #{code_in(sent[-1])}"
@@ -216,7 +216,7 @@ async def test_email_gets_one_code_a_minute_and_five_an_hour(
     client: AsyncClient, clock: list[int], recorded: list[EventLog]
 ) -> None:
     """A code too soon is a 429 with the limit and when to retry."""
-    assert (await ask(client, email=EMAIL)).status_code == 204
+    assert (await ask(client, email=EMAIL)).status_code == 202
     response = await ask(client, email=EMAIL)
     assert response.status_code == 429
     assert response.json()["detail"] == "One code a minute to this email"
@@ -224,12 +224,12 @@ async def test_email_gets_one_code_a_minute_and_five_an_hour(
     assert [row.action for row in recorded] == ["excess_rate_limit_exceeded"]
     for _ in range(4):
         clock[0] += 61_000
-        assert (await ask(client, email=EMAIL)).status_code == 204
+        assert (await ask(client, email=EMAIL)).status_code == 202
     clock[0] += 61_000
     response = await ask(client, email=EMAIL)
     assert response.json()["detail"] == "Five codes an hour to this email"
     clock[0] += 3_600_000
-    assert (await ask(client, email=EMAIL)).status_code == 204
+    assert (await ask(client, email=EMAIL)).status_code == 202
 
 
 @needs_open
@@ -242,16 +242,16 @@ async def test_number_gets_one_sms_a_minute_five_an_hour_and_ten_a_day(
         """Ask for a code to the phone."""
         return await ask(client, {"Host": HOST}, phone=PHONE)
 
-    assert (await send()).status_code == 204
+    assert (await send()).status_code == 202
     assert (await send()).json()["detail"] == "One SMS a minute to this number"
     for _ in range(4):
         clock[0] += 61_000
-        assert (await send()).status_code == 204
+        assert (await send()).status_code == 202
     clock[0] += 61_000
     assert (await send()).json()["detail"] == "Five SMS an hour to this number"
     clock[0] += 3_600_000
     for _ in range(5):
-        assert (await send()).status_code == 204
+        assert (await send()).status_code == 202
         clock[0] += 61_000
     clock[0] += 3_600_000
     assert (await send()).json()["detail"] == "Ten SMS a day to this number"
@@ -262,7 +262,7 @@ async def test_ip_asks_ten_sms_an_hour(client: AsyncClient) -> None:
     """An IP asks for ten SMS an hour, to any numbers."""
     numbers = [f"+5622123{index:04d}" for index in range(11)]
     answers = [(await ask(client, {"Host": HOST}, phone=number)).status_code for number in numbers]
-    assert answers == [204] * 10 + [429]
+    assert answers == [202] * 10 + [429]
 
 
 @needs_open

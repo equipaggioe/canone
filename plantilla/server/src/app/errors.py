@@ -95,6 +95,12 @@ ACCOUNT_DISABLED = ProblemType(
     HTTPStatus.FORBIDDEN,
     "Write to the administrator of the product, who disabled the account.",
 )
+MESSAGE_NOT_SENT = ProblemType(
+    "message-not-sent",
+    "Message not sent",
+    HTTPStatus.SERVICE_UNAVAILABLE,
+    "Try again in a few minutes: the server could not send the email or the SMS.",
+)
 TYPES = {
     problem.name: problem
     for problem in (
@@ -107,6 +113,7 @@ TYPES = {
         INVALID_CODE,
         PASSWORD_BLOCKED,
         RECOVERY_DISABLED,
+        MESSAGE_NOT_SENT,
     )
 }
 

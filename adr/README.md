@@ -272,3 +272,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0265](0265-un-telefono-de-revision-entra-con-un-codigo-fijo-y-no-recibe-sms.md) | Un teléfono de revisión entra con un código fijo y no recibe SMS | `autenticacion.md` y con `server/` |
 | [0266](0266-antes-de-play-ci-compila-el-apk-y-cada-app-se-descarga-de-una-ruta-sin-nombre-de-archivo.md) | Antes de Play, CI compila el APK, y cada app se descarga de una ruta sin nombre de archivo | `transversal.md`, `despliegue.md`, `scripts/verificar.py` y con `infra/` |
 | [0267](0267-la-direccion-del-servidor-de-una-app-flutter-es-su-origen-sin-ruta.md) | La dirección del servidor de una app Flutter es su origen, sin ruta | `flutter.md` |
+| [0268](0268-un-codigo-sale-dentro-de-la-peticion-y-uno-que-no-sale-responde-503.md) | Un correo o un SMS sale dentro de la petición, y el webhook de Equipaggio dice cómo terminó | `fastapi.md`, `autenticacion.md` y con `server/` |

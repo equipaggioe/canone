@@ -291,12 +291,15 @@ Contrato: [transversal.md](transversal.md#archivos).
 
 ## Correo y SMS
 
-Estándar: el [*Webhook Security Cheat Sheet*](../fuentes/owasp/Webhook_Security.md) de OWASP.
+Estándares: el [*Webhook Security Cheat Sheet*](../fuentes/owasp/Webhook_Security.md) de OWASP y [RFC 9110](../fuentes/rfc/rfc9110.txt).
 
 - El correo sale por la API de correo de Equipaggio, `PUT /email/{id}`, y el SMS, por su pasarela, `PUT /sms/{id}`.
-- Cómo sale un correo o un SMS lo declara el repositorio en `email` y `sms` de `services/transport.py`. El de la plantilla los pone en la API de Equipaggio: su URL es la constante `API`, la misma en todo despliegue, y la clave del cliente, `equipaggio_key` de `Settings`.
+- Cómo sale un correo o un SMS lo declara el repositorio en `email` y `sms` de `services/transport.py`, que reciben el id del mensaje. El de la plantilla los pone en la API de Equipaggio: su URL es la constante `API`, la misma en todo despliegue, y la clave del cliente, `equipaggio_key` de `Settings`.
 - Un correo no lleva vencimiento: lo entrega el Postfix de Equipaggio, que decide cuánto lo reintenta ([despliegue.md](despliegue.md#correo)), y un código que llega tarde lo rechaza el servidor que lo valida. Un SMS lleva el suyo, `expiresAt`, y no sale después de él.
-- Cuándo sale lo decide `services/messages.py`, el mismo en todo repositorio: después del commit de la petición, y un envío que falla, con cualquier error, va al log sin cambiar la respuesta, que ya se confirmó.
+- Un correo o un SMS sale dentro de la petición, antes de responder, con `services/deliveries.py`: un código y un aviso de [autenticacion.md](autenticacion.md). Si Equipaggio no lo acepta o no responde, la petición responde 503 de tipo `message-not-sent`, se deshace con el cambio que el aviso contaba, y el log guarda por qué ([principios.md](../principios.md#sin-fallbacks)).
+- El servidor guarda en Valkey, por un día, el estado de cada mensaje por su id: `queued` al entregarlo a Equipaggio, `review` para el teléfono de revisión, que no recibe SMS, y después lo que diga el webhook: `sent`, `delivered`, `failed`, `expired` o `bounced`. Un `sent` que llega después del final no lo cambia.
+- La petición que manda un código responde 202 con el mensaje, `id`, `status` y `error`, y `Location` en `/api/messages/{id}`, que cualquiera lee con el id y responde 404 cuando el estado ya no está ([RFC 9110 §15.3.3](../fuentes/rfc/rfc9110.txt)). El cliente lo lee mientras espera el código, y dice que el SMS no llegó si termina en `failed`, `expired` o `bounced`.
+- El webhook de Equipaggio llega a `POST /api/webhooks/equipaggio`, firmado con Ed25519 (`v1a`), con la llave pública `whpk_…` de `equipaggio_webhook_key` de `Settings`. Un mensaje que el servidor ya no tiene va al log con un aviso.
 - Cada correo lleva una parte en texto y otra en HTML.
 - Un correo rebotado llega por el webhook de Equipaggio. El servidor marca la dirección como inválida, y la app le dice al usuario que su correo no llega.
 - La clave pública de una firma asimétrica sale de `Settings`, nunca de la petición.
@@ -304,12 +307,12 @@ Estándar: el [*Webhook Security Cheat Sheet*](../fuentes/owasp/Webhook_Security
 - El servidor verifica las firmas de `webhook-signature` con el esquema de [Standard Webhooks 1.0.2](https://github.com/standard-webhooks/standard-webhooks/blob/v1.0.2/spec/standard-webhooks.md#signature-scheme), el del webhook de Equipaggio: sobre `webhook-id`, `webhook-timestamp` y el cuerpo tal como llegó, sin volver a serializarlo ([Webhook Security, *Signature Verification*](../fuentes/owasp/Webhook_Security.md)).
 - El servidor acepta el webhook si una de sus firmas vale, y solo de los esquemas que espera; si ninguna vale, responde 401 sin decir por qué ([Webhook Security, *Signature Verification*](../fuentes/owasp/Webhook_Security.md)).
 - Una firma simétrica se compara en tiempo constante ([Webhook Security, *Signature Verification*](../fuentes/owasp/Webhook_Security.md)).
-- El servidor guarda el `webhook-id` de cada webhook procesado, y a uno repetido le responde 200 sin repetir su efecto ([Webhook Security, *Idempotency and Duplicate Events*](../fuentes/owasp/Webhook_Security.md)).
+- El servidor guarda el `webhook-id` de cada webhook procesado, en Valkey por 4 días, más que los reintentos de Equipaggio, y a uno repetido le responde 204 sin repetir su efecto ([Webhook Security, *Idempotency and Duplicate Events*](../fuentes/owasp/Webhook_Security.md)).
 
 ## Envíos al exterior
 
-- Primero la evidencia en la base, después el envío best-effort. Un fallo de entrega no tumba la operación.
-- Un correo, un SMS o un push de una petición se encola con `messages.later` en su sesión, y `get_session` lo envía después del commit, también el de un `KeptError`: una petición que se deshace no envía nada, y un envío que falla va al log con su traceback.
+- Un correo o un SMS sigue [Correo y SMS](#correo-y-sms).
+- Un push de una petición se encola con `messages.later` en su sesión, y `get_session` lo envía después del commit, también el de un `KeptError`: una petición que se deshace no envía nada, y un envío que falla va al log con su traceback. El push le llega a otra persona: su fallo no es de quien hizo la petición.
 - El servidor llama a otro servicio, como Nominatim o la API de correo, con un solo `httpx.AsyncClient` para toda la app, salvo FCM, que va por su biblioteca, y Web Push, que va por aiohttp.
 
 ## Errores
@@ -596,8 +599,14 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 | Cada tamaño de una imagen es un WebP derecho y sin metadatos, con su lado mayor, en la carpeta de su fila, y el barrido borra la carpeta sin fila | `test_sizes_keep_the_ratio_turn_the_image_and_drop_the_metadata`, `test_sizes_reject_a_format_off_the_list` y `test_sweep_deletes_only_old_files_without_row` |
 | Una subida que pasa el tamaño máximo responde 413 | `test_read_rejects_a_file_past_the_limit` |
 | Un archivo se responde como `attachment`, y de tipo desconocido como `application/octet-stream` | `test_download_is_an_attachment` |
-| Un correo o un SMS sale después del commit, también el de un `KeptError`, y una petición que se deshace no envía nada | `test_messages_go_after_the_commit` |
-| Un envío que falla va al log y no cambia la respuesta | `test_failed_delivery_does_not_fail_the_request` |
+| Un push sale después del commit, también el de un `KeptError`, y una petición que se deshace no envía nada | `test_messages_go_after_the_commit` |
+| Un push que falla va al log y no cambia la respuesta | `test_failed_delivery_does_not_fail_the_request` |
+| Un correo o un SMS sale con el id que guarda su estado, `queued` | `test_a_sent_sms_is_queued_with_the_id_equipaggio_gets` |
+| Un correo o un SMS que Equipaggio rechaza responde 503 de tipo `message-not-sent`, el log dice por qué y no queda estado | `test_a_message_equipaggio_refuses_is_a_503_and_keeps_nothing` y `test_code_that_does_not_reach_equipaggio_is_a_503` |
+| El webhook guarda cómo terminó el mensaje, y un `sent` tardío no lo cambia | `test_webhook_keeps_how_the_message_ended` |
+| Un webhook repetido responde 204 sin repetir su efecto | `test_repeated_webhook_does_not_repeat_its_effect` |
+| Un webhook con otra llave, otro cuerpo o una hora a más de 5 minutos responde 401 | `test_webhook_without_a_right_signature_or_in_time_is_a_401` |
+| Un webhook de un mensaje que ya no está responde 204 y va al log; su estado responde 404 | `test_webhook_of_a_message_gone_is_logged` |
 | El correo y el SMS de la plantilla van por `PUT` a un id nuevo de la API de Equipaggio, con la clave del cliente | `test_email_goes_to_the_api_of_equipaggio` y `test_sms_goes_to_the_api_of_equipaggio`, de `test_transport.py`, que cada repositorio escribe para su transporte |
 | Una petición que pasa su límite responde 429 con `Retry-After`, el `detail` del límite y el evento `excess_rate_limit_exceeded`, en una ventana deslizante | `test_email_gets_one_code_a_minute_and_five_an_hour` |
 | La cuenta guarda el idioma de `Accept-Language` al entrar | `test_sign_in_keeps_the_language_of_the_account` |

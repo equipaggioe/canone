@@ -19,6 +19,7 @@ from app.routers import (
     authorization,
     fcm,
     health,
+    messages,
     passkey,
     password,
     problems,
@@ -73,6 +74,7 @@ def api_router(
         accounts.router,
         auth.router,
         health.router,
+        messages.router,
         problems.router,
         websocket.router,
     ):

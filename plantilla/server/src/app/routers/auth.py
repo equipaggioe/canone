@@ -11,7 +11,9 @@ from app.dependencies import ClientDep, PrincipalDep, SessionDep, public
 from app.enums import SessionKind, TokenErrorCode
 from app.errors import PROBLEM_JSON, TokenRefusal
 from app.models.account.account import Account
+from app.routers.messages import monitor
 from app.schemas.auth import Identifier, Registration, SetupState, TokenError, TokenResponse
+from app.schemas.messages import MessageView
 from app.services import authorization, recovery, registration, sessions
 from app.services.sessions import Client, Principal
 from app.translations import language
@@ -167,13 +169,14 @@ async def logout(
         sessions.clear_cookie(response)
 
 
-@signup.post("/register/code", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)])
+@signup.post("/register/code", status_code=HTTPStatus.ACCEPTED, dependencies=[Depends(public)])
 async def register_code(
-    request: Request, session: SessionDep, body: Identifier, caller: ClientDep
-) -> None:
+    request: Request, response: Response, session: SessionDep, body: Identifier, caller: ClientDep
+) -> MessageView:
     """Send the code of a new account to its email or its phone."""
     host = request.headers.get("host", "")
-    await registration.send_code(session, body, caller, accepted(request), host)
+    message_id = await registration.send_code(session, body, caller, accepted(request), host)
+    return await monitor(message_id, response)
 
 
 @router.get("/setup", dependencies=[Depends(public)])

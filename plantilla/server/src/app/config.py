@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     domain: str
     # The key of this deployment as a client of Equipaggio.
     equipaggio_key: str
+    # fastapi.md, «Correo y SMS»: the public key with which Equipaggio
+    # signs its webhooks, whpk_ and its 32 bytes in base64.
+    equipaggio_webhook_key: Annotated[str, StringConstraints(pattern=r"^whpk_[A-Za-z0-9+/]{43}=$")]
     # The service account of Firebase; {} without FCM.
     firebase_credentials: dict[str, str]
     health_token: str

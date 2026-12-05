@@ -105,7 +105,7 @@ async def new_code(
     client: AsyncClient, sent: list[httpx.Request], clock: list[int], **identifier: str
 ) -> str:
     """Ask for a code and read it from Equipaggio."""
-    assert (await ask(client, clock, **identifier)).status_code == 204
+    assert (await ask(client, clock, **identifier)).status_code == 202
     return code_in(sent[-1])
 
 
@@ -204,9 +204,9 @@ async def test_wrong_code_counts_against_its_address(
     assert response.status_code == 403
     assert response.json()["type"] == errors.RECOVERY_DISABLED.uri
     assert (await recover(client, code)).status_code == 403
-    assert (await ask(client, clock, phone=PHONE)).status_code == 204
+    assert (await ask(client, clock, phone=PHONE)).status_code == 202
     assert await signs_in(client, PASSWORD)
-    assert (await ask(client, clock, email=EMAIL)).status_code == 204
+    assert (await ask(client, clock, email=EMAIL)).status_code == 202
     assert await session.scalar(failures) == 0
 
 

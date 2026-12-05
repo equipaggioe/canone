@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.account.account import Account
-from app.services import messages, push, transport
+from app.services import deliveries, push
 from app.services.fcm import Content
 from app.translations import catalog
 
@@ -143,9 +143,12 @@ async def notify(
     name: str = "",
     previous: str | None = None,
 ) -> None:
-    """Notify every address of the account once the request commits.
+    """Notify every address of the account within the request.
 
-    The previous email or phone of a change is notified too.
+    The previous email or phone of a change is notified too. An email or
+    an SMS that does not go out fails the request, and with it the
+    change it tells (fastapi.md, «Correo y SMS»); the push goes after
+    the commit.
     """
     written = content(account.language, notice, name)
     text = written.body
@@ -153,9 +156,7 @@ async def notify(
     addresses = {account.email, account.phone, previous} - {None}
     for address in sorted(address for address in addresses if address is not None):
         if address.startswith("+"):
-            messages.later(session, partial(transport.sms, address, text, expires))
+            await deliveries.sms(address, text, expires)
         else:
-            html = f"<p>{escape(text)}</p>"
-            send = partial(transport.email, address, written.title, text, html)
-            messages.later(session, send)
+            await deliveries.email(address, written.title, text, f"<p>{escape(text)}</p>")
     await push.later(session, account.id, partial(content, notice=notice, name=name))

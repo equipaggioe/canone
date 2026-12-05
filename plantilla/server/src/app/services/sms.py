@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from http import HTTPStatus
+from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import HTTPException
@@ -61,7 +62,7 @@ async def find(session: AsyncSession, phone: str) -> tuple[Account, Phone] | Non
 
 async def send_code(
     session: AsyncSession, phone: str, client: Client, language: str, host: str
-) -> None:
+) -> UUID:
     """Send the code to sign in, or answer 404 to an unknown phone.
 
     A disabled phone, one before its wait, or the phone of a superadmin
@@ -80,7 +81,7 @@ async def send_code(
     await authenticators.admit(row, datetime.now(UTC), early)
     await limits.take(client, *codes.sms_rules(phone, client))
     code = await codes.issue(PURPOSE, phone)
-    codes.send_sms(session, phone, codes.sms_text(code, language, host, client.piece))
+    return await codes.send_sms(phone, codes.sms_text(code, language, host, client.piece))
 
 
 async def check(session: AsyncSession, phone: str, code: str, client: Client) -> Account:

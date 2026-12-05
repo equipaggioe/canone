@@ -219,22 +219,22 @@ async def check_free(session: AsyncSession, column: sa.ColumnElement[bool]) -> N
         raise HTTPException(HTTPStatus.CONFLICT, "An account has it")
 
 
-async def ask_email(session: AsyncSession, account: Account, email: str, client: Client) -> None:
+async def ask_email(session: AsyncSession, account: Account, email: str, client: Client) -> UUID:
     """Send a code to the new email of the account."""
     await check_free(session, Account.email == email)
     await limits.take(client, *codes.email_rules(email))
     code = await codes.issue(PURPOSE, f"{account.id}:{email}")
-    codes.send_email(session, email, code, account.language)
+    return await codes.send_email(email, code, account.language)
 
 
 async def ask_phone(
     session: AsyncSession, account: Account, phone: str, client: Client, host: str
-) -> None:
+) -> UUID:
     """Send a code to the new phone of the account."""
     await check_free(session, Account.phone == phone)
     await limits.take(client, *codes.sms_rules(phone, client))
     code = await codes.issue(PURPOSE, f"{account.id}:{phone}")
-    codes.send_sms(session, phone, codes.sms_text(code, account.language, host, client.piece))
+    return await codes.send_sms(phone, codes.sms_text(code, account.language, host, client.piece))
 
 
 async def change_email(

@@ -63,6 +63,7 @@ jobs:
           printf %s valkey://localhost:6379/0 > "$folder/app_valkey_url"
           printf %s ayuda@producto.example > "$folder/app_contact"
           printf %s test-equipaggio-key > "$folder/app_equipaggio_key"
+          printf %s whpk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= > "$folder/app_equipaggio_webhook_key"
           printf %s test-setup-code > "$folder/app_setup_code"
           printf %s "{}" > "$folder/app_firebase_credentials"
           printf %s q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA > "$folder/app_vapid_key"

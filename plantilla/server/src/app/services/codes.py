@@ -4,16 +4,15 @@ import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
-from functools import partial
 from html import escape
 from http import HTTPStatus
+from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import store
 from app.config import settings
-from app.services import limits, messages, transport
+from app.services import deliveries, limits
 from app.services.limits import Rule
 from app.services.sessions import Client
 from app.translations import catalog
@@ -125,12 +124,11 @@ def sms_rules(phone: str, client: Client) -> list[Rule]:
     ]
 
 
-def send_email(session: AsyncSession, email: str, code: str, language: str) -> None:
-    """Send a code by email once the request commits."""
+async def send_email(email: str, code: str, language: str) -> UUID:
+    """Send a code by email within the request; return its message."""
     t = catalog(language).gettext
     text = t("Your code is {code}. It lasts 10 minutes.").format(code=code)
-    send = partial(transport.email, email, t("Your code"), text, f"<p>{escape(text)}</p>")
-    messages.later(session, send)
+    return await deliveries.email(email, t("Your code"), text, f"<p>{escape(text)}</p>")
 
 
 def sms_text(code: str, language: str, host: str, piece: str) -> str:
@@ -149,11 +147,11 @@ def sms_text(code: str, language: str, host: str, piece: str) -> str:
     return "\n".join(lines)
 
 
-def send_sms(session: AsyncSession, phone: str, text: str) -> None:
-    """Send the SMS of a code once the request commits.
+async def send_sms(phone: str, text: str) -> UUID:
+    """Send the SMS of a code within the request; return its message.
 
     A review phone gets none: its number is fictional.
     """
     if phone in settings.review_codes:
-        return
-    messages.later(session, partial(transport.sms, phone, text, datetime.now(UTC) + LIFETIME))
+        return await deliveries.review()
+    return await deliveries.sms(phone, text, datetime.now(UTC) + LIFETIME)

@@ -3,7 +3,7 @@
 import hmac
 from datetime import timedelta
 from http import HTTPStatus
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from fastapi import HTTPException
@@ -61,7 +61,7 @@ async def check_new(session: AsyncSession, identifier: Identifier, client: Clien
 
 async def send_code(
     session: AsyncSession, identifier: Identifier, client: Client, language: str, host: str
-) -> None:
+) -> UUID:
     """Send the code of a new account to its email or its phone.
 
     host is the web where the code is written.
@@ -71,13 +71,12 @@ async def send_code(
     if identifier.email is not None:
         await limits.take(client, *codes.email_rules(identifier.email))
         code = await codes.issue(PURPOSE, identifier.email)
-        codes.send_email(session, identifier.email, code, language)
-        return
+        return await codes.send_email(identifier.email, code, language)
     assert identifier.phone is not None
     await limits.take(client, *codes.sms_rules(identifier.phone, client))
     code = await codes.issue(PURPOSE, identifier.phone)
     text = codes.sms_text(code, language, host, client.piece)
-    codes.send_sms(session, identifier.phone, text)
+    return await codes.send_sms(identifier.phone, text)
 
 
 async def setup_pending(session: AsyncSession) -> bool:

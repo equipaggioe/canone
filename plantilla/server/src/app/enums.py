@@ -11,6 +11,21 @@ class EventLevel(StrEnum):
     CRITICAL = "critical"
 
 
+class MessageStatus(StrEnum):
+    """Where an email or an SMS is, as Equipaggio tells it.
+
+    A review phone gets no SMS: its message stays in review.
+    """
+
+    QUEUED = "queued"
+    SENT = "sent"
+    DELIVERED = "delivered"
+    FAILED = "failed"
+    EXPIRED = "expired"
+    BOUNCED = "bounced"
+    REVIEW = "review"
+
+
 class Role(StrEnum):
     """What an account may do.
 

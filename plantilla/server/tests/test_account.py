@@ -359,7 +359,7 @@ async def test_email_changes_with_a_code_to_the_new_one(
     response = await client.post(
         "/api/account/email/code", json={"email": new}, headers=bearer(app_tokens)
     )
-    assert response.status_code == 204
+    assert response.status_code == 202
     assert recipients(sent) == [new]
     code = re.search(r"\d{6}", body(sent[0])["text"])
     assert code is not None
@@ -406,7 +406,7 @@ async def test_phone_changes_with_an_sms_to_the_new_one(
     new = "+522221234567"
     headers = {**bearer(app_tokens), "Host": HOST}
     response = await client.post("/api/account/phone/code", json={"phone": new}, headers=headers)
-    assert response.status_code == 204
+    assert response.status_code == 202
     sms = body(sent[0])
     assert sms["to"] == new
     code = sms["body"].rsplit("#", 1)[1]
@@ -427,13 +427,13 @@ async def test_email_change_codes_follow_the_limits(
     new = {"email": "nueva@example.com"}
     assert (
         await client.post("/api/account/email/code", json=new, headers=bearer(app_tokens))
-    ).status_code == 204
+    ).status_code == 202
     response = await client.post("/api/account/email/code", json=new, headers=bearer(app_tokens))
     assert response.status_code == 429
     clock[0] += 61_000
     assert (
         await client.post("/api/account/email/code", json=new, headers=bearer(app_tokens))
-    ).status_code == 204
+    ).status_code == 202
 
 
 async def test_account_shows_its_authenticators_and_which_are_disabled(

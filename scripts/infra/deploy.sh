@@ -84,6 +84,7 @@ domain=demo.example
 app_origins=[]
 contact=ayuda@demo.example
 equipaggio_key=test-equipaggio-key
+equipaggio_webhook_key=whpk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 setup_code=test-setup-code
 firebase_credentials={}
 vapid_key=q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA

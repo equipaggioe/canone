@@ -278,7 +278,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 async def code_for(client: AsyncClient, sent: list[httpx.Request], email: str) -> str:
     """Ask for the code of a new account and read it."""
-    assert (await client.post("/api/auth/register/code", json={"email": email})).status_code == 204
+    assert (await client.post("/api/auth/register/code", json={"email": email})).status_code == 202
     found = re.search(r"\d{6}", json.loads(sent[-1].content)["text"])
     assert found is not None
     return found[0]

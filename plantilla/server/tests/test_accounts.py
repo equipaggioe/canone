@@ -372,7 +372,7 @@ async def test_disabled_account_recovers_nothing(
     assert sent == []
     account.disabled_at = None
     await session.flush()
-    assert (await ask(client, email=EMAIL)).status_code == 204
+    assert (await ask(client, email=EMAIL)).status_code == 202
 
 
 @pytest.mark.skipif(Method.SMS not in METHODS, reason="the product offers no SMS code")
@@ -398,7 +398,7 @@ async def test_disabled_account_gets_no_code_to_sign_in(
     response = await client.post(
         "/api/auth/sms/code", json={"phone": PHONE}, headers={"Host": HOST}
     )
-    assert response.status_code == 204
+    assert response.status_code == 202
 
 
 async def test_superadmin_deletes_another_account(
@@ -470,7 +470,7 @@ async def test_superadmin_gives_an_address_the_holder_has(
     taken = {address: getattr(other, address)}
     assert (await client.put(path, json=taken, headers=headers)).status_code == 409
     if METHODS & {Method.PASSKEY, Method.PASSWORD}:
-        assert (await ask(client, **{address: new})).status_code == 204
+        assert (await ask(client, **{address: new})).status_code == 202
 
 
 async def test_creating_an_account_asks_a_superadmin_freshly_authenticated(
@@ -528,7 +528,7 @@ async def test_superadmin_creates_an_account_its_holder_takes(
         await client.put(f"/api/accounts/{uuid4()}", json=taken, headers=headers)
     ).status_code == 409
     sent.clear()
-    assert (await ask(client, phone=NEW_PHONE)).status_code == 204
+    assert (await ask(client, phone=NEW_PHONE)).status_code == 202
     proof = {"phone": NEW_PHONE, "code": code_in(sent[0])}
     options = await client.post("/api/auth/recovery/options", json=proof)
     authenticator = Authenticator()
@@ -595,7 +595,7 @@ async def test_superadmin_recovers_another_superadmin(
     assert (await client.put(path, json={"phone": NEW_PHONE}, headers=headers)).status_code == 204
     assert (await ask(client, email=EMAIL)).status_code == 403
     sent.clear()
-    assert (await ask(client, phone=NEW_PHONE)).status_code == 204
+    assert (await ask(client, phone=NEW_PHONE)).status_code == 202
     proof = {"phone": NEW_PHONE, "code": code_in(sent[0])}
     if Method.PASSWORD in METHODS:
         refused = await client.post(

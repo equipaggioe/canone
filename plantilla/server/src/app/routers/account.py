@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from app.dependencies import ClientDep, PrincipalDep, ReauthenticatedDep, SessionDep
 from app.enums import Role, SessionKind
 from app.models.account.account_session import AccountSession
+from app.routers.messages import monitor
 from app.schemas.account import (
     AccountView,
     EmailChange,
@@ -19,6 +20,7 @@ from app.schemas.account import (
     PhoneCode,
     SessionView,
 )
+from app.schemas.messages import MessageView
 from app.schemas.page import Page, PageParams, decode_token, encode_token
 from app.services import account, sessions
 
@@ -60,12 +62,17 @@ async def failures(
     return Page(items=[account.failure(row) for row in rows], next_page_token=next_token)
 
 
-@router.post("/email/code", status_code=HTTPStatus.NO_CONTENT)
+@router.post("/email/code", status_code=HTTPStatus.ACCEPTED)
 async def email_code(
-    session: SessionDep, principal: PrincipalDep, body: EmailCode, caller: ClientDep
-) -> None:
+    response: Response,
+    session: SessionDep,
+    principal: PrincipalDep,
+    body: EmailCode,
+    caller: ClientDep,
+) -> MessageView:
     """Send a code to the new email of the account."""
-    await account.ask_email(session, principal.account, body.email, caller)
+    message_id = await account.ask_email(session, principal.account, body.email, caller)
+    return await monitor(message_id, response)
 
 
 @router.put("/email", status_code=HTTPStatus.NO_CONTENT)
@@ -76,17 +83,19 @@ async def put_email(
     await account.change_email(session, principal.account, body.email, body.code, caller)
 
 
-@router.post("/phone/code", status_code=HTTPStatus.NO_CONTENT)
+@router.post("/phone/code", status_code=HTTPStatus.ACCEPTED)
 async def phone_code(
     request: Request,
+    response: Response,
     session: SessionDep,
     principal: PrincipalDep,
     body: PhoneCode,
     caller: ClientDep,
-) -> None:
+) -> MessageView:
     """Send a code to the new phone of the account."""
     host = request.headers.get("host", "")
-    await account.ask_phone(session, principal.account, body.phone, caller, host)
+    message_id = await account.ask_phone(session, principal.account, body.phone, caller, host)
+    return await monitor(message_id, response)
 
 
 @router.put("/phone", status_code=HTTPStatus.NO_CONTENT)

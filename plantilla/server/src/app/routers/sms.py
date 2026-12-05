@@ -9,17 +9,22 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from app.dependencies import ClientDep, PrincipalDep, ReauthenticatedDep, SessionDep, public
 from app.routers.auth import RENEWED, accepted, open_cookie, open_token, renew
+from app.routers.messages import monitor
 from app.schemas.auth import SmsCode, SmsLogin, SmsReauth, TokenResponse
+from app.schemas.messages import MessageView
 from app.services import sms
 
 router = APIRouter(tags=["sms"])
 
 
-@router.post("/auth/sms/code", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)])
-async def code(request: Request, session: SessionDep, body: SmsCode, caller: ClientDep) -> None:
+@router.post("/auth/sms/code", status_code=HTTPStatus.ACCEPTED, dependencies=[Depends(public)])
+async def code(
+    request: Request, response: Response, session: SessionDep, body: SmsCode, caller: ClientDep
+) -> MessageView:
     """Send the code to sign in to the phone of an account."""
     host = request.headers.get("host", "")
-    await sms.send_code(session, body.phone, caller, accepted(request), host)
+    message_id = await sms.send_code(session, body.phone, caller, accepted(request), host)
+    return await monitor(message_id, response)
 
 
 @router.post("/auth/sms/cookie", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)])
@@ -48,16 +53,21 @@ async def token(
     return await open_token(request, response, session, account, caller)
 
 
-@router.post("/auth/reauth/sms/code", status_code=HTTPStatus.NO_CONTENT)
+@router.post("/auth/reauth/sms/code", status_code=HTTPStatus.ACCEPTED)
 async def reauth_code(
-    request: Request, session: SessionDep, principal: PrincipalDep, caller: ClientDep
-) -> None:
+    request: Request,
+    response: Response,
+    session: SessionDep,
+    principal: PrincipalDep,
+    caller: ClientDep,
+) -> MessageView:
     """Send a code to the phone of the account, to reauthenticate."""
     phone = principal.account.phone
     if phone is None:
         raise HTTPException(HTTPStatus.CONFLICT, "The account has no phone")
     host = request.headers.get("host", "")
-    await sms.send_code(session, phone, caller, accepted(request), host)
+    message_id = await sms.send_code(session, phone, caller, accepted(request), host)
+    return await monitor(message_id, response)
 
 
 @router.post("/auth/reauth/sms", response_model=TokenResponse, responses=RENEWED)

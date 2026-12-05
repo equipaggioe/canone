@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -20,7 +21,7 @@ errors.install(probe)
 
 async def send() -> None:
     """Send an SMS that expires in a minute."""
-    await transport.sms("+56221234567", "Hola", datetime.now(UTC) + timedelta(minutes=1))
+    await transport.sms(uuid4(), "+56221234567", "Hola", datetime.now(UTC) + timedelta(minutes=1))
 
 
 @probe.post("/{outcome}")
@@ -56,7 +57,7 @@ async def test_failed_delivery_does_not_fail_the_request(
 ) -> None:
     """A transport failing goes to the log and leaves the answer."""
 
-    async def refuse(to: str, text: str, expires: datetime) -> None:
+    async def refuse(message_id: UUID, to: str, text: str, expires: datetime) -> None:
         """Fail as a transport that cannot reach its queue."""
         raise ConnectionError(to)
 

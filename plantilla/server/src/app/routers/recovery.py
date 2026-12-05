@@ -12,8 +12,10 @@ from fastapi.responses import JSONResponse
 
 from app.dependencies import ClientDep, PrincipalDep, ReauthenticatedDep, SessionDep, public
 from app.routers.auth import accepted
+from app.routers.messages import monitor
 from app.schemas.account import RecoveryView
 from app.schemas.auth import Identifier, RecoveryCodeView
+from app.schemas.messages import MessageView
 from app.services import recovery
 from app.services.recovery import Outcome
 
@@ -41,12 +43,15 @@ def answer(outcome: Outcome) -> Response:
 
 
 @router.post(
-    "/auth/recovery/code", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)]
+    "/auth/recovery/code", status_code=HTTPStatus.ACCEPTED, dependencies=[Depends(public)]
 )
-async def code(request: Request, session: SessionDep, body: Identifier, caller: ClientDep) -> None:
+async def code(
+    request: Request, response: Response, session: SessionDep, body: Identifier, caller: ClientDep
+) -> MessageView:
     """Send the code to recover to an email or a phone of an account."""
     host = request.headers.get("host", "")
-    await recovery.send_code(session, body, caller, accepted(request), host)
+    message_id = await recovery.send_code(session, body, caller, accepted(request), host)
+    return await monitor(message_id, response)
 
 
 @router.get("/account/recovery")

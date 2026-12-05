@@ -1,11 +1,11 @@
 """How the email and the SMS leave: by the API of Equipaggio.
 
 fastapi.md, «Correo y SMS»: each repository declares here how they go
-out; messages.py decides when.
+out; deliveries.py sends them and keeps their status by their id.
 """
 
 from datetime import datetime
-from uuid import uuid4
+from uuid import UUID
 
 import httpx
 
@@ -20,7 +20,7 @@ client = httpx.AsyncClient(
 )
 
 
-async def email(to: str, subject: str, text: str, html: str) -> None:
+async def email(message_id: UUID, to: str, subject: str, text: str, html: str) -> None:
     """Queue an email in Equipaggio, with its text and its HTML.
 
     It has no deadline: the Postfix of Equipaggio decides how long it
@@ -33,12 +33,12 @@ async def email(to: str, subject: str, text: str, html: str) -> None:
         "html": html,
         "attachments": [],
     }
-    response = await client.put(f"/email/{uuid4()}", json=body)
+    response = await client.put(f"/email/{message_id}", json=body)
     response.raise_for_status()
 
 
-async def sms(to: str, text: str, expires: datetime) -> None:
+async def sms(message_id: UUID, to: str, text: str, expires: datetime) -> None:
     """Queue an SMS in Equipaggio."""
     body = {"to": to, "body": text, "expiresAt": expires.isoformat()}
-    response = await client.put(f"/sms/{uuid4()}", json=body)
+    response = await client.put(f"/sms/{message_id}", json=body)
     response.raise_for_status()

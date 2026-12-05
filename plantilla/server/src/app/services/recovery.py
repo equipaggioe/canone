@@ -5,7 +5,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from fastapi import HTTPException
@@ -163,7 +163,7 @@ async def reopen(
 
 async def send_code(
     session: AsyncSession, identifier: Identifier, client: Client, language: str, host: str
-) -> None:
+) -> UUID:
     """Send the code to recover to an address, or answer 404."""
     await codes.check_open(client)
     account = await find(session, identifier)
@@ -177,12 +177,13 @@ async def send_code(
         assert identifier.email is not None
         await limits.take(client, *codes.email_rules(identifier.email))
         code = await codes.issue(PURPOSE, identifier.email)
-        codes.send_email(session, identifier.email, code, language)
-        return
+        return await codes.send_email(identifier.email, code, language)
     assert identifier.phone is not None
     await limits.take(client, *codes.sms_rules(identifier.phone, client))
     code = await codes.issue(PURPOSE, identifier.phone)
-    codes.send_sms(session, identifier.phone, codes.sms_text(code, language, host, client.piece))
+    return await codes.send_sms(
+        identifier.phone, codes.sms_text(code, language, host, client.piece)
+    )
 
 
 async def check_saved(

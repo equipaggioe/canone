@@ -161,16 +161,14 @@ async def test_code_that_does_not_reach_equipaggio_is_a_503(
 ) -> None:
     """Equipaggio refusing the SMS fails the request and logs why."""
 
-    def refuse(request: httpx.Request) -> httpx.Response:
-        """Refuse the SMS, as Equipaggio refuses an unknown key."""
-        return httpx.Response(401, json={})
+    async def refuse(*_: object) -> None:
+        """Fail the SMS, as Equipaggio refuses an unknown key.
 
-    refusing = httpx.AsyncClient(
-        base_url=transport.API,
-        transport=httpx.MockTransport(refuse),
-        headers=dict(transport.client.headers),
-    )
-    monkeypatch.setattr(transport, "client", refusing)
+        sms is what each repository declares in transport.py.
+        """
+        raise httpx.HTTPError("Equipaggio refused the SMS")
+
+    monkeypatch.setattr(transport, "sms", refuse)
     response = await ask(client)
     assert response.status_code == 503
     assert response.json()["type"] == errors.MESSAGE_NOT_SENT.uri

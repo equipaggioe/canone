@@ -2,6 +2,7 @@
 
 import base64
 import json
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -89,22 +90,26 @@ async def test_a_sent_sms_is_queued_with_the_id_equipaggio_gets(
 
 
 @pytest.fixture
-def refused(monkeypatch: pytest.MonkeyPatch) -> list[httpx.Request]:
-    """Make Equipaggio refuse every message, as with an unknown key."""
-    requests: list[httpx.Request] = []
+def refused(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Make the transport of the repository fail, as when refused.
 
-    def refuse(request: httpx.Request) -> httpx.Response:
-        """Refuse the message."""
-        requests.append(request)
-        return httpx.Response(401, json={})
+    It replaces email and sms, which each repository declares in
+    transport.py (fastapi.md, «Correo y SMS»), and keeps their kinds.
+    """
+    kinds: list[str] = []
 
-    refusing = httpx.AsyncClient(
-        base_url=transport.API,
-        transport=httpx.MockTransport(refuse),
-        headers=dict(transport.client.headers),
-    )
-    monkeypatch.setattr(transport, "client", refusing)
-    return requests
+    def refuse(kind: str) -> Callable[..., Awaitable[None]]:
+        """Fail every message of a kind."""
+
+        async def send(*_: object) -> None:
+            kinds.append(kind)
+            raise httpx.HTTPError(f"Equipaggio refused the {kind}")
+
+        return send
+
+    monkeypatch.setattr(transport, "email", refuse("email"))
+    monkeypatch.setattr(transport, "sms", refuse("sms"))
+    return kinds
 
 
 @pytest.mark.usefixtures("database", "refused")
@@ -120,7 +125,7 @@ async def test_a_message_equipaggio_refuses_is_a_503_and_keeps_nothing(
 
 
 async def test_a_notice_that_does_not_go_out_fails_its_request(
-    session: AsyncSession, refused: list[httpx.Request]
+    session: AsyncSession, refused: list[str]
 ) -> None:
     """The change it tells is undone with the request."""
     account = Account(email="bea@example.com", role=Role.USER, language="es")
@@ -129,7 +134,7 @@ async def test_a_notice_that_does_not_go_out_fails_its_request(
     with pytest.raises(errors.AppError) as raised:
         await notices.notify(session, account, notices.Notice.PASSWORD_CHANGED)
     assert raised.value.problem == errors.MESSAGE_NOT_SENT
-    assert [request.url.path.split("/")[2] for request in refused] == ["email"]
+    assert refused == ["email"]
 
 
 @pytest.mark.usefixtures("database")

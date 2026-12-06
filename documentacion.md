@@ -1,4 +1,4 @@
-# Documentación: arquitectura, ADR y planes
+# Documentación: arquitectura, ADR, planes y referencia
 
 Cómo se documenta el repositorio de **cada** aplicación. Esta es la única copia: el `docs/README.md` de un repositorio no repite estas reglas, las enlaza.
 
@@ -8,13 +8,14 @@ Los planes, las bitácoras, los registros de cambios y las listas de pendientes 
 
 La solución es que **cada pregunta tenga un solo lugar donde se responde** y que ese lugar tenga una regla clara sobre cuándo cambia.
 
-## Tres carpetas y nada más
+## Cuatro carpetas y nada más
 
 | Carpeta | Pregunta que responde | Cómo cambia |
 | :--- | :--- | :--- |
 | `arquitectura/` | **Cómo es hoy** el sistema y **qué falta** | Se reescribe en el mismo commit que el código. Nunca describe el pasado ni el futuro |
 | `adr/` | **Por qué es así**: qué se decidió, qué se descartó y a qué costo | Solo se agregan registros. Uno viejo no se edita para cambiar de opinión |
 | `planes/` | **Cómo se va a construir** algo diseñado y sin terminar | Se borra cuando el trabajo termina |
+| `referencia/` | **Qué dice otro**: el material que el repositorio consulta y no escribe | No se edita: se agrega o se borra |
 
 ### Lo que no existe, y dónde va en su lugar
 
@@ -125,6 +126,13 @@ Un ADR que aparta al repositorio de una convención de Canone que `scripts/verif
 - **Al terminar el trabajo:** las decisiones pasan a `adr/`, el resultado a `arquitectura/`, y el plan se borra en ese commit.
 - **Un plan con trabajo pendiente no se borra**, aunque sus decisiones ya estén en un ADR. Un ADR guarda el porqué en pocas líneas; no conserva pantallas, fases ni contratos.
 
+## `referencia/`
+
+- Guarda el material que el repositorio consulta para construir y no escribe: la documentación de un proveedor, como el manual de un SDK, la hoja de datos de un dispositivo o la especificación de un protocolo, y los diseños de pantallas, como los mockups.
+- Lleva una carpeta por tema, con el nombre del proveedor, del producto o del tema, en minúsculas: `referencia/digitalpersona/`, `referencia/mockups/`. No se nombra por un número de modelo ni de versión: el nombre dice qué es a quien no conoce el producto.
+- No rige ni describe el sistema. Cómo es el sistema lo dice `arquitectura/`, y si una referencia y el código no coinciden, manda el código.
+- Un archivo no se edita: se agrega una versión nueva, o se borra cuando ya no se consulta. Lo que escribe el repositorio sobre ese material, como un resumen o una nota, va en `arquitectura/`, en un ADR o en un plan, que pueden enlazarlo.
+
 ## Comentarios de código
 
 - Un comentario que explica un porqué cita el ADR: `// ADR-0033: one chain per consumer queue`.
@@ -155,5 +163,5 @@ Lo borrado sigue en el historial de git (`git show <commit>^:docs/archivo.md`) s
 
 | Convención | Herramienta |
 | :--- | :--- |
-| `docs/` lleva solo `arquitectura/`, `adr/`, `planes/` y su `README.md` | [scripts/verificar.py](scripts/verificar.py) |
+| `docs/` lleva solo `arquitectura/`, `adr/`, `planes/`, `referencia/` y su `README.md` | [scripts/verificar.py](scripts/verificar.py) |
 | Cada «Se aparta de» de un ADR aceptado nombra un incumplimiento que `verificar.py` reporta | [scripts/verificar.py](scripts/verificar.py) |

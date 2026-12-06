@@ -1684,7 +1684,7 @@ def revisar(repo: Path) -> list[str]:
 
     docs = repo / "docs"
     if docs.is_dir():
-        permitidos = {"README.md", "arquitectura", "adr", "planes"}
+        permitidos = {"README.md", "arquitectura", "adr", "planes", "referencia"}
         sueltos = sorted(p.name for p in docs.iterdir() if p.name not in permitidos)
         if sueltos:
             fallas.append(

@@ -21,7 +21,7 @@ El segundo término aparece solo cuando hay más de una pieza en el mismo lugar,
 | `mobile/` | Cliente instalable en un teléfono |
 | `desktop/` | Cliente instalable en una computadora |
 | `packages/` | Código compartido entre piezas, como paquete instalable y no copiado. Dentro, el nombre es el del dominio a secas: `packages/mobile/`, `packages/protocol/` |
-| `docs/` | `arquitectura/`, `adr/`, `planes/` y su `README.md`. Nada más — ver [documentacion.md](documentacion.md) |
+| `docs/` | `arquitectura/`, `adr/`, `planes/`, `referencia/` y su `README.md`. Nada más — ver [documentacion.md](documentacion.md) |
 | `scripts/` | Lo que es del repositorio entero |
 | `brand/` | Logo y colores del producto, con los colores en `tokens/` ([transversal.md](plataformas/transversal.md#tema)). No es una pieza: no corre en ningún lado y lo leen las piezas ([ADR-0017](adr/0017-la-marca-vive-en-brand.md)) |
 | `<pieza en Java>/` | Una pieza en Java de [java.md](plataformas/java.md), con el nombre de su jar |

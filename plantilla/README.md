@@ -6,6 +6,8 @@ Cada archivo sale de una convención de [repositorio.md](../repositorio.md) o de
 
 Un archivo canónico tiene una única versión aquí. Toda modificación se hace primero aquí y después se propaga a los repositorios que lo usan; una copia de un repositorio no sirve de origen para actualizar las demás. Lo que se instala se mantiene y se actualiza aquí, sin implementaciones paralelas en los repositorios.
 
+Un archivo canónico de todo servidor no importa un módulo que solo tiene un servidor con cuentas: lo que necesita de las cuentas lo toma del módulo del servidor que lo usa, si está, como `getattr(tasks, "web_push", None)` en `tests/test_tasks.py`.
+
 | Archivo | Destino | Tipo | Página |
 | :--- | :--- | :--- | :--- |
 | `.gitattributes` | Raíz | Canónico | [repositorio.md](../repositorio.md) |

@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import database, tasks, tracing
-from app.services import files, web_push
+from app.services import files
 
 
 async def test_sweep_deletes_only_old_files_without_row(
@@ -131,7 +131,11 @@ async def test_each_round_has_its_own_trace(monkeypatch: pytest.MonkeyPatch) -> 
     await asyncio.wait_for(tasks.work("probe"), 5)
     monkeypatch.delitem(tasks.WORKERS, "probe")
     monkeypatch.setattr(tasks, "engine", Idle())
-    monkeypatch.setattr(web_push, "client", Idle())
+    # A server with accounts also closes the client of Web Push; one
+    # without accounts has no such module.
+    web_push = getattr(tasks, "web_push", None)
+    if web_push is not None:
+        monkeypatch.setattr(web_push, "client", Idle())
     await tasks.run("probe")
     assert "" not in traces
     assert len(set(traces)) == 3

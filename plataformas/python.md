@@ -12,7 +12,7 @@ Estándar: las [*Good Integration Practices*](../fuentes/pytest/goodpractices.rs
 - El backend de construcción es `uv_build`.
 - `pyproject.toml` declara con `==` la versión que fija [stack.md](../stack.md): así `uv lock` no resuelve otra, y una versión nueva entra solo cuando se adopta ([stack.md](../stack.md#versiones)). `uv.lock` fija la exacta de las demás.
 - Las dependencias y la configuración de pytest van en el `pyproject.toml` de la pieza: no hay `requirements.txt`, `pytest.ini`, `.pytest.ini`, `pytest.toml` ni `.pytest.toml`, que le ganan a `pyproject.toml` aunque estén vacíos. [pytest 9.2.0](https://raw.githubusercontent.com/pytest-dev/pytest/9.2.0/doc/en/reference/customize.rst)
-- El paquete se llama `app` en toda pieza, con `module-name = "app"` en `[tool.uv.build-backend]`.
+- El paquete se llama `app` en toda pieza, con `module-name = "app"` en `[tool.uv.build-backend]`. Un paquete de `packages/` se llama como su carpeta, como `chain` en `packages/chain/`: se instala junto a la pieza que lo importa, y dos paquetes `app` en un mismo entorno chocan.
 - uv crea el entorno virtual `.venv` de la pieza, instala en él, bloquea y ejecuta.
 - Ninguna dependencia bloqueada tiene una vulnerabilidad conocida.
 - Una vulnerabilidad se ignora solo por su identificador, con `--ignore-vuln`.

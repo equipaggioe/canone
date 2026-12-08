@@ -911,16 +911,10 @@ PYPI = {
 def pypi(filas: dict[str, str]) -> dict[str, str]:
     """Devuelve el requisito que declara pyproject.toml de cada fila de un bloque."""
     return {
-        nombre: f">={version}"
+        nombre: f"=={version}"
         for fila, version in filas.items()
         for nombre in PYPI.get(fila, (fila.lower().replace("_", "-"),))
     }
-
-
-def tope(version: str) -> str:
-    """Devuelve la serie que sigue, con la que pyproject.toml acota uv_build."""
-    mayor, menor, _ = version.split(".")
-    return f"{mayor}.{int(menor) + 1}"
 
 
 PYPROJECT = {
@@ -933,7 +927,6 @@ PYPROJECT = {
     "python.md": pypi(menos("Python", "Python", "uv")),
     "qt.md": pypi(STACK["Qt"]),
 }
-PYPROJECT["python.md"]["uv-build"] += f",<{tope(STACK['Python']['uv_build'])}"
 REQUISITO = re.compile(r"^\s*([A-Za-z0-9._-]+)\s*(?:\[[^\]]*\])?\s*([^;]*)")
 NPM_NOMBRES = {
     "ESLint": "eslint",
@@ -997,7 +990,7 @@ PROGRAMAS = [
     ("plantilla/receiver/backup.sh", r"restic (\d[\d.]*\d)", DESPLIEGUE["restic"]),
     ("plantilla/scripts/java.py", r'^RELEASE = "(\d+)"', STACK["Java"]["Java"]),
     ("plantilla/scripts/java.py", r'"google-java-format",\s+"([^"]+)"', STACK["Java"]["google-java-format"]),
-    ("plantilla/scripts/play.py", r"google-auth(?:\[\w+\])?>=([\d.]+)", STACK["FastAPI"]["google-auth"]),
+    ("plantilla/scripts/play.py", r"google-auth(?:\[\w+\])?==([\d.]+)", STACK["FastAPI"]["google-auth"]),
     ("plantilla/scripts/play.py", r'required-version = "==([^"]+)"', UV),
     ("scripts/infra/browser.sh", r"playwright==([\d.]+)", STACK["FastAPI"]["Playwright"]),
 ]
@@ -1036,7 +1029,7 @@ def versiones_pyproject(repo: Path, paginas: set[str]) -> list[str]:
                 continue
             # plataformas/flet.md: flet build no lee uv.lock, así que [project] va con ==.
             if es_flet and requisito in proyecto:
-                esperado = FLET.get(nombre, "==" + esperado.removeprefix(">="))
+                esperado = FLET.get(nombre, esperado)
             if declarado != esperado:
                 fallas.append(
                     f"stack.md: {relativo.as_posix()} declara {nombre}{declarado}, no {esperado}"

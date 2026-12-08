@@ -9,8 +9,8 @@ Estándar: las [*Good Integration Practices*](../fuentes/pytest/goodpractices.rs
 - `requires-python` fija con `==` la serie de Python de [stack.md](../stack.md#python), y uv usa solo el Python del sistema, con `python-preference = "only-system"`.
 - uv es la misma versión en toda pieza, en el CI, en la máquina de quien desarrolla y en el servidor: `required-version` en `[tool.uv]`, con `==` y la versión de [stack.md](../stack.md#python). El CI la instala con `setup-uv` y `version-file`.
 - El bloqueo es `uv.lock`, en git, y se instala con `uv sync --locked`.
-- El backend de construcción es `uv_build`, con la siguiente versión menor como tope.
-- `pyproject.toml` declara con `>=` la versión que fija [stack.md](../stack.md), y `uv.lock` fija la exacta.
+- El backend de construcción es `uv_build`.
+- `pyproject.toml` declara con `==` la versión que fija [stack.md](../stack.md): así `uv lock` no resuelve otra, y una versión nueva entra solo cuando se adopta ([stack.md](../stack.md#versiones)). `uv.lock` fija la exacta de las demás.
 - Las dependencias y la configuración de pytest van en el `pyproject.toml` de la pieza: no hay `requirements.txt`, `pytest.ini`, `.pytest.ini`, `pytest.toml` ni `.pytest.toml`, que le ganan a `pyproject.toml` aunque estén vacíos. [pytest 9.2.0](https://raw.githubusercontent.com/pytest-dev/pytest/9.2.0/doc/en/reference/customize.rst)
 - El paquete se llama `app` en toda pieza, con `module-name = "app"` en `[tool.uv.build-backend]`.
 - uv crea el entorno virtual `.venv` de la pieza, instala en él, bloquea y ejecuta.
@@ -221,7 +221,7 @@ Estándar: las [*Good Integration Practices*](../fuentes/pytest/goodpractices.rs
 | :--- | :--- |
 | El Python de [stack.md](../stack.md#python), y solo el del sistema | `requires-python` y uv con `python-preference = "only-system"` |
 | La misma versión de uv en toda pieza | uv con `required-version`, y [scripts/verificar.py](../scripts/verificar.py), que comprueba que cada `pyproject.toml` la declare |
-| Las versiones de [stack.md](../stack.md), declaradas con `>=` | [scripts/verificar.py](../scripts/verificar.py) |
+| Las versiones de [stack.md](../stack.md), declaradas con `==` | [scripts/verificar.py](../scripts/verificar.py) |
 | El bloqueo | `uv sync --locked` en CI |
 | Sin `requirements.txt`, `pytest.ini`, `.pytest.ini`, `pytest.toml` ni `.pytest.toml` en una pieza | [scripts/verificar.py](../scripts/verificar.py) |
 | Vulnerabilidades | pip-audit |

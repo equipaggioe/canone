@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.13"
-# dependencies = ["google-auth[requests]>=2.63.1"]
+# dependencies = ["google-auth[requests]==2.63.1"]
 #
 # [tool.uv]
 # required-version = "==0.13.10"

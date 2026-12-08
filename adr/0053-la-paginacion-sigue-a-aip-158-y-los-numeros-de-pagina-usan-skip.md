@@ -1,6 +1,6 @@
 # ADR-0053 · La paginación sigue a AIP-158, y los números de página usan `skip`
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 6 lo reemplaza el [ADR-0275](0275-el-token-de-pagina-no-se-cifra.md)
 - **Fecha:** 2026-10-15
 - **Alcance:** la sección «Paginación» de [plataformas/fastapi.md](../plataformas/fastapi.md#paginación)
   y de [plataformas/transversal.md](../plataformas/transversal.md#paginación); el servidor y sus

@@ -1,14 +1,14 @@
 """A page of a list, by page token and, to show page numbers, skip."""
 
+import base64
+import binascii
 import json
 from collections.abc import Mapping
 from typing import Any
 
-from cryptography.fernet import Fernet, InvalidToken
 from fastapi.exceptions import RequestValidationError
 from pydantic import Field, TypeAdapter, field_validator
 
-from app.config import settings
 from app.schemas.base import InputSchema, Schema
 
 JSON: TypeAdapter[Any] = TypeAdapter(Any)
@@ -48,20 +48,25 @@ class CountedPage[T](Page[T]):
 
 
 def encode_token(position: object, filters: Mapping[str, Any]) -> str:
-    """Encrypt the last position and the filters."""
+    """Write the last position and the filters in base64url.
+
+    transversal.md, «Paginación»: the token only says where to go on,
+    so it is not encrypted.
+    """
     content = {"position": position, "filters": filters}
     text = json.dumps(JSON.dump_python(content, mode="json"), separators=(",", ":"))
-    return Fernet(settings.page_token_key).encrypt(text.encode()).decode()
+    return base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")
 
 
 def decode_token[T](token: str, filters: Mapping[str, Any], position: type[T]) -> T:
-    """Decrypt a position, or answer 422 on a bad page token."""
+    """Read a position, or answer 422 on a bad page token."""
     try:
-        content = json.loads(Fernet(settings.page_token_key).decrypt(token))
+        padded = token + "=" * (-len(token) % 4)
+        content = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")))
         if content["filters"] != JSON.dump_python(filters, mode="json"):
             raise ValueError
         return TypeAdapter(position).validate_python(content["position"])
-    except (InvalidToken, ValueError, KeyError, TypeError) as error:
+    except (binascii.Error, UnicodeError, ValueError, KeyError, TypeError) as error:
         raise RequestValidationError(
             [{"loc": ("query", "pageToken"), "msg": "Invalid page token", "type": "value_error"}]
         ) from error

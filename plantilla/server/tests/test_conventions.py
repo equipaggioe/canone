@@ -1015,6 +1015,8 @@ async def test_invalid_page_token_points_to_the_parameter() -> None:
     errors.install(probe)
     position = (datetime(2026, 1, 1, tzinfo=UTC), 7)
     token = encode_token(position, {"status": "open"})
+    # transversal.md, «Paginación»: it travels in a URL as it is.
+    assert re.fullmatch(r"[A-Za-z0-9_-]+", token)
     assert decode_token(token, {"status": "open"}, tuple[datetime, int]) == position
 
     @probe.get("/items")

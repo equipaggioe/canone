@@ -19,6 +19,22 @@ Estándares: [*Data Definition*](../fuentes/postgresql/ddl.sgml) e [*Indexes*](.
 - Un índice que nombra el modelo se llama `ix_<tabla>_<para qué sirve>`, como `ix_event_log_critical` ([Indexes, *Introduction*](../fuentes/postgresql/indices.sgml)).
 - El nombre de una tabla no empieza por `pg_` ([Data Definition, *The System Catalog Schema*](../fuentes/postgresql/ddl.sgml)).
 
+## Aislamiento por tenant
+
+Estándares: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp/Multi_Tenant_Security.md) de OWASP y [*Data Definition*](../fuentes/postgresql/ddl.sgml) de PostgreSQL.
+
+- Un producto con varios tenants guarda los datos de todos en las mismas tablas, y cada fila lleva su `tenant_id`. Una base o un esquema por tenant va solo con un ADR del repositorio, para un tenant que exige su propio límite, como su llave o su cumplimiento: cuesta una migración y un respaldo por tenant ([Multi-Tenant, *2. Database Isolation Strategies*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- Toda tabla con datos de un tenant lleva `tenant_id` no nulo, con clave foránea a `tenant`, y RLS con una política que deja leer y escribir solo las filas del tenant de la transacción ([Multi-Tenant, *2. Database Isolation Strategies*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- Una tabla con `tenant_id` y sin RLS es una tabla compartida a propósito, y el repositorio la nombra en sus pruebas, como `event_log`, que el servidor escribe también sin tenant y que ninguna ruta de un tenant lee sin filtrarla ([Multi-Tenant, *Verify Tenant Isolation*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- La política lee el tenant con `current_setting('app.tenant_id')`, sin `missing_ok`: una consulta sin tenant falla, y nunca devuelve las filas de todos ni una lista vacía ([Multi-Tenant, *Scope Tenant Context to the Transaction*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- El servidor fija el tenant con `set_config('app.tenant_id', …, true)` al empezar cada transacción, desde la identidad que verificó y nunca desde la petición, y la transacción lo pierde al terminar: una conexión del pool no hereda el tenant de la anterior ([Multi-Tenant, *Scope Tenant Context to the Transaction*](../fuentes/owasp/Multi_Tenant_Security.md) y [*1. Tenant Identification & Context Management*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- Un `WHERE tenant_id = …` en el código del servidor es defensa adicional, no el límite: el límite es la política ([Multi-Tenant, *ORM-Level Tenant Filtering*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- El rol de la app, el de las peticiones, no es dueño de las tablas, ni superusuario, ni tiene `BYPASSRLS`, y el servidor no arranca si lo es ([Multi-Tenant, *Do Not Use an RLS-Bypassing Role for Tenant-Scoped Request Paths*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- Las tablas llevan `ENABLE ROW LEVEL SECURITY` sin `FORCE`: el dueño del esquema, la conexión privilegiada de las migraciones, los seeders y la purga, cruza los tenants sin alcance, y el rol de la app, que nunca es dueño, queda sujeto a la política ([Data Definition, *Row Security Policies*](../fuentes/postgresql/ddl.sgml)).
+- El rol de la app cruza los tenants solo con `app.scope = 'platform'`, que la política deja pasar. El servidor lo fija para el administrador de la plataforma, después de verificarlo, y para una tarea que corre con el rol de la app, como `sweep`, durante la tarea ([Multi-Tenant, *Verify Tenant Isolation*](../fuentes/owasp/Multi_Tenant_Security.md) y [*Tenant-Aware Asynchronous Work*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- Las pruebas corren con el rol de la app. Una recorre las tablas con `tenant_id` del esquema y falla si una no tiene RLS ni su política, salvo las compartidas que nombra; otra falla si el rol de la app es dueño, superusuario o tiene `BYPASSRLS`, y otras prueban que un tenant no lee ni escribe las filas de otro, y que el alcance de plataforma no da más de lo que permite ([Multi-Tenant, *Verify Tenant Isolation*](../fuentes/owasp/Multi_Tenant_Security.md)).
+- Una clave de Valkey que guarda datos de un tenant lleva su `tenant_id` ([Multi-Tenant, *4. Cache & Session Isolation*](../fuentes/owasp/Multi_Tenant_Security.md)).
+
 ## Clave primaria
 
 Estándares: [*Data Definition*](../fuentes/postgresql/ddl.sgml) y [*Data Types*](../fuentes/postgresql/datatype.sgml) de PostgreSQL.
@@ -135,3 +151,5 @@ Las pruebas son las de `tests/test_conventions.py` de [fastapi.md](fastapi.md).
 | Enteros sin `smallint` | `test_integers_are_not_small` |
 | Montos sin `money` | `test_amounts_are_not_money` |
 | Sin `time with time zone` | `test_times_have_no_zone` |
+| Toda tabla con `tenant_id` tiene RLS y su política, salvo las compartidas que nombra el repositorio | Una prueba de cada repositorio con tenants, contra el esquema de sus migraciones |
+| El rol de la app no es dueño, superusuario ni `BYPASSRLS` | El arranque del servidor y una prueba de cada repositorio con tenants |

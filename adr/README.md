@@ -279,3 +279,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0273](0273-una-version-se-mantiene-y-se-sube-solo-si-conviene.md) | Una versión se mantiene, y se sube solo si lo que trae pesa más que el trabajo | `stack.md` y `plataformas/README.md` |
 | [0274](0274-pyproject-declara-con-igual-la-version-de-stack.md) | `pyproject.toml` declara con `==` la versión que fija `stack.md` | `python.md`, `flet.md`, `scripts/verificar.py` y `plantilla/` |
 | [0275](0275-el-token-de-pagina-no-se-cifra.md) | El token de página no se cifra, y `page_token_key` desaparece | `transversal.md`, `fastapi.md` y con `server/` |
+| [0276](0276-un-producto-con-tenants-los-guarda-en-tablas-compartidas-con-rls-y-el-duenio-las-cruza.md) | Un producto con tenants los guarda en tablas compartidas con RLS, y el dueño las cruza | `postgres.md` y con tenants |

@@ -1,7 +1,7 @@
 # La plantilla de Qt con PySide6 6.12.1
 
 Tema pendiente: **sin decidir**. `stack.md` fija PySide6 6.12.0, pero percorso y presenze tienen
-6.12.1 en su `uv.lock`, que resolvió `pyside6>=6.12.0` sin que nadie la adoptara (ADR-0273);
+6.12.1 en su `uv.lock`, que resolvió `pyside6>=6.12.0` sin que nadie la adoptara, contra «Versiones» de `stack.md`;
 consola y posta siguen en 6.12.0. Esto es lo que costaría adoptar la 6.12.1 en la plantilla, si una
 revisión de `stack.md` la propone.
 

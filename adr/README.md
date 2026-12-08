@@ -278,3 +278,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0272](0272-un-separador-de-qt-es-el-hueco-entre-los-paneles-con-o-sin-linea.md) | Un separador de Qt es el hueco entre los paneles, con línea o sin ella | `qt.md` |
 | [0273](0273-una-version-se-mantiene-y-se-sube-solo-si-conviene.md) | Una versión se mantiene, y se sube solo si lo que trae pesa más que el trabajo | `stack.md` y `plataformas/README.md` |
 | [0274](0274-pyproject-declara-con-igual-la-version-de-stack.md) | `pyproject.toml` declara con `==` la versión que fija `stack.md` | `python.md`, `flet.md`, `scripts/verificar.py` y `plantilla/` |
+| [0275](0275-el-token-de-pagina-no-se-cifra.md) | El token de página no se cifra, y `page_token_key` desaparece | `transversal.md`, `fastapi.md` y con `server/` |

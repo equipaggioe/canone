@@ -390,7 +390,7 @@ Contrato: [transversal.md](transversal.md#openapi-y-clientes).
 Contrato: [transversal.md](transversal.md#paginación).
 
 - La petición es `PageParams`, o `SkipParams` si acepta `skip`. La respuesta es `Page[T]`, o `CountedPage[T]` si devuelve `totalSize`.
-- El token guarda la columna y el `id` del último elemento, y los filtros, cifrados con Fernet y la clave `page_token_key` de `Settings`.
+- El token guarda la columna y el `id` del último elemento, y los filtros, en JSON codificado en base64url, sin cifrar y sin clave ([transversal.md](transversal.md#paginación)).
 
 ## Pagos
 

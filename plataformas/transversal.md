@@ -200,7 +200,7 @@ Estándares: [*Pagination*](../fuentes/google-aip/aip-0158.md) y [*Standard meth
 - Una página puede traer menos elementos que `pageSize` aunque no sea la última. Solo la última trae `nextPageToken` vacío ([AIP-158, *Guidance*](../fuentes/google-aip/aip-0158.md)).
 - La respuesta no es un stream ([AIP-158, *Guidance*](../fuentes/google-aip/aip-0158.md)).
 - `skip` cuenta elementos, no páginas, y se suma a la posición del `pageToken`. Uno que pasa del total responde 200 con `items` vacío y `nextPageToken` vacío ([AIP-158, *Skipping results*](../fuentes/google-aip/aip-0158.md)).
-- El `pageToken` es opaco y apto para una URL, y el cliente no lo interpreta: codificarlo en base64 no lo vuelve opaco ([AIP-158, *Opacity*](../fuentes/google-aip/aip-0158.md)).
+- El `pageToken` es apto para una URL y el cliente no lo interpreta: es el JSON de la posición y los filtros en base64url, sin cifrar. AIP-158 pide además que el cliente no pueda leerlo, para que nadie dependa de su formato y el servidor pueda cambiarlo; aquí el cliente se genera del OpenAPI y se publica con el servidor, y un token cambiado a mano solo mueve la página dentro de lo que la petición ya puede ver.
 - Una lista acepta un orden solo si un caso de uso lo pide, y lo recibe en `orderBy`: los campos separados por coma, en orden ascendente salvo el que lleva ` desc` ([AIP-132, *Ordering*](../fuentes/google-aip/aip-0132.md)).
 - El `pageToken` solo dice dónde seguir: no da acceso a nada, y cada petición comprueba sus permisos como cualquier otra ([AIP-158, *Opacity*](../fuentes/google-aip/aip-0158.md)).
 

@@ -276,3 +276,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0269](0269-el-material-que-el-repositorio-consulta-y-no-escribe-va-en-docs-referencia.md) | El material que el repositorio consulta y no escribe va en `docs/referencia/` | `documentacion.md`, `repositorio.md` y `scripts/verificar.py` |
 | [0271](0271-las-pruebas-canonicas-de-todo-servidor-no-importan-modulos-de-las-cuentas.md) | Las pruebas canónicas de todo servidor no importan módulos de las cuentas | Con `server/` |
 | [0272](0272-un-separador-de-qt-es-el-hueco-entre-los-paneles-con-o-sin-linea.md) | Un separador de Qt es el hueco entre los paneles, con línea o sin ella | `qt.md` |
+| [0273](0273-una-version-se-mantiene-y-se-sube-solo-si-conviene.md) | Una versión se mantiene, y se sube solo si lo que trae pesa más que el trabajo | `stack.md` y `plataformas/README.md` |

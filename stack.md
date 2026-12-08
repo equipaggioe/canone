@@ -19,9 +19,9 @@ Qué se usa en cada plataforma y en qué versión. Es el único lugar donde se f
 
 - La versión se fija por tecnología, no por pieza: una tecnología lleva la misma versión en todas las piezas que la usan.
 - Lo que el servidor instala desde los paquetes de su sistema, como Python, PostgreSQL o Valkey, usa la versión de esos paquetes en todas las piezas, también en las que no corren en el servidor, en la máquina de desarrollo y en CI: así se desarrolla y se prueba con la misma versión que corre en producción.
-- Lo demás usa la última versión estable, o la última LTS si la tecnología las publica.
-- Una versión nueva se adopta a mano, en una [revisión de este archivo](plataformas/README.md#revisión-de-stackmd): que se publique no la adopta.
-- Una excepción lleva su razón en la página de su plataforma, y la razón es sobre la última versión.
+- Lo demás se queda en la versión que fija este archivo: el objetivo es usar la misma versión, no la última. Una tecnología nueva entra con la última versión estable, o la última LTS si la tecnología las publica.
+- Una versión nueva se propone en una [revisión de este archivo](plataformas/README.md#revisión-de-stackmd), con lo que trae y el trabajo de adoptarla en cada repositorio que usa la tecnología, y se adopta solo si lo que trae pesa más que ese trabajo. Lo decide el desarrollador: que se publique no la adopta, ni la adopta un `uv lock` o un `pnpm install` que resuelve una más nueva.
+- Una tecnología que entra sin su última versión lleva la razón en la página de su plataforma.
 - La plantilla y las fuentes dependen de este archivo: la plantilla no declara una versión que este archivo no estipule, y las fuentes se descargan de esa versión.
 
 En cada bloque, «Para» enlaza la sección de la página que escribe cómo se usa.

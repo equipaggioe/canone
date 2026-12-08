@@ -1,7 +1,9 @@
 # La plantilla de Qt con PySide6 6.12.1
 
-Tema pendiente: **sin decidir**. Lo encontró percorso, que ya usa PySide6 6.12.1; consola sigue en
-6.12.0 y no lo ve. Se retoma cuando consola suba de versión.
+Tema pendiente: **sin decidir**. `stack.md` fija PySide6 6.12.0, pero percorso y presenze tienen
+6.12.1 en su `uv.lock`, que resolvió `pyside6>=6.12.0` sin que nadie la adoptara (ADR-0273);
+consola y posta siguen en 6.12.0. Esto es lo que costaría adoptar la 6.12.1 en la plantilla, si una
+revisión de `stack.md` la propone.
 
 ## Estado (verificado 2026-12-08)
 
@@ -12,6 +14,8 @@ Tema pendiente: **sin decidir**. Lo encontró percorso, que ya usa PySide6 6.12.
 | `QApplication.setFont(font, "QMenu")` | Los stubs piden `bytes`; con `bytes` falla al correr, y con `str` corre | Pasa `str` con `# pyrefly: ignore[bad-argument-type]` |
 
 ## Qué hay que decidir
+
+- Si percorso y presenze vuelven a 6.12.0, o si se propone la 6.12.1 para todos.
 
 - Si `plantilla/qt/pyproject.toml` lleva el `package_module_name_map`.
 - Cómo queda `plantilla/qt/theme.py` sin los `cast()`.

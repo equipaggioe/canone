@@ -41,6 +41,8 @@ Página: [python.md](plataformas/python.md). Vale para toda pieza en Python.
 | deptry | 0.25.1 | [Proyecto](plataformas/python.md#proyecto) |
 | pip-audit | 2.10.1 | [Cumplimiento](plataformas/python.md#cumplimiento) |
 | Pydantic | 2.14.4 | [Esquemas](plataformas/fastapi.md#esquemas) |
+| ddddocr, en la pieza que lee captchas por OCR | 1.6.1 | — |
+| NumPy, con ddddocr | 2.5.5 | — |
 | httpx | 0.28.1, la que fija firebase-admin | [Envíos al exterior](plataformas/fastapi.md#envíos-al-exterior) y [Pruebas](plataformas/fastapi.md#pruebas) del servidor, y [Red](plataformas/flet.md#red) de Flet |
 
 ## FastAPI

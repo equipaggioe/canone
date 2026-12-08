@@ -280,3 +280,7 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0274](0274-pyproject-declara-con-igual-la-version-de-stack.md) | `pyproject.toml` declara con `==` la versión que fija `stack.md` | `python.md`, `flet.md`, `scripts/verificar.py` y `plantilla/` |
 | [0275](0275-el-token-de-pagina-no-se-cifra.md) | El token de página no se cifra, y `page_token_key` desaparece | `transversal.md`, `fastapi.md` y con `server/` |
 | [0276](0276-un-producto-con-tenants-los-guarda-en-tablas-compartidas-con-rls-y-el-duenio-las-cruza.md) | Un producto con tenants los guarda en tablas compartidas con RLS, y el dueño las cruza | `postgres.md` y con tenants |
+| [0277](0277-un-paquete-de-packages-se-llama-como-su-carpeta.md) | Un paquete de `packages/` se llama como su carpeta | `python.md` |
+| [0278](0278-el-ci-de-cada-repositorio-corre-el-job-canone.md) | El CI de cada repositorio corre el job `canone` | `repositorio.md` y `scripts/verificar.py` |
+| [0279](0279-el-mensaje-de-commit-sigue-la-documentacion-de-git.md) | El mensaje de commit sigue la documentación de Git | Todos |
+| [0280](0280-ddddocr-y-numpy-entran-a-stack.md) | ddddocr y NumPy entran a `stack.md` | `stack.md` |

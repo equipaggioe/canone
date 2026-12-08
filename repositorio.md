@@ -83,6 +83,8 @@ Cada workflow da al token `contents: read`, y solo el job que sube archivos a un
 
 Los workflows usan las acciones y los contenedores de [stack.md](stack.md#ci).
 
+`ci.yml` lleva el job `canone`, que corre `scripts/verificar.py` de Canone con las variables del repositorio: sin él, nadie comprueba en CI las convenciones verificables ni las variables de [Distribución](plataformas/transversal.md#distribución).
+
 Una convención que puede verificarse automáticamente se agrega junto con lo que la verifica ([README.md](README.md#principios)).
 
 ## Cumplimiento
@@ -94,4 +96,4 @@ Una convención que puede verificarse automáticamente se agrega junto con lo qu
 | `.gitattributes` sin editar | [scripts/verificar.py](scripts/verificar.py) |
 | Cada línea de `permissions`, una función que acepta `install.py --allow` | [scripts/verificar.py](scripts/verificar.py) |
 | Un script de `sh` con `set -e` no niega con `!` | [scripts/verificar.py](scripts/verificar.py) |
-| `ci.yml`, con su corrida semanal | [scripts/verificar.py](scripts/verificar.py) |
+| `ci.yml`, con su corrida semanal y el job `canone` | [scripts/verificar.py](scripts/verificar.py) |

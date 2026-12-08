@@ -1578,8 +1578,15 @@ def revisar(repo: Path) -> list[str]:
     ci = repo / ".github/workflows/ci.yml"
     if not ci.exists():
         fallas.append("repositorio.md: falta .github/workflows/ci.yml")
-    elif not re.search(r"^\s+schedule:\s*\n\s+- cron:", ci.read_text(encoding="utf-8"), re.M):
-        fallas.append("repositorio.md: .github/workflows/ci.yml no corre cada semana (falta schedule)")
+    else:
+        texto = ci.read_text(encoding="utf-8")
+        if not re.search(r"^\s+schedule:\s*\n\s+- cron:", texto, re.M):
+            fallas.append("repositorio.md: .github/workflows/ci.yml no corre cada semana (falta schedule)")
+        # El job canone corre verificar.py con las variables del repositorio.
+        if not re.search(r"^  canone:\s*$", texto, re.M) or "verificar.py --repo . --variables" not in texto:
+            fallas.append(
+                "repositorio.md: .github/workflows/ci.yml no tiene el job canone con verificar.py --variables"
+            )
 
     fallas.extend(configuracion_suelta(repo))
 

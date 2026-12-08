@@ -71,7 +71,11 @@ Lo propio del repositorio se agrega al archivo de su pieza, con un comentario qu
 
 - Rama `main`. Los cambios grandes van en rama y se integran cuando pasan CI.
 - Un commit hace una cosa.
-- El mensaje va en imperativo y en una línea. Cuerpo solo si hay un porqué que el diff no muestra, y son dos o tres líneas.
+- El mensaje empieza con un título corto, de hasta 50 caracteres, sigue una línea en blanco y después el cuerpo. [Git 2.56.1, git-commit, *DISCUSSION*](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc).
+- El título no lleva punto final. [Git 2.56.1, SubmittingPatches, *Describe your changes well*](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/SubmittingPatches).
+- El cambio se describe en imperativo, como una orden al código: «Quita Faker del motor», no «Quité Faker» ni «El motor deja Faker». [Git 2.56.1, SubmittingPatches, *Describe your changes well*](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/SubmittingPatches).
+- El cuerpo explica el problema que resuelve el cambio, por qué la solución es mejor y las alternativas descartadas, si las hubo. [Git 2.56.1, SubmittingPatches, *Describe your changes well*](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/SubmittingPatches).
+- El cuerpo describe en presente lo que hace el código sin el cambio. [Git 2.56.1, SubmittingPatches, *Describe your changes well*](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/SubmittingPatches).
 
 ## CI
 

@@ -79,3 +79,9 @@ async def test_registration_takes_only_the_methods_of_the_product(
     assert response.json()["errors"] == [
         {"detail": f"The product takes no {other}", "pointer": f"/{field}"}
     ]
+
+
+def test_a_user_has_only_methods_of_the_product() -> None:
+    """A user has a method at least, and each is one of the product."""
+    assert methods.USER_METHODS
+    assert methods.USER_METHODS <= methods.METHODS

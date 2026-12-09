@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from webauthn.helpers import base64url_to_bytes
 
-from app.enums import Address, Credential, EventLevel
+from app.enums import Address, Credential, EventLevel, Method
 from app.errors import INVALID_CODE, AppError
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
@@ -145,6 +145,7 @@ async def link(
 
     A PUT repeated with the same credential finds the same passkey.
     """
+    authenticators.refuse(account.role, Method.PASSKEY)
     existing = await session.get(Passkey, passkey_id)
     if existing is not None:
         same = base64url_to_bytes(body.credential.raw_id) == existing.credential_id

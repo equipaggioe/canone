@@ -8,8 +8,7 @@ import sqlalchemy as sa
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import methods
-from app.enums import EventLevel, Method, Role
+from app.enums import EventLevel, Method
 from app.errors import INVALID_CODE, AppError, KeptError
 from app.models.account.account import Account
 from app.models.account.phone import Phone
@@ -19,12 +18,6 @@ from app.services.authenticators import WAIT_FROM
 from app.services.sessions import Client
 
 PURPOSE = "sms"
-
-
-def refuse_superadmin(account: Account) -> None:
-    """Answer 403 to a superadmin, who signs in only with a passkey."""
-    if account.role == Role.SUPERADMIN and Method.PASSKEY in methods.METHODS:
-        raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin signs in only with a passkey")
 
 
 def event(
@@ -65,8 +58,8 @@ async def send_code(
 ) -> UUID:
     """Send the code to sign in, or answer 404 to an unknown phone.
 
-    A disabled phone, one before its wait, or the phone of a superadmin
-    that signs in only with a passkey gets no SMS.
+    A disabled phone, one before its wait, or the phone of an account
+    whose role has no code by SMS gets no SMS.
     """
     await codes.check_open(client)
     found = await find(session, phone)
@@ -74,7 +67,7 @@ async def send_code(
         raise await codes.unknown(client)
     account, row = found
     sessions.check_enabled(account)
-    refuse_superadmin(account)
+    authenticators.refuse(account.role, Method.SMS)
     early = event(
         "authn_login_fail_max", EventLevel.WARN, phone, client, account, maxlimit=WAIT_FROM
     )
@@ -111,7 +104,7 @@ async def check(session: AsyncSession, phone: str, code: str, client: Client) ->
                 )
             )
         raise KeptError(AppError(INVALID_CODE))
-    refuse_superadmin(account)
+    authenticators.refuse(account.role, Method.SMS)
     retries = authenticators.succeed(row)
     if retries:
         session.add(

@@ -20,7 +20,7 @@ from webauthn.helpers.exceptions import WebAuthnException
 
 from app import store
 from app.config import settings
-from app.enums import EventLevel, Role
+from app.enums import EventLevel, Method, Role
 from app.errors import USER_VERIFICATION_REQUIRED, AppError, KeptError
 from app.models.account.account import Account
 from app.models.account.passkey import Passkey
@@ -263,6 +263,7 @@ async def check(session: AsyncSession, credential: PasskeyCredential, client: Cl
         details: dict[str, object] = {"reason": "user_verification"}
         session.add(event("authn_login_fail", EventLevel.WARN, client, passkey, details))
         raise KeptError(AppError(USER_VERIFICATION_REQUIRED))
+    authenticators.refuse(account.role, Method.PASSKEY)
     passkey.sign_count = sign_count
     passkey.backup_state = backed_up
     passkey.last_used_at = now

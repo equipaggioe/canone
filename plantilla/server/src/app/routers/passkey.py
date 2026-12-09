@@ -13,6 +13,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from app.dependencies import ClientDep, PrincipalDep, ReauthenticatedDep, SessionDep, public
+from app.enums import Method
 from app.routers.auth import RENEWED, open_cookie, open_token, renew
 from app.routers.recovery import RECOVERED, answer
 from app.schemas.account import PasskeyLink, PasskeyView
@@ -27,7 +28,7 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.page import Page, PageParams, decode_token, encode_token
-from app.services import account, attestation, passkeys, recovery
+from app.services import account, attestation, authenticators, passkeys, recovery
 
 router = APIRouter(tags=["passkey"])
 
@@ -98,6 +99,7 @@ async def reauth(
 async def link_options(session: SessionDep, principal: PrincipalDep) -> PasskeyCreationOptions:
     """Start a new passkey of the account."""
     holder = principal.account
+    authenticators.refuse(holder.role, Method.PASSKEY)
     name = holder.email or holder.phone or ""
     existing = await account.all_passkeys(session, holder)
     return await attestation.options(holder.user_handle, name, existing)

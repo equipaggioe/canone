@@ -13,7 +13,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
-from app import errors, store
+from app import errors, methods, store
 from app.config import settings
 from app.enums import Method, Role
 from app.methods import METHODS
@@ -28,6 +28,15 @@ pytestmark = pytest.mark.skipif(
 )
 
 APP = "android:apk-key-hash:test"
+
+
+@pytest.fixture(autouse=True)
+def every_method(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give a user every method of the product, as the template does.
+
+    A test that a role has not a method takes it away again.
+    """
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS)
 
 
 @pytest.fixture
@@ -101,6 +110,18 @@ async def test_passkey_signs_in_the_web_and_the_app(
     assert response.status_code == 200
     assert set(response.json()) == {"access_token", "token_type", "expires_in", "refresh_token"}
     assert "authn_login_success" in await actions(session)
+
+
+async def test_a_role_without_the_passkey_does_not_sign_in_with_one(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    account: Account,
+    passkey: Authenticator,
+) -> None:
+    """A valid assertion of a role that has not the passkey is 403."""
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS - {Method.PASSKEY})
+    credential = passkey.sign(await challenge(client), account.user_handle)
+    assert (await sign_in(client, credential)).status_code == 403
 
 
 async def test_challenge_is_used_once(

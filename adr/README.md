@@ -285,3 +285,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0279](0279-el-mensaje-de-commit-sigue-la-documentacion-de-git.md) | El mensaje de commit sigue la documentación de Git | Todos |
 | [0280](0280-ddddocr-y-numpy-entran-a-stack.md) | ddddocr y NumPy entran a `stack.md` | `stack.md` |
 | [0281](0281-cada-pieza-ofrece-los-metodos-para-entrar-que-elige-su-repositorio.md) | Cada pieza ofrece los métodos para entrar que elige su repositorio | `autenticacion.md` |
+| [0282](0282-una-cuenta-vincula-y-usa-solo-los-metodos-de-su-rol.md) | Una cuenta vincula y usa solo los métodos de su rol | `autenticacion.md` y con `server/` |

@@ -18,7 +18,7 @@ from app.errors import INVALID_CODE, PASSWORD_BLOCKED, USER_VERIFICATION_REQUIRE
 from app.models.account.account import Account
 from app.models.account.password import Password
 from app.schemas.auth import Identifier, Registration
-from app.services import attestation, codes, events, limits, passwords, sms
+from app.services import attestation, authenticators, codes, events, limits, passwords, sms
 from app.services.limits import Rule
 from app.services.sessions import Client
 
@@ -106,7 +106,8 @@ def check_offered(body: Registration) -> None:
     """Answer 422 to an authenticator the product does not offer.
 
     Without one, the account signs in with the code to its phone, where
-    the product offers it.
+    the product offers it. One its role has not is 403; the setup code
+    makes a superadmin.
     """
     if body.credential is not None:
         offered, field = Method.PASSKEY, "credential"
@@ -115,6 +116,7 @@ def check_offered(body: Registration) -> None:
     else:
         offered, field = Method.SMS, ""
     if offered in methods.METHODS and (offered != Method.SMS or body.phone is not None):
+        authenticators.refuse(Role.USER if body.setup_code is None else Role.SUPERADMIN, offered)
         return
     location = ("body", field) if field else ("body",)
     message = f"The product takes no {offered}" if field else "send a passkey or a password"
@@ -139,8 +141,6 @@ async def register(
     check_offered(body)
     if body.credential is not None:
         created = await attestation.create(session, body.credential, client)
-    elif body.setup_code is not None and Method.PASSKEY in methods.METHODS:
-        raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin registers with a passkey")
     elif body.password is not None and passwords.blocked(body.password):
         raise AppError(PASSWORD_BLOCKED)
     if body.code is not None and not await codes.take(PURPOSE, body.address, body.code):

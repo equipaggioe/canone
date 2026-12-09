@@ -12,7 +12,7 @@ from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from webauthn.helpers import base64url_to_bytes
 
-from app import colors, pages, store
+from app import colors, methods, pages, store
 from app.clients import CLIENTS
 from app.config import settings
 from app.enums import Method, Role
@@ -32,6 +32,15 @@ HOST = settings.domain
 DESKTOP = "desktop"
 RETURN = "http://127.0.0.1:5555/callback"
 VERIFIER = secrets.token_urlsafe(32)
+
+
+@pytest.fixture(autouse=True)
+def every_method(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give a user every method of the product, as the template does.
+
+    A test that a role has not a method takes it away again.
+    """
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS)
 
 
 @pytest.fixture

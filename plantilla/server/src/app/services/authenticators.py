@@ -6,6 +6,8 @@ from http import HTTPStatus
 
 from fastapi import HTTPException
 
+from app import methods
+from app.enums import Method, Role
 from app.errors import AUTHENTICATOR_DISABLED, AppError
 from app.models.account.throttled import Throttled
 from app.models.event.event_log import EventLog
@@ -17,6 +19,23 @@ LONGEST_WAIT = timedelta(hours=1)
 # 30 seconds doubled 7 times passes the hour.
 DOUBLINGS = 7
 DISABLE_AT = 100
+
+
+def of(role: Role) -> frozenset[Method]:
+    """Return the methods an account of the role links and enters with.
+
+    Where the product offers the passkey, a superadmin has only it.
+    """
+    if role == Role.SUPERADMIN:
+        passkey = frozenset({Method.PASSKEY})
+        return passkey if Method.PASSKEY in methods.METHODS else methods.METHODS
+    return methods.USER_METHODS & methods.METHODS
+
+
+def refuse(role: Role, method: Method) -> None:
+    """Answer 403 to a method that the role of the account has not."""
+    if method not in of(role):
+        raise HTTPException(HTTPStatus.FORBIDDEN, f"An account of its role has no {method}")
 
 
 def wait(failures: int) -> timedelta | None:

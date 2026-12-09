@@ -18,7 +18,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from webauthn.helpers import base64url_to_bytes
 
-from app import errors
+from app import errors, methods
 from app.config import settings
 from app.enums import Address, Method, Role
 from app.methods import METHODS
@@ -41,6 +41,15 @@ HOST = settings.domain
 needs_passkey = pytest.mark.skipif(
     Method.PASSKEY not in METHODS, reason="the product offers no passkey"
 )
+
+
+@pytest.fixture(autouse=True)
+def every_method(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give a user every method of the product, as the template does.
+
+    A test that a role has not a method takes it away again.
+    """
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS)
 
 
 @pytest.fixture
@@ -287,6 +296,21 @@ async def test_link_is_idempotent_and_notifies_every_address(
     ]
     linked = await session.get_one(Passkey, passkey_id)
     assert linked.created_at == linked.changed_at
+
+
+@needs_passkey
+async def test_a_role_without_the_passkey_links_none(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, app_tokens: dict[str, str]
+) -> None:
+    """The options and the link of a passkey answer 403 to that role."""
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS - {Method.PASSKEY})
+    options = await client.post("/api/account/passkeys/options", headers=bearer(app_tokens))
+    assert options.status_code == 403
+    sent = {"name": "Laptop", "credential": Authenticator().create("challenge")}
+    response = await client.put(
+        f"/api/account/passkeys/{uuid4()}", json=sent, headers=bearer(app_tokens)
+    )
+    assert response.status_code == 403
 
 
 @needs_passkey

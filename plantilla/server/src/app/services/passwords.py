@@ -11,8 +11,7 @@ from pwdlib import PasswordHash
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from app import methods
-from app.enums import EventLevel, Method, Role
+from app.enums import EventLevel, Method
 from app.errors import PASSWORD_BLOCKED, AppError, KeptError
 from app.models.account.account import Account
 from app.models.account.password import Password
@@ -108,8 +107,7 @@ async def check(session: AsyncSession, login: PasswordLogin, client: Client) -> 
                 )
             )
         raise KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
-    if account.role == Role.SUPERADMIN and Method.PASSKEY in methods.METHODS:
-        raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin signs in only with a passkey")
+    authenticators.refuse(account.role, Method.PASSWORD)
     retries = authenticators.succeed(password)
     if retries:
         session.add(
@@ -169,8 +167,7 @@ async def put(session: AsyncSession, principal: Principal, password: str, client
     passkey, a superadmin signs in only with it.
     """
     account = principal.account
-    if account.role == Role.SUPERADMIN and Method.PASSKEY in methods.METHODS:
-        raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin signs in only with a passkey")
+    authenticators.refuse(account.role, Method.PASSWORD)
     check_new(session, account, password, client)
     digest = await run_in_threadpool(hash_password, password)
     now = datetime.now(UTC)

@@ -34,6 +34,15 @@ needs_passkey = pytest.mark.skipif(
 needs_open = pytest.mark.skipif(not OPEN_REGISTRATION, reason="the registration is closed")
 
 
+@pytest.fixture(autouse=True)
+def every_method(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give a user every method of the product, as the template does.
+
+    A test that a role has not a method takes it away again.
+    """
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS)
+
+
 @pytest.fixture
 def recorded(monkeypatch: pytest.MonkeyPatch) -> list[EventLog]:
     """Collect the events written in their own transaction.
@@ -373,6 +382,22 @@ async def test_registration_links_the_passkey_and_opens_the_session(
     login = await client.post("/api/auth/passkey/options")
     credential = authenticator.sign(login.json()["challenge"], account.user_handle)
     assert (await client.post("/api/auth/passkey/token", json=credential)).status_code == 200
+
+
+@needs_open
+@needs_passkey
+async def test_a_role_without_the_passkey_does_not_register_with_one(
+    client: AsyncClient,
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    sent: list[httpx.Request],
+    clock: list[int],
+) -> None:
+    """A user registering with a passkey its role has not gets 403."""
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS - {Method.PASSKEY})
+    code = await new_code(client, sent, clock, email=EMAIL)
+    assert (await register(client, Authenticator(), code)).status_code == 403
+    assert (await session.scalars(sa.select(Account))).all() == []
 
 
 @needs_passkey

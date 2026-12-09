@@ -136,6 +136,8 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - El repositorio declara sus métodos en `METHODS` de `methods.py`. El servidor monta solo las rutas de esos métodos, y el registro acepta solo esos: un método que el producto no usa no tiene rutas que un atacante pueda llamar.
 - El repositorio declara en `OPEN_REGISTRATION` de `methods.py` si se registra cualquiera que tenga un correo o un teléfono. Con el registro cerrado, el servidor no monta `POST /api/auth/register/code`, un registro con un código responde 403 antes de verificar la passkey, y solo se registra el primer [superadministrador](#superadministrador), con el código de instalación: las demás cuentas las crea un superadministrador.
 - Cada pieza ofrece los métodos del producto que elige su repositorio, entre los que tiene su plataforma según la tabla de esta sección, y su `arquitectura/` dice cuáles: el público de cada pieza no necesita lo mismo, como una app cuyas cuentas no guardan nada que valga robar y un panel de administración.
+- El repositorio declara en `USER_METHODS` de `methods.py` los métodos de una cuenta que no es [superadministrador](#superadministrador), entre los de `METHODS`: los que ofrecen las piezas que usa. El superadministrador tiene solo la passkey si el producto la usa, y si no, todos los métodos del producto (`authenticators.of`).
+- Una cuenta vincula, registra y recupera solo los autenticadores de su rol, y entra o vuelve a autenticarse solo con los métodos de su rol. Otro método responde 403.
 - La pantalla para entrar ofrece primero la passkey, si la pieza la ofrece y el dispositivo la tiene, y luego los demás métodos de la pieza, entre los que elige el usuario.
 - Una app con más de un método guarda en el dispositivo el último con que entró, y lo ofrece primero la próxima vez.
 - Una cuenta entra con los métodos del producto: una passkey, una contraseña o un código por SMS ([NIST SP 800-63B-4 §2.1.1](../fuentes/nist/sp800-63b-4.txt)).
@@ -453,6 +455,8 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Un método que el producto no usa no tiene rutas, el código de autorización va con la passkey, y la solicitud del código de una cuenta nueva, con el registro abierto | `test_a_method_the_product_does_not_use_has_no_routes` |
 | Con el registro cerrado, un registro con un código responde 403, y el primer superadministrador se registra con el código de instalación | `test_closed_registration_takes_only_the_setup_code` |
 | El registro acepta solo los autenticadores que usa el producto, y otro responde 422 | `test_registration_takes_only_the_methods_of_the_product` |
+| Un usuario tiene al menos un método, y cada uno es del producto | `test_a_user_has_only_methods_of_the_product` |
+| Un rol sin la passkey no la vincula, no se registra con ella ni entra con ella: responde 403 | `test_a_role_without_the_passkey_links_none`, `test_a_role_without_the_passkey_does_not_register_with_one` y `test_a_role_without_the_passkey_does_not_sign_in_with_one` |
 | Si el producto no usa la passkey, el superadministrador se registra con el código de instalación y una contraseña, y entra y la cambia | `test_superadmin_without_passkey_uses_the_password` |
 | Volver a autenticarse con la contraseña renueva la sesión, y una equivocada responde 401 | `test_reauth_with_the_password_renews_the_session` |
 | El código del SMS abre la sesión por sus dos rutas, y una app recibe la respuesta del canje del código | `test_sms_signs_in_the_web_and_the_app` |

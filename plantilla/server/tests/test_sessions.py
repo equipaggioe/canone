@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
-from app import errors, tasks
+from app import errors, methods, tasks
 from app.config import settings
 from app.database import SessionFactory
 from app.dependencies import PrincipalDep
@@ -41,6 +41,15 @@ passkey_login = pytest.mark.skipif(
 
 probe = FastAPI()
 errors.install(probe)
+
+
+@pytest.fixture(autouse=True)
+def every_method(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give a user every method of the product, as the template does.
+
+    A test that a role has not a method takes it away again.
+    """
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS)
 
 
 @probe.get("/whoami")

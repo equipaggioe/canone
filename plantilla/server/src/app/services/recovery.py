@@ -13,7 +13,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from app import methods
 from app.database import SessionFactory
 from app.enums import Address, EventLevel, Method, Role
 from app.errors import (
@@ -344,8 +343,7 @@ async def password(session: AsyncSession, body: PasswordRecovery, client: Client
     A password on the blocklist keeps the code.
     """
     account, saved = await check(session, body, body.recovery_code, client)
-    if account.role == Role.SUPERADMIN and Method.PASSKEY in methods.METHODS:
-        raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin signs in only with a passkey")
+    authenticators.refuse(account.role, Method.PASSWORD)
     passwords.check_new(session, account, body.password, client)
     digest = await run_in_threadpool(passwords.hash_password, body.password)
     return await settle(session, account, body, saved, client, (digest, None, None))
@@ -371,6 +369,7 @@ async def passkey(session: AsyncSession, body: PasskeyRecovery, client: Client) 
     account, saved = await check(session, body, body.recovery_code, client)
     if created.user_handle != account.user_handle:
         raise HTTPException(HTTPStatus.BAD_REQUEST, "The options were of another account")
+    authenticators.refuse(account.role, Method.PASSKEY)
     if account.role == Role.SUPERADMIN and not created.user_verified:
         raise AppError(USER_VERIFICATION_REQUIRED)
     new = (None, created, body.passkey_name)

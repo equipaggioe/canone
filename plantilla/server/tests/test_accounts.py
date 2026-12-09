@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import errors
+from app import errors, methods
 from app.config import settings
 from app.enums import Address, Method, Role
 from app.methods import METHODS
@@ -42,6 +42,15 @@ needs_recovery = pytest.mark.skipif(
 needs_passkey = pytest.mark.skipif(
     Method.PASSKEY not in METHODS, reason="the product offers no passkey"
 )
+
+
+@pytest.fixture(autouse=True)
+def every_method(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give a user every method of the product, as the template does.
+
+    A test that a role has not a method takes it away again.
+    """
+    monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS)
 
 
 async def opened(session: AsyncSession, account: Account) -> dict[str, str]:

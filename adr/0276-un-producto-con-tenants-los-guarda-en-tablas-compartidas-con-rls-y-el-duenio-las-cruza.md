@@ -4,7 +4,7 @@
   puntos no los confirmó uno por uno
 - **Fecha:** 2026-12-08
 - **Alcance:** «Aislamiento por tenant» de `postgres.md`, y los repositorios con tenants: navetta,
-  presenze, comande y posta
+  presenze, servizio y posta
 
 ## Contexto
 
@@ -13,7 +13,7 @@ Canone no decía cómo se separan los tenants, y cada repositorio eligió el suy
 | Repositorio | Cómo separa |
 | :--- | :--- |
 | navetta y presenze | Una columna `tenant_id` que cada servicio filtra con `WHERE`. Olvidar el filtro expone filas ajenas sin que nada lo detecte, como admite el ADR-0004 de navetta |
-| comande y posta | La misma columna y RLS con `FORCE`. Como `FORCE` ata también al dueño, las migraciones, los seeders, la purga y el barrido tenían que fijar el alcance de plataforma, y el código canónico, que no lo fija, fallaba; posta terminó con funciones de política que dejan pasar al dueño (su revisión `0011`) |
+| servizio y posta | La misma columna y RLS con `FORCE`. Como `FORCE` ata también al dueño, las migraciones, los seeders, la purga y el barrido tenían que fijar el alcance de plataforma, y el código canónico, que no lo fija, fallaba; posta terminó con funciones de política que dejan pasar al dueño (su revisión `0011`) |
 
 El *Multi-Tenant Application Security Cheat Sheet* de OWASP compara la base por tenant, el esquema
 por tenant y las tablas compartidas. Para estas pide una política sobre cada tabla del tenant, un
@@ -42,7 +42,7 @@ tenants pequeños, y no dejar que el rol de la app sea dueño de las tablas que 
 
 - navetta y presenze suman RLS a cada tabla con `tenant_id`, el `set_config` por transacción y las
   pruebas; sus filtros en el código se quedan como defensa adicional.
-- comande y posta quitan `FORCE` con una revisión nueva, y dejan de fijar el alcance de plataforma
+- servizio y posta quitan `FORCE` con una revisión nueva, y dejan de fijar el alcance de plataforma
   en las migraciones; posta quita además la excepción del dueño de su revisión `0011`.
 - Un repositorio sin tenants no cambia.
 

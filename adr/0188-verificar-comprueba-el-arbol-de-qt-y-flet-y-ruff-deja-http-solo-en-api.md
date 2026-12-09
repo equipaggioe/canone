@@ -37,7 +37,7 @@ Comprobado con ruff 0.17.5, en un proyecto con el `pyproject.toml` de `plantilla
 - Cada `ruff.toml` anidado repite el `banned-api` de su `pyproject.toml`: un cambio en uno se hace
   también en los otros.
 - Un repositorio que no sigue el árbol falla desde su próximo CI. Con canone en `0abd8b6`,
-  `verificar.py --todos` marca el árbol en bot, comande, consola, posta y presenze.
+  `verificar.py --todos` marca el árbol en bot, servizio, consola, posta y presenze.
 - En Flet, nada prohíbe importar `flet` en `services/`: el estado que comparten varios componentes
   es una clase `@ft.observable`, y no está escrito dónde va.
 

@@ -10,8 +10,8 @@ El [ADR-0203](0203-una-tabla-que-amplia-otra-lleva-su-clave-foranea-como-clave-u
 
 En los productos:
 
-- comande, equipaggio y raccolta guardan el correo en minúsculas con `CHECK (email = lower(email))`.
-- comande y cadenza usan `NULLS NOT DISTINCT` en un `UNIQUE` con una columna que admite `NULL`.
+- servizio, equipaggio y raccolta guardan el correo en minúsculas con `CHECK (email = lower(email))`.
+- servizio y cadenza usan `NULLS NOT DISTINCT` en un `UNIQUE` con una columna que admite `NULL`.
 
 Lo que dice PostgreSQL 17:
 

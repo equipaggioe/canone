@@ -11,7 +11,7 @@ Tema pendiente: **sin decidir**.
 | posta, `desktop/` | Una constante, `SERVER_URL`, en `environment.py`, escrita a mano antes de compilar |
 | posta, apps Flutter | `--dart-define=API_BASE_URL`, que el job `mobile` de la plantilla no pasa |
 | banditore, apps Flutter | `--dart-define=API_BASE_URL=https://$DOMAIN` en su `release.yml`, desde la variable `DOMAIN` del repositorio, y falla sin ella |
-| presenze y comande, `desktop/` | La variable de entorno `SERVER_URL`, con un valor por omisión en presenze |
+| presenze y servizio, `desktop/` | La variable de entorno `SERVER_URL`, con un valor por omisión en presenze |
 
 Qué lleva la dirección de una app Flutter, su origen sin ruta, ya está en «OpenAPI y clientes» de [flutter.md](../plataformas/flutter.md#openapi-y-clientes) ([ADR-0267](../adr/0267-la-direccion-del-servidor-de-una-app-flutter-es-su-origen-sin-ruta.md)).
 

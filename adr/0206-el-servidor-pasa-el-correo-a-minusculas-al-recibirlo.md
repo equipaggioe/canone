@@ -8,7 +8,7 @@
 
 `autenticacion.md` decía que el correo identifica la cuenta, pero no cómo se comparan dos correos. El [ADR-0204](0204-una-columna-espacial-dice-si-lleva-indice-un-texto-sin-mayusculas-se-guarda-en-minusculas-y-un-unique-con-null-dice-si-son-duplicados.md) fijó que un texto que se compara sin distinguir mayúsculas se guarda en minúsculas, con un `CHECK`.
 
-[RFC 5321 §2.4](https://www.rfc-editor.org/rfc/rfc5321.txt): el dominio no distingue mayúsculas; la parte local «MUST BE treated as case sensitive», aunque «exploiting the case sensitivity of mailbox local-parts impedes interoperability and is discouraged». El *Authentication Cheat Sheet* de OWASP no trata las mayúsculas del identificador. comande, equipaggio y raccolta ya guardan el correo en minúsculas con `CHECK (email = lower(email))`.
+[RFC 5321 §2.4](https://www.rfc-editor.org/rfc/rfc5321.txt): el dominio no distingue mayúsculas; la parte local «MUST BE treated as case sensitive», aunque «exploiting the case sensitivity of mailbox local-parts impedes interoperability and is discouraged». El *Authentication Cheat Sheet* de OWASP no trata las mayúsculas del identificador. servizio, equipaggio y raccolta ya guardan el correo en minúsculas con `CHECK (email = lower(email))`.
 
 ## Decisión
 

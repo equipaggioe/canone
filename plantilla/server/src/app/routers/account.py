@@ -9,7 +9,6 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from app.dependencies import ClientDep, PrincipalDep, ReauthenticatedDep, SessionDep
 from app.enums import Role, SessionKind
-from app.models.account.account_session import AccountSession
 from app.routers.messages import monitor
 from app.schemas.account import (
     AccountView,
@@ -153,7 +152,7 @@ async def close(
         if principal.session.kind == SessionKind.WEB:
             sessions.clear_cookie(response)
         return
-    row = await session.get(AccountSession, session_id)
-    if row is None or row.account_id != principal.account.id:
+    row = await sessions.session_of(session, principal.account, session_id)
+    if row is None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
     await sessions.close(session, row, caller)

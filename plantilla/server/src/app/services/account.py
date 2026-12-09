@@ -6,6 +6,7 @@ from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from webauthn.helpers import base64url_to_bytes
 
@@ -26,6 +27,7 @@ from app.services import (
     limits,
     notices,
     recovery,
+    rows,
     sessions,
     sms,
 )
@@ -138,24 +140,39 @@ async def all_passkeys(session: AsyncSession, account: Account) -> list[Passkey]
     return list(await session.scalars(query))
 
 
+async def passkey_of(
+    session: AsyncSession, account: Account, passkey_id: UUID, *, lock: bool = False
+) -> Passkey | None:
+    """Return the passkey of the account; one of another is missing."""
+    query = sa.select(Passkey).where(Passkey.id == passkey_id, Passkey.account_id == account.id)
+    return await session.scalar(query.with_for_update() if lock else query)
+
+
 async def link(
     session: AsyncSession, account: Account, passkey_id: UUID, body: PasskeyLink, client: Client
 ) -> tuple[Passkey, bool]:
     """Link a passkey by the ID the client made; tell if it is new.
 
-    A PUT repeated with the same credential finds the same passkey.
+    A PUT repeated with the same credential finds the same passkey; the
+    ID of a passkey of another account answers 404, as a missing one.
     """
     authenticators.refuse(account.role, Method.PASSKEY)
-    existing = await session.get(Passkey, passkey_id)
+    existing = await passkey_of(session, account, passkey_id)
     if existing is not None:
-        same = base64url_to_bytes(body.credential.raw_id) == existing.credential_id
-        if existing.account_id != account.id or not same:
+        if base64url_to_bytes(body.credential.raw_id) != existing.credential_id:
             raise HTTPException(HTTPStatus.CONFLICT, "The ID is of another passkey")
         return existing, False
     created = await attestation.create(session, body.credential, client)
     if created.user_handle != account.user_handle:
         raise HTTPException(HTTPStatus.BAD_REQUEST, "The options were of another account")
     row = attestation.keep(session, account, created, body.name, passkey_id, client)
+    try:
+        async with session.begin_nested():
+            await session.flush()
+    except IntegrityError as error:
+        if rows.of_another(error, Passkey):
+            raise HTTPException(HTTPStatus.NOT_FOUND) from error
+        raise
     await notices.notify(session, account, notices.Notice.PASSKEY_LINKED, name=body.name)
     return row, True
 
@@ -164,8 +181,8 @@ async def unlink(
     session: AsyncSession, account: Account, passkey_id: UUID, client: Client
 ) -> None:
     """Delete a passkey of the account, or answer 404."""
-    row = await session.get(Passkey, passkey_id)
-    if row is None or row.account_id != account.id:
+    row = await passkey_of(session, account, passkey_id)
+    if row is None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
     await session.delete(row)
     session.add(event("sensitive_delete", account, client, ("passkey", str(row.id))))
@@ -180,8 +197,8 @@ async def enable(
     It binds the passkey again: its failures go to zero, and every
     address hears. One that is not disabled stays as it is.
     """
-    row = await session.get(Passkey, passkey_id, with_for_update=True)
-    if row is None or row.account_id != account.id:
+    row = await passkey_of(session, account, passkey_id, lock=True)
+    if row is None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
     if row.disabled_at is None:
         return

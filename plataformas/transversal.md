@@ -243,6 +243,7 @@ Estándar: [RFC 9110](../fuentes/rfc/rfc9110.txt).
 - El cliente reintenta ante un fallo de red, un 502, un 503 o un 504, hasta 3 veces, con espera exponencial y jitter, también con un servicio externo: un reinicio del servidor, propio o externo, no le muestra un error al usuario.
 - El cliente reintenta solo una petición idempotente ([RFC 9110 §9.2.2](../fuentes/rfc/rfc9110.txt)).
 - Un `PUT` o un `DELETE` repetido tiene el mismo efecto que uno solo ([RFC 9110 §9.2.2](../fuentes/rfc/rfc9110.txt)).
+- Un `DELETE` de un recurso que no existe, que ya se borró o que es de otro usuario responde 404, también el repetido: el efecto es el mismo, aunque la respuesta cambie ([RFC 9110 §9.2.2](../fuentes/rfc/rfc9110.txt)). El cliente toma ese 404 como hecho, porque es lo que recibe el reintento de un `DELETE` que sí llegó.
 - Un `PUT` que crea el recurso responde 201, y uno que lo reemplaza, 200 o 204 ([RFC 9110 §9.3.4](../fuentes/rfc/rfc9110.txt)).
 
 ## Tema

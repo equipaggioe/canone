@@ -64,6 +64,7 @@ CANONICOS = [
     Path("server/src/app/seeders/__init__.py"),
     Path("server/src/app/services/__init__.py"),
     Path("server/src/app/services/files.py"),
+    Path("server/src/app/services/rows.py"),
     Path("server/src/app/store.py"),
     Path("server/tests/__init__.py"),
     Path("server/tests/test_conventions.py"),

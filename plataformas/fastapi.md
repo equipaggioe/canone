@@ -414,6 +414,7 @@ Estándares: el [*Authorization Cheat Sheet*](../fuentes/owasp/Authorization.md)
 - Cada ruta declara quién la llama con una dependencia: `public`, o la de su permiso, marcada con `@access` de `dependencies.py`.
 - Una sola consulta, filtrada por el usuario, decide entre el 404 y el 403 de un recurso, y no confirma que exista uno ajeno.
 - Un recurso que no pertenece al usuario responde 404, como si no existiera; uno que el usuario ve pero sobre el que no puede hacer esa acción responde 403 ([RFC 9110 §15.5.4](../fuentes/rfc/rfc9110.txt) y [§15.5.5](../fuentes/rfc/rfc9110.txt)).
+- Un `PUT` que crea con el uuid del cliente el id de un recurso de otro usuario choca con su clave primaria y responde 404, sin tocar ese recurso: `rows.of_another` distingue ese choque del de una restricción única, que responde 409. Ese 404 y el 201 de un id libre sí distinguen que el id ajeno existe; se acepta, porque un uuid v4 tiene 122 bits al azar y nadie lo adivina.
 - Un permiso combina el rol y la relación: el rol de la cuenta da las acciones que puede hacer, y su relación con el recurso, como ser su dueño o miembro de su organización, los recursos sobre los que las hace ([Authorization Cheat Sheet, *Prefer Attribute and Relationship Based Access Control over RBAC*](../fuentes/owasp/Authorization.md)).
 - El servidor comprueba el permiso en cada petición, sobre el objeto concreto que pide, con una configuración global: el router de `/api` lleva `deny_by_default`, que responde 404 a una ruta que no declara quién la llama. Lo que oculta un cliente no cuenta como control ([Authorization Cheat Sheet, *Validate the Permissions on Every Request*](../fuentes/owasp/Authorization.md) y [*Verify that Authorization Checks are Performed in the Right Location*](../fuentes/owasp/Authorization.md)).
 - Ninguna ruta queda abierta por omisión, ni por la configuración por defecto de una biblioteca: el acceso que da cada una está escrito en ella ([Authorization Cheat Sheet, *Deny by Default*](../fuentes/owasp/Authorization.md)).
@@ -574,6 +575,7 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 | `Problem`, `ValidationProblem` y `FieldError` sin `additionalProperties: false` | `test_problems_let_extensions_through` |
 | El OpenAPI de una respuesta declara requerido cada campo de su esquema | `test_response_fields_are_required` |
 | Cada ruta de `routers/` declara quién la llama, y el router de `/api` responde 404 a la que no lo declara | `test_routes_declare_access` y `test_undeclared_route_is_not_found` |
+| Un `PUT` con el id de un recurso de otra cuenta responde 404 y no lo cambia | `test_the_id_of_a_passkey_of_another_account_is_a_404` |
 | `server/openapi.json` coincide con la app | `test_openapi_file_is_current` |
 | Un cambio de modelo que la autogeneración detecta, también de un `server_default`, sin su migración | `uv run alembic check` después de las migraciones, en el job `server` de CI |
 | La base de prueba con las migraciones | `uv run python -m app.tasks migrate` antes de pytest en el job `server` de CI |

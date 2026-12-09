@@ -307,6 +307,16 @@ def renew_app(session: AsyncSession, row: AccountSession, client: Client) -> Iss
     return Issued(access, sign(row.id, secret), row.id)
 
 
+async def session_of(
+    session: AsyncSession, account: Account, session_id: UUID
+) -> AccountSession | None:
+    """Return the session of the account; one of another is missing."""
+    query = sa.select(AccountSession).where(
+        AccountSession.id == session_id, AccountSession.account_id == account.id
+    )
+    return await session.scalar(query)
+
+
 async def close(session: AsyncSession, row: AccountSession, client: Client) -> None:
     """Close a session by deleting its row; the caller commits."""
     await drop(session, AccountSession.id == row.id)

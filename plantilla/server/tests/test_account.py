@@ -371,6 +371,23 @@ async def test_passkeys_are_listed_and_deleted(
     assert await session.get(Passkey, theirs.id) is not None
 
 
+@needs_passkey
+async def test_the_id_of_a_passkey_of_another_account_is_a_404(
+    client: AsyncClient, session: AsyncSession, account: Account, app_tokens: dict[str, str]
+) -> None:
+    """Linking by the ID of a passkey of another account is a 404.
+
+    Their passkey stays theirs.
+    """
+    other = Account(email="otra@example.com", role=Role.USER, language="es")
+    session.add(other)
+    await session.flush()
+    theirs = await register(session, other, Authenticator())
+    assert (await link(client, app_tokens, Authenticator(), theirs.id)).status_code == 404
+    kept = await session.get_one(Passkey, theirs.id)
+    assert kept.account_id == other.id
+
+
 async def test_email_changes_with_a_code_to_the_new_one(
     client: AsyncClient,
     session: AsyncSession,

@@ -287,3 +287,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0281](0281-cada-pieza-ofrece-los-metodos-para-entrar-que-elige-su-repositorio.md) | Cada pieza ofrece los métodos para entrar que elige su repositorio | `autenticacion.md` |
 | [0282](0282-una-cuenta-vincula-y-usa-solo-los-metodos-de-su-rol.md) | Una cuenta vincula y usa solo los métodos de su rol | `autenticacion.md` y con `server/` |
 | [0283](0283-quien-opera-el-servidor-recupera-al-unico-superadministrador-con-una-tarea.md) | Quien opera el servidor recupera al único superadministrador con una tarea | `autenticacion.md`, `despliegue.md` y con `server/` |
+| [0284](0284-un-recurso-ajeno-o-que-no-existe-responde-404-tambien-al-borrarlo.md) | Un recurso ajeno o que no existe responde 404, también al borrarlo | `fastapi.md`, `transversal.md` y con `server/` |

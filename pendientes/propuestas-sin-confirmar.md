@@ -34,6 +34,7 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 | [0276](../adr/0276-un-producto-con-tenants-los-guarda-en-tablas-compartidas-con-rls-y-el-duenio-las-cruza.md) | Entero, en estado «Propuesta»: tablas compartidas con RLS sin `FORCE`, el dueño como conexión privilegiada, `app.scope = 'platform'` para el rol de la app, las pruebas y las claves de Valkey con `tenant_id` |
 | [0282](../adr/0282-una-cuenta-vincula-y-usa-solo-los-metodos-de-su-rol.md) | Puntos 2 a 4: `USER_METHODS` en `methods.py`, `authenticators.of` y `refuse`, y el fixture `every_method` de las pruebas canónicas |
 | [0283](../adr/0283-quien-opera-el-servidor-recupera-al-unico-superadministrador-con-una-tarea.md) | Entero, en estado «Propuesta»: la tarea `recover-superadmin` que recupera al único superadministrador |
+| [0284](../adr/0284-un-recurso-ajeno-o-que-no-existe-responde-404-tambien-al-borrarlo.md) | Punto 4: `services/rows.py` con `of_another`, `account.passkey_of` y `sessions.session_of` |
 
 ## Qué hay que decidir
 

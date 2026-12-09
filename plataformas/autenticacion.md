@@ -135,9 +135,9 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - Cada repositorio elige qué métodos para entrar usa su producto: la passkey, el código por SMS y la contraseña, en cualquier combinación.
 - El repositorio declara sus métodos en `METHODS` de `methods.py`. El servidor monta solo las rutas de esos métodos, y el registro acepta solo esos: un método que el producto no usa no tiene rutas que un atacante pueda llamar.
 - El repositorio declara en `OPEN_REGISTRATION` de `methods.py` si se registra cualquiera que tenga un correo o un teléfono. Con el registro cerrado, el servidor no monta `POST /api/auth/register/code`, un registro con un código responde 403 antes de verificar la passkey, y solo se registra el primer [superadministrador](#superadministrador), con el código de instalación: las demás cuentas las crea un superadministrador.
-- Cada pieza ofrece los métodos del producto que tiene su plataforma, según la tabla de esta sección.
-- La pantalla para entrar ofrece primero la passkey, si el producto la usa y el dispositivo la tiene, y luego los demás métodos del producto, entre los que elige el usuario.
-- La app guarda en el dispositivo el último método con que entró, y lo ofrece primero la próxima vez.
+- Cada pieza ofrece los métodos del producto que elige su repositorio, entre los que tiene su plataforma según la tabla de esta sección, y su `arquitectura/` dice cuáles: el público de cada pieza no necesita lo mismo, como una app cuyas cuentas no guardan nada que valga robar y un panel de administración.
+- La pantalla para entrar ofrece primero la passkey, si la pieza la ofrece y el dispositivo la tiene, y luego los demás métodos de la pieza, entre los que elige el usuario.
+- Una app con más de un método guarda en el dispositivo el último con que entró, y lo ofrece primero la próxima vez.
 - Una cuenta entra con los métodos del producto: una passkey, una contraseña o un código por SMS ([NIST SP 800-63B-4 §2.1.1](../fuentes/nist/sp800-63b-4.txt)).
 - Las direcciones de aviso son el correo, el teléfono y el push a cada app y a cada web con sesión abierta ([NIST SP 800-63B-4 §4.6](../fuentes/nist/sp800-63b-4.txt)).
 - Desde el quinto fallo consecutivo, el siguiente intento espera 30 segundos, que se duplican con cada fallo hasta una hora, y un intento antes de tiempo responde 429 ([NIST SP 800-63B-4 §3.2.2](../fuentes/nist/sp800-63b-4.txt)).

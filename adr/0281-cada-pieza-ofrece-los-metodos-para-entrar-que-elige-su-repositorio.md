@@ -1,6 +1,6 @@
 # ADR-0281 · Cada pieza ofrece los métodos para entrar que elige su repositorio
 
-- **Estado:** Aceptada el 2026-12-08 por el desarrollador. Los puntos 2 a 4 son *(propuesta)*
+- **Estado:** Aceptada el 2026-12-08 por el desarrollador; los puntos 2 a 4, el 2026-12-09
 - **Fecha:** 2026-12-08
 - **Alcance:** `autenticacion.md`
 
@@ -16,10 +16,10 @@ no necesita.
 
 1. Cada pieza ofrece los métodos del producto que elige su repositorio, entre los que tiene su
    plataforma según la tabla de «Cuentas».
-2. *(propuesta)* La `arquitectura/` del repositorio dice qué métodos ofrece cada pieza.
-3. *(propuesta)* La pantalla para entrar ofrece primero la passkey si la pieza la ofrece y el dispositivo la
+2. La `arquitectura/` del repositorio dice qué métodos ofrece cada pieza.
+3. La pantalla para entrar ofrece primero la passkey si la pieza la ofrece y el dispositivo la
    tiene.
-4. *(propuesta)* Solo una app con más de un método guarda el último con que entró.
+4. Solo una app con más de un método guarda el último con que entró.
 
 ## Consecuencias
 

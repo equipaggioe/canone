@@ -294,3 +294,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0287](0287-en-qt-el-marco-de-un-campo-va-en-outline-y-el-de-lo-demas-en-outlinevariant.md) | En Qt, el marco de un campo va en `outline` y el de lo demás en `outlineVariant` | `qt.md` y con `desktop/` |
 | [0288](0288-el-producto-completa-lo-que-pasa-al-borrar-o-deshabilitar-una-cuenta.md) | El producto completa lo que pasa al borrar o deshabilitar una cuenta, en la misma transacción | `autenticacion.md`, `fastapi.md`, `scripts/verificar.py` y con `server/` |
 | [0289](0289-el-titular-elige-donde-guarda-su-passkey-y-ve-si-se-sincroniza.md) | El titular elige dónde guarda su passkey, y ve si se sincroniza | `autenticacion.md` y con `server/` |
+| [0290](0290-todo-cambio-va-a-main.md) | Todo cambio va a `main`, sin ramas para los cambios grandes | Todos |

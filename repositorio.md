@@ -69,7 +69,7 @@ Lo propio del repositorio se agrega al archivo de su pieza, con un comentario qu
 
 ## Git
 
-- Rama `main`. Los cambios grandes van en rama y se integran cuando pasan CI.
+- Todo cambio va a la rama `main`, también uno grande ([ADR-0290](adr/0290-todo-cambio-va-a-main.md)).
 - Un commit hace una cosa.
 - El mensaje empieza con un título corto, de hasta 50 caracteres, sigue una línea en blanco y después el cuerpo. [Git 2.56.1, git-commit, *DISCUSSION*](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc).
 - El título no lleva punto final. [Git 2.56.1, SubmittingPatches, *Describe your changes well*](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/SubmittingPatches).

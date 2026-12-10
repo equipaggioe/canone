@@ -274,6 +274,7 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0267](0267-la-direccion-del-servidor-de-una-app-flutter-es-su-origen-sin-ruta.md) | La dirección del servidor de una app Flutter es su origen, sin ruta | `flutter.md` |
 | [0268](0268-un-codigo-sale-dentro-de-la-peticion-y-uno-que-no-sale-responde-503.md) | Un correo o un SMS sale dentro de la petición, y el webhook de Equipaggio dice cómo terminó | `fastapi.md`, `autenticacion.md` y con `server/` |
 | [0269](0269-el-material-que-el-repositorio-consulta-y-no-escribe-va-en-docs-referencia.md) | El material que el repositorio consulta y no escribe va en `docs/referencia/` | `documentacion.md`, `repositorio.md` y `scripts/verificar.py` |
+| [0270](0270-el-modo-oscuro-del-mapa-es-un-estilo-de-la-plantilla-y-la-atribucion-se-pliega.md) | El modo oscuro del mapa es un estilo de la plantilla, y la atribución se pliega | Con mapa |
 | [0271](0271-las-pruebas-canonicas-de-todo-servidor-no-importan-modulos-de-las-cuentas.md) | Las pruebas canónicas de todo servidor no importan módulos de las cuentas | Con `server/` |
 | [0272](0272-un-separador-de-qt-es-el-hueco-entre-los-paneles-con-o-sin-linea.md) | Un separador de Qt es el hueco entre los paneles, con línea o sin ella | `qt.md` |
 | [0273](0273-una-version-se-mantiene-y-se-sube-solo-si-conviene.md) | Una versión se mantiene, y se sube solo si lo que trae pesa más que el trabajo | `stack.md` y `plataformas/README.md` |

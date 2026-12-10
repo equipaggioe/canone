@@ -141,13 +141,14 @@ Estándares: la [guía de atribución](../fuentes/osm/attribution-guidelines.md)
 
 - Toda posición o trazado en la API es una geometría GeoJSON.
 - Las teselas son vectoriales, de OpenFreeMap.
-- El mapa usa el estilo `positron` de OpenFreeMap en el modo claro, y `dark` en el oscuro: el mapa sigue el modo de la app ([Tema](#tema)), y los dos estilos comparten las teselas.
+- El mapa usa el estilo `positron` de OpenFreeMap en el modo claro, y en el oscuro `map_dark.json`, de la plantilla del servidor: el [`dark`](../fuentes/openfreemap/dark.json) de OpenFreeMap con fondo azul noche, un color por cada tipo de vía y de superficie, los nombres de las calles al tamaño de `positron` y en mayúsculas y minúsculas, y las calles 1,5 veces más anchas. El mapa sigue el modo de la app ([Tema](#tema)), y los dos estilos comparten las teselas.
 - La URL de cada estilo y la atribución las entrega el servidor en su configuración pública: cambiar de proveedor no exige publicar otra versión de las apps.
-- Cada cliente muestra la atribución de la configuración como texto, y apaga el control de atribución de MapLibre: MapLibre la esconde detrás de un botón, en las apps siempre y en la web en un mapa de hasta 640 px de ancho. [MapLibre GL JS 6.19.0](https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v6.19.0/src/ui/control/attribution_control.ts) [maplibre_gl 0.28.1](https://raw.githubusercontent.com/maplibre/flutter-maplibre-gl/v0.28.1/maplibre_gl/lib/src/maplibre_map.dart) [MapLibre Android 13.7.1](https://raw.githubusercontent.com/maplibre/maplibre-native/android-v13.7.1/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/maps/AttributionDialogManager.java)
+- El servidor entrega `map_dark.json` en `/api/config/map/dark`, y la configuración da su URL completa con `?v=` y los primeros 12 caracteres hexadecimales del SHA-256 del archivo: cada versión del estilo tiene su propia URL.
+- Cada cliente muestra la atribución de la configuración, y apaga el control de atribución de MapLibre: MapLibre la esconde detrás de un botón desde que se abre el mapa, en las apps siempre y en la web en un mapa de hasta 640 px de ancho. [MapLibre GL JS 6.19.0](https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v6.19.0/src/ui/control/attribution_control.ts) [maplibre_gl 0.28.1](https://raw.githubusercontent.com/maplibre/flutter-maplibre-gl/v0.28.1/maplibre_gl/lib/src/maplibre_map.dart) [MapLibre Android 13.7.1](https://raw.githubusercontent.com/maplibre/maplibre-native/android-v13.7.1/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/maps/AttributionDialogManager.java)
 - Los clientes buscan direcciones en el servidor, que consulta a Nominatim: su límite es por aplicación, y solo el servidor ve el total. [Nominatim](https://raw.githubusercontent.com/openstreetmap/owg-website/fd6937012a5b2d8f4c0255148342b97191c840e7/policies/nominatim.md)
 - La atribución nombra además a OpenFreeMap y a OpenMapTiles, como la que publica OpenFreeMap con sus teselas.
 - Una posición lleva solo la longitud y la latitud, sin altitud ([RFC 7946 §3.1.1](../fuentes/rfc/rfc7946.txt)).
-- La atribución va en una esquina del mapa, legible y a la vista sin tocar el mapa ([OSM, *Requirements to fit within OSMF’s safe harbour*](../fuentes/osm/attribution-guidelines.md) y [*Interactive maps*](../fuentes/osm/attribution-guidelines.md)).
+- La atribución es una línea de enlaces en una esquina del mapa, de 10 sp en las apps y de 10 px en la web, a la vista al abrir el mapa. A los 5 s, o al primer toque del mapa, se pliega en un botón (i) de 48 × 48 que la vuelve a abrir ([OSM, *Requirements to fit within OSMF’s safe harbour*](../fuentes/osm/attribution-guidelines.md) y [*Interactive maps*](../fuentes/osm/attribution-guidelines.md)).
 - Las coordenadas van en WGS 84, en grados decimales, primero la longitud y después la latitud ([RFC 7946 §3.1.1](../fuentes/rfc/rfc7946.txt) y [§4](../fuentes/rfc/rfc7946.txt)).
 - Un trazado que cruza el antimeridiano se corta en dos y viaja como un `MultiLineString` ([RFC 7946 §3.1.9](../fuentes/rfc/rfc7946.txt)).
 - No se agregan tipos a GeoJSON ni se cambia el sentido de sus miembros ([RFC 7946 §7](../fuentes/rfc/rfc7946.txt) y [§7.1](../fuentes/rfc/rfc7946.txt)).
@@ -155,6 +156,8 @@ Estándares: la [guía de atribución](../fuentes/osm/attribution-guidelines.md)
 - La atribución dice «OpenStreetMap» y lleva a `openstreetmap.org/copyright` ([OSM, *Attribution text*](../fuentes/osm/attribution-guidelines.md)).
 - Ninguna otra atribución hace creer que los datos no son de OpenStreetMap ([OSM, *Requirements to fit within OSMF’s safe harbour*](../fuentes/osm/attribution-guidelines.md)).
 - Un cliente que busca direcciones con Nominatim atribuye a OpenStreetMap ([OSM, *Geocoding (search)*](../fuentes/osm/attribution-guidelines.md)).
+
+Plantilla: de [plantilla/server/](../plantilla/server/), `src/app/map_dark.json`, canónico en un servidor que lo entrega; de Canone, [scripts/mapa.py](../scripts/mapa.py), que lo escribe desde el [`dark` de OpenFreeMap](../fuentes/openfreemap/dark.json).
 
 ## Montos
 
@@ -301,6 +304,8 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 | :--- | :--- |
 | Una variable `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, por cada pieza que se publica y cada una de sus plataformas, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
 | Una variable `PLAY_<PIEZA>`, con `true` o `false`, por cada app de Android, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
+| `map_dark.json` de la plantilla sale del `dark` de OpenFreeMap de `fuentes/` | `scripts/verificar.py --canone` |
+| La copia de `map_dark.json` de un servidor, sin editar | `scripts/verificar.py --repo` |
 | El contraste de los roles de `brand/tokens/` | `scripts/tokens.py --check` |
 | Las partes de DTCG que sigue `brand/tokens/` | `scripts/tokens.py --check` |
 | Los dos modificadores, el nombre y el grupo de cada tema, y dos temas distintos | `scripts/tokens.py --check` |

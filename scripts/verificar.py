@@ -181,6 +181,9 @@ COMPLETABLES = [
     Path("server/uv.lock"),
 ]
 
+# transversal.md, «Mapas»: el estilo oscuro, en un servidor que lo entrega.
+OSCURO = [Path("server/src/app/map_dark.json")]
+
 # plataformas/flet.md, «Código por SMS»: la extensión de Flet que lee el código del SMS.
 SMS = [
     Path("packages/sms/.gitignore"),
@@ -518,7 +521,7 @@ def repetidas() -> list[str]:
 
 def sin_clasificar() -> list[str]:
     """Los archivos de plantilla/server/ que ninguna lista nombra: nadie compararía su copia."""
-    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES)}
+    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES, *OSCURO)}
     hallados = {rel for rel in listar(PLANTILLA) if rel.startswith("server/") and (PLANTILLA / rel).is_file()}
     return [f"plantilla/README.md: plantilla/{rel} no está en ninguna lista de verificar.py" for rel in sorted(hallados - listados)] + [
         f"plantilla/README.md: verificar.py nombra plantilla/{rel}, que no existe" for rel in sorted(listados - hallados)
@@ -1490,6 +1493,11 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
 
     pares.append((".gitattributes", PLANTILLA / ".gitattributes"))
 
+    # transversal.md, «Mapas»: el estilo oscuro, en el servidor que lo entrega.
+    for rel in OSCURO:
+        if (repo / rel).exists():
+            pares.append((rel.as_posix(), PLANTILLA / rel))
+
     # despliegue.md, «Versiones», y java.md: el que sube cada app de mobile/ a Play, el que firma y
     # entrega las versiones de Apple, y el que compila cada pieza en Java.
     for nombre in ("scripts/play.py", "scripts/apple.py", "scripts/java.py"):
@@ -1779,6 +1787,110 @@ def bloqueo() -> list[str]:
     return []
 
 
+# transversal.md, «Mapas»: el estilo oscuro de la plantilla es el dark de OpenFreeMap de fuentes/ con
+# fondo azul noche, un color por cada tipo de vía y de superficie, los nombres de las calles al tamaño de
+# positron y en mayúsculas y minúsculas, y las calles 1,5 veces más anchas.
+DARK = CANONE / "fuentes" / "openfreemap" / "dark.json"
+MAPA = PLANTILLA / "server" / "src" / "app" / "map_dark.json"
+NOCHE = "#18202C"
+AGUA = "#0F3554"
+RELLENOS = {
+    "background": ("background-color", NOCHE),
+    "water": ("fill-color", AGUA),
+    "landuse_residential": ("fill-color", "#1C2533"),
+    "landcover_wood": ("fill-color", "#1B3A2A"),
+    "landuse_park": ("fill-color", "#1B3A2A"),
+    "landcover_ice_shelf": ("fill-color", "#22303F"),
+    "landcover_glacier": ("fill-color", "#22303F"),
+    "aeroway-area": ("fill-color", "#222B3A"),
+    "road_area_pier": ("fill-color", NOCHE),
+}
+LINEAS = {
+    "waterway": AGUA,
+    "road_pier": NOCHE,
+    "highway_path": "#5A6880",
+    "highway_minor": "#6B7B96",
+    "aeroway-taxiway": "#56657D",
+    "highway_major_casing": "#2E3544",
+    "highway_major_inner": "#6F948E",
+    "highway_major_subtle": "#58766F",
+    "highway_motorway_casing": "#2E3544",
+    "highway_motorway_inner": ["interpolate", ["linear"], ["zoom"], 5.8, "hsla(43,14%,46%,0.53)", 6, "#857B63"],
+    "highway_motorway_subtle": "#6B6450",
+    "railway": "#6E5F82",
+    "railway_minor": "#6E5F82",
+    "railway_transit": "#6E5F82",
+    "railway_dashline": NOCHE,
+    "railway_minor_dashline": NOCHE,
+    "railway_transit_dashline": NOCHE,
+    "boundary_state": "#5A6A85",
+    "boundary_country_z0-4": "#7A8AA5",
+    "boundary_country_z5-": "#7A8AA5",
+    "aeroway-runway": "#2E3A4E",
+}
+ANCHAS = {
+    "highway_path",
+    "highway_minor",
+    "highway_major_casing",
+    "highway_major_inner",
+    "highway_motorway_casing",
+    "highway_motorway_inner",
+}
+CIUDADES = {"place_city", "place_city_large", "place_town", "place_state"}
+
+
+def escalado(valor: object, factor: float) -> object:
+    """Un ancho o un tamaño por factor, también dentro de una expresión interpolate."""
+    if isinstance(valor, (int, float)):
+        return round(valor * factor, 2)
+    if isinstance(valor, list) and valor and valor[0] == "interpolate":
+        return valor[:3] + [paso if i % 2 == 0 else escalado(paso, factor) for i, paso in enumerate(valor[3:])]
+    raise ValueError(f"expresión inesperada: {valor!r}")
+
+
+def estilo_oscuro() -> str:
+    """Deriva del dark de OpenFreeMap el texto del estilo oscuro."""
+    estilo = json.loads(DARK.read_text(encoding="utf-8"))
+    for capa in estilo["layers"]:
+        nombre = capa["id"]
+        pintura = capa.setdefault("paint", {})
+        diseno = capa.setdefault("layout", {})
+        if nombre in RELLENOS:
+            clave, color = RELLENOS[nombre]
+            pintura[clave] = color
+        if nombre == "building":
+            pintura["fill-color"] = "#212A3A"
+            pintura["fill-outline-color"] = "#2C374B"
+        if nombre in LINEAS:
+            pintura["line-color"] = LINEAS[nombre]
+        if nombre in ANCHAS:
+            pintura["line-width"] = escalado(pintura["line-width"], 1.5)
+        if nombre.startswith("highway_name_"):
+            diseno["text-size"] = ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13]
+            diseno["text-transform"] = "none"
+            pintura["text-color"] = "#E3E8F0"
+            pintura["text-halo-color"] = NOCHE
+            pintura["text-halo-width"] = 1.5
+        elif nombre.startswith("place_"):
+            diseno["text-size"] = escalado(diseno["text-size"], 1.3)
+            grande = nombre in CIUDADES or nombre.startswith("place_country")
+            pintura["text-color"] = "#F0DFB4" if grande else "#B8C4D8"
+            pintura["text-halo-color"] = NOCHE
+            pintura["text-halo-width"] = 1.5
+        elif nombre == "water_name":
+            pintura["text-color"] = "#8EC3F0"
+            pintura["text-halo-color"] = AGUA
+    estilo["name"] = "Canone dark, from the dark style of OpenFreeMap"
+    return json.dumps(estilo, ensure_ascii=False, indent=1) + "\n"
+
+
+def mapa() -> list[str]:
+    """Comprueba que el estilo oscuro de la plantilla salga del dark de OpenFreeMap."""
+    if MAPA.read_text(encoding="utf-8") != estilo_oscuro():
+        return ["transversal.md: plantilla/server/src/app/map_dark.json no sale del dark de OpenFreeMap; se escribe con scripts/mapa.py"]
+    return []
+
+
 # README.md y documentacion.md, «Formato»: un ADR aceptado del repositorio nombra en «Se aparta de»
 # cada incumplimiento del que se aparta, con el texto que reporta este script.
 SE_APARTA = re.compile(r"^- \*\*Se aparta de:\*\* `(.+)`\s*$", re.M)
@@ -1817,6 +1929,7 @@ def main() -> int:
         fallas += versiones_workflows(CANONE, PAGINAS)
         fallas += negaciones(CANONE, listar(CANONE))
         fallas += bloqueo()
+        fallas += mapa()
         fallas += sin_clasificar()
         fallas += colores_plantilla()
         fallas += repetidas()

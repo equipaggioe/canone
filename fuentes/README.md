@@ -98,6 +98,7 @@ Copia de los textos de las fuentes de las que salen las convenciones adoptadas d
 | [riverpod/containers.mdx](riverpod/containers.mdx) | [URL](https://raw.githubusercontent.com/rrousselGit/riverpod/flutter_riverpod-v3.5.0/website/docs/concepts2/containers.mdx) | Tag de flutter_riverpod 3.5.0 |
 | [riverpod/about_code_generation.mdx](riverpod/about_code_generation.mdx) | [URL](https://raw.githubusercontent.com/rrousselGit/riverpod/flutter_riverpod-v3.5.0/website/docs/concepts/about_code_generation.mdx) | Tag de flutter_riverpod 3.5.0 |
 | [osm/attribution-guidelines.md](osm/attribution-guidelines.md) | [URL](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) | Página web convertida a Markdown el 2026-09-28 |
+| [openfreemap/dark.json](openfreemap/dark.json) | [URL](https://tiles.openfreemap.org/styles/dark) | Descargado el 2026-12-05. Estilo de MapLibre del que `scripts/mapa.py` escribe el oscuro de la plantilla, no fuente |
 | [kotlin/coding-conventions.md](kotlin/coding-conventions.md) | [URL](https://raw.githubusercontent.com/JetBrains/kotlin-web-site/f51dacdc4420c6690ad88d513caf3c1a0a25b75f/docs/topics/coding-conventions.md) |  |
 | [android/architecture.md](android/architecture.md) | [URL](https://developer.android.com/topic/architecture) | Página web convertida a Markdown el 2026-09-28 |
 | [android/architecture-recommendations.md](android/architecture-recommendations.md) | [URL](https://developer.android.com/topic/architecture/recommendations) | Página web convertida a Markdown el 2026-11-04 |

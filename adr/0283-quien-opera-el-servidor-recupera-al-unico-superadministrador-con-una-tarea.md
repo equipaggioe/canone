@@ -1,6 +1,6 @@
 # ADR-0283 · Quien opera el servidor recupera al único superadministrador con una tarea
 
-- **Estado:** Propuesta. El desarrollador pidió dejarla como propuesta; no confirmó sus puntos
+- **Estado:** Reemplazada por [ADR-0285](0285-quien-opera-el-servidor-borra-las-passkeys-de-una-cuenta-y-da-un-codigo.md)
 - **Fecha:** 2026-12-09
 - **Alcance:** «Recuperación» de `autenticacion.md`, `despliegue.md` y la plantilla de `server/`
 

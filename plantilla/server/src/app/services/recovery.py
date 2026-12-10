@@ -23,6 +23,7 @@ from app.errors import (
     KeptError,
 )
 from app.models.account.account import Account
+from app.models.account.account_session import AccountSession
 from app.models.account.passkey import Passkey
 from app.models.account.password import Password
 from app.models.account.recovery import Recovery
@@ -461,6 +462,34 @@ async def apply(session: AsyncSession, row: Recovery, client: Client) -> None:
         name, created = waiting_passkey(row, account)
         attestation.keep(session, account, created, name, uuid4(), client)
     await notices.notify(session, account, notices.Notice.RECOVERED)
+
+
+async def reset_passkeys(address: str) -> str:
+    """Delete the passkeys and the sessions of an account; give a code.
+
+    The task reset-passkeys, the last resort of whoever operates the
+    server: the code, at that address, links a new passkey, also for a
+    superadmin, and every address hears.
+    """
+    field = "email" if "@" in address else "phone"
+    identifier = Identifier.model_validate({field: address})
+    client = Client(ip_address=None, user_agent=None)
+    async with SessionFactory.begin() as session:
+        account = await find(session, identifier)
+        if account is None:
+            raise LookupError(f"No account has {identifier.address}")
+        if account.disabled_at is not None:
+            raise LookupError(f"The account of {identifier.address} is disabled")
+        await session.execute(sa.delete(Passkey).where(Passkey.account_id == account.id))
+        closed = AccountSession.account_id == account.id
+        await sessions.close_where(session, closed, client, "passkeys_reset")
+        await cancel(session, account, client, "passkeys_reset")
+        await reopen(session, account, address_of(identifier), granted=True)
+        session.add(event("sensitive_delete", EventLevel.WARN, client, account, kind="passkeys"))
+        await notices.notify(session, account, notices.Notice.PASSKEYS_RESET)
+        code = await codes.issue(PURPOSE, identifier.address)
+    await messages.flush(session)
+    return code
 
 
 async def apply_due() -> None:

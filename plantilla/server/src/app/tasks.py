@@ -5,13 +5,14 @@ import asyncio
 import contextlib
 import logging
 import signal
+import sys
 from collections.abc import Awaitable, Callable
 
 from opentelemetry import trace
 
 from app import tracing
 from app.database import engine, migrate, mock
-from app.services import events, files, recovery, sessions, web_push
+from app.services import codes, events, files, recovery, sessions, web_push
 
 logger = logging.getLogger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -30,6 +31,18 @@ TASKS: dict[str, Callable[[], Awaitable[None]]] = {
     "recover": recovery.apply_due,
     "sweep": files.sweep,
 }
+
+
+async def reset_passkeys(address: str) -> None:
+    """Delete the passkeys of an account, and write its code."""
+    code = await recovery.reset_passkeys(address)
+    minutes = int(codes.LIFETIME.total_seconds() // 60)
+    sys.stdout.write(f"The code of {address}, for {minutes} minutes: {code}\n")
+
+
+# autenticacion.md, «Recuperación»: the tasks that whoever operates the
+# server runs by hand, with the address of an account.
+COMMANDS: dict[str, Callable[[str], Awaitable[None]]] = {"reset-passkeys": reset_passkeys}
 # fastapi.md: the calendar of each other task, as OnCalendar=.
 TIMERS: dict[str, str] = {"recover": "minutely"}
 # fastapi.md: each worker, with the seconds between its rounds.
@@ -63,10 +76,13 @@ async def work(task: str) -> None:
         signal.signal(signal.SIGTERM, previous)
 
 
-async def run(task: str) -> None:
-    """Run the task, or the worker, and close the connections."""
+async def run(task: str, address: str | None = None) -> None:
+    """Run the task, worker or command, and close the connections."""
     try:
-        if task in WORKERS:
+        if task in COMMANDS:
+            assert address is not None
+            await COMMANDS[task](address)
+        elif task in WORKERS:
             await work(task)
         else:
             with tracer.start_as_current_span(task):
@@ -79,10 +95,13 @@ async def run(task: str) -> None:
 def main() -> None:
     """Read the task from the command line and run it."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=TASKS)
-    task = parser.parse_args().task
+    parser.add_argument("task", choices=[*TASKS, *COMMANDS])
+    parser.add_argument("address", nargs="?", help="the email or the phone of a command")
+    arguments = parser.parse_args()
+    if (arguments.task in COMMANDS) != (arguments.address is not None):
+        parser.error("a command takes an email or a phone, and a task none")
     tracing.install()
-    asyncio.run(run(task))
+    asyncio.run(run(arguments.task, arguments.address))
 
 
 if __name__ == "__main__":

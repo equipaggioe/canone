@@ -35,6 +35,7 @@ class Notice(StrEnum):
     RECOVERY_CODE_CREATED = "recovery_code_created"
     RECOVERY_PENDING = "recovery_pending"
     RECOVERED = "recovered"
+    PASSKEYS_RESET = "passkeys_reset"
     ACCOUNT_DISABLED = "account_disabled"
     ACCOUNT_DELETED = "account_deleted"
     ACCOUNT_CREATED = "account_created"
@@ -103,6 +104,12 @@ TEXTS = {
         "Your account was recovered",
         "Your account was recovered with a code. If you did not do it, sign in, close your "
         "other sessions in the app and write to {contact}.",
+    ),
+    Notice.PASSKEYS_RESET: (
+        "The passkeys of your account were deleted",
+        "Whoever operates the server deleted every passkey of your account and closed its "
+        "sessions, so that you recover it with a code they give you. If you did not ask for it, "
+        "write to {contact}.",
     ),
     Notice.ACCOUNT_DISABLED: (
         "Your account was disabled",

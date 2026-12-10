@@ -86,6 +86,12 @@ msgstr "Se recuperó tu cuenta"
 msgid "Your account was recovered with a code. If you did not do it, sign in, close your other sessions in the app and write to {contact}."
 msgstr "Se recuperó tu cuenta con un código. Si no fuiste tú, entra, cierra tus otras sesiones en la app y escribe a {contact}."
 
+msgid "The passkeys of your account were deleted"
+msgstr "Se borraron las passkeys de tu cuenta"
+
+msgid "Whoever operates the server deleted every passkey of your account and closed its sessions, so that you recover it with a code they give you. If you did not ask for it, write to {contact}."
+msgstr "Quien opera el servidor borró todas las passkeys de tu cuenta y cerró sus sesiones, para que la recuperes con un código que te da. Si no lo pediste, escribe a {contact}."
+
 msgid "A passkey of your account was enabled again"
 msgstr "Se volvió a habilitar una passkey de tu cuenta"
 

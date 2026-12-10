@@ -18,7 +18,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from webauthn.helpers import base64url_to_bytes
 
-from app import errors, methods
+from app import errors, methods, tasks
 from app.config import settings
 from app.enums import Address, Method, Role
 from app.methods import METHODS
@@ -29,7 +29,7 @@ from app.models.account.password import Password
 from app.models.account.phone import Phone
 from app.models.account.recovery_address import RecoveryAddress
 from app.models.event.event_log import EventLog
-from app.services import limits, passwords, sessions
+from app.services import limits, passwords, recovery, sessions
 from app.services.sessions import Client
 from tests.authenticator import Authenticator, register
 
@@ -386,6 +386,43 @@ async def test_the_id_of_a_passkey_of_another_account_is_a_404(
     assert (await link(client, app_tokens, Authenticator(), theirs.id)).status_code == 404
     kept = await session.get_one(Passkey, theirs.id)
     assert kept.account_id == other.id
+
+
+@needs_passkey
+async def test_reset_passkeys_lets_a_superadmin_link_a_new_one(
+    client: AsyncClient,
+    session: AsyncSession,
+    account: Account,
+    passkey: Authenticator,
+    app_tokens: dict[str, str],
+    sent: list[httpx.Request],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The task deletes the passkeys and the sessions, and gives a code.
+
+    Every address hears. The code, at that address, links a new passkey
+    of the superadmin, which signs in. An unknown address is an error.
+    """
+    with pytest.raises(LookupError):
+        await recovery.reset_passkeys("nadie@example.com")
+    account.role = Role.SUPERADMIN
+    await session.flush()
+    await tasks.reset_passkeys(PHONE)
+    code = re.search(r"(\d{6})$", capsys.readouterr().out.strip())
+    assert code is not None
+    kept = await session.scalars(sa.select(Passkey).where(Passkey.account_id == account.id))
+    assert kept.first() is None
+    assert (await client.get("/api/account", headers=bearer(app_tokens))).status_code == 401
+    assert sorted(recipients(sent)) == sorted([PHONE, EMAIL])
+    proof = {"phone": PHONE, "code": code[1]}
+    options = await client.post("/api/auth/recovery/options", json=proof)
+    new = Authenticator()
+    credential = new.create(options.json()["challenge"])
+    linked = {**proof, "passkeyName": "Laptop", "credential": credential}
+    assert (await client.post("/api/auth/recovery/passkey", json=linked)).status_code == 204
+    login = await client.post("/api/auth/passkey/options")
+    signed = new.sign(login.json()["challenge"], account.user_handle)
+    assert (await client.post("/api/auth/passkey/token", json=signed)).status_code == 200
 
 
 async def test_email_changes_with_a_code_to_the_new_one(

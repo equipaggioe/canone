@@ -30,8 +30,9 @@ al mismo teléfono robado, y la passkey robada seguía vinculada mientras tanto.
 
 ## Consecuencias
 
-- Dejar borrar la última passkey desde una sesión abierta sigue siendo la salida más rápida: el
-  titular revoca la robada en el momento, y después la tarea le devuelve la entrada.
+- Borrar la última passkey desde el panel solo le sirve a quien todavía la tiene en otro
+  dispositivo, como una passkey sincronizada, porque borrarla pide volver a autenticarse con una
+  passkey. Sin ella, la única forma de revocarla es esta tarea.
 - El código vence a los 10 minutos y se invalida al tercer intento, como cualquier código de
   recuperación.
 

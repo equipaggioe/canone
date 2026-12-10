@@ -277,6 +277,15 @@ Estándares: de DTCG 2025.10, el [formato](../fuentes/dtcg/format.html), el [mó
 
 Plantilla: `scripts/tokens.py` es canónico y se copia sin editar; `brand/tokens/` es un punto de partida.
 
+## Ubicación del dispositivo
+
+Estándar: la referencia de [`Location`](../fuentes/android/location.md) de Android.
+
+- Un dispositivo que transmite su posición de forma continua manda una lectura cuando se movió al menos 20 m desde la última que mandó, y nunca antes de 5 s desde ella, con su precisión.
+- Si no mandó nada en 60 s, manda un latido: sigue transmitiendo, quieto.
+- El servidor mueve la posición solo con una lectura que se alejó de la posición actual más que la mayor de las dos precisiones. La precisión es el radio en el que está la posición real con 68 % de probabilidad, así que un salto dentro de ese radio es ruido ([`getAccuracy()`](../fuentes/android/location.md)) ([ADR-0293](../adr/0293-el-servidor-filtra-la-posicion-por-su-precision-y-el-latido-dice-que-sigue-transmitiendo.md)).
+- Toda lectura, la mueva o no, y todo latido cuentan como contacto. Sin contacto en 70 s, el plazo del latido más 10 s de desfase, el dispositivo está desconectado.
+
 ## Versión mínima de cliente
 
 Estándar: [RFC 9110](../fuentes/rfc/rfc9110.txt).

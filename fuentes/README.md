@@ -110,6 +110,7 @@ Copia de los textos de las fuentes de las que salen las convenciones adoptadas d
 | [android/create-passkeys.md](android/create-passkeys.md) | [URL](https://developer.android.com/identity/passkeys/create-passkeys) | Página web convertida a Markdown el 2026-10-16 |
 | [android/sign-in-with-passkeys.md](android/sign-in-with-passkeys.md) | [URL](https://developer.android.com/identity/passkeys/sign-in-with-passkeys) | Página web convertida a Markdown el 2026-10-16 |
 | [android/notification-permission.md](android/notification-permission.md) | [URL](https://developer.android.com/develop/ui/compose/notifications/notification-permission) | Página web convertida a Markdown el 2026-10-16 |
+| [android/location.md](android/location.md) | [URL](https://developer.android.com/reference/android/location/Location) | Página web convertida a Markdown el 2026-12-10 |
 | [compose/state.md](compose/state.md) | [URL](https://developer.android.com/develop/ui/compose/state) | Página web convertida a Markdown el 2026-09-28 |
 | [flet/publish.md](flet/publish.md) | [URL](https://raw.githubusercontent.com/flet-dev/flet/v1.1.3/website/docs/publish/index.md) |  |
 | [flet/publish-android.md](flet/publish-android.md) | [URL](https://raw.githubusercontent.com/flet-dev/flet/v1.1.3/website/docs/publish/android.md) |  |

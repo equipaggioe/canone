@@ -297,4 +297,5 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0290](0290-todo-cambio-va-a-main.md) | Todo cambio va a `main`, sin ramas para los cambios grandes | Todos |
 | [0291](0291-el-codigo-de-instalacion-se-comprueba-antes-de-crear-la-passkey.md) | El código de instalación se comprueba antes de crear la passkey | `autenticacion.md` y con `server/` |
 | [0292](0292-las-estadisticas-de-uso-son-de-umami-en-las-maquinas-propias-y-anonimas.md) | Las estadísticas de uso son de Umami v3, en las máquinas propias, y anónimas | `transversal.md`, `stack.md`, `despliegue.md` y los clientes |
+| [0293](0293-el-servidor-filtra-la-posicion-por-su-precision-y-el-latido-dice-que-sigue-transmitiendo.md) | El servidor filtra la posición por su precisión, y el latido dice que el dispositivo sigue transmitiendo | `transversal.md` y los servidores y clientes con posición continua |
 | [0293](0293-una-maquina-detras-de-nat-se-instala-con-proxy-en-una-pagina-aparte-y-sin-ipv6.md) | Una máquina detrás de NAT se instala con `--proxy`, en una página aparte y sin IPv6 | `nat.md`, `despliegue.md` y `plantilla/infra/` |

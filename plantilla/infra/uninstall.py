@@ -67,6 +67,8 @@ MACHINE = (
     "/etc/nftables.d/central.nft",
     "/etc/wireguard/logs.conf",
     "/etc/wireguard/central.conf",
+    # nat.md, «Caddy»: the PROXY header of --proxy.
+    "/etc/caddy/nat",
     "/usr/local/bin/uv",
     "/root/.cache/uv",
 )

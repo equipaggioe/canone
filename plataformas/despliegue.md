@@ -238,6 +238,7 @@ Estándar: NIST SP 800-41 Rev. 1, [*Guidelines on Firewalls and Firewall Policy*
 
 ## Máquina
 
+- Una máquina sin IPv4 propia, detrás del NAT del proveedor, sigue además [nat.md](nat.md).
 - Cada programa sale de los paquetes de Debian, salvo Caddy: `postgresql`, `postgresql-17-postgis-3` si la app usa PostGIS, `valkey-server`, `restic`, `sudo`, `python3`, `nftables`, `unattended-upgrades`, `systemd-timesyncd` y `ca-certificates`, con el que `deploy.py` comprueba el certificado de GitHub; `coturn` si usa TURN, `postfix` y `ssl-cert` con `--mail`, `systemd-journal-remote` y `wireguard-tools` si envía su journal con `--logs` o recibe el de las demás con `--central`, `openjdk-21-jre-headless` si tiene una pieza en Java ([java.md](java.md)), y `chromium-headless-shell` si tiene una tarea que maneja un navegador ([fastapi.md](fastapi.md#tareas)).
 - `caddy` sale de su repositorio APT: recibe cada petición de internet, el de Debian 13 es el 2.6.2, de 2022, y Debian da a sus paquetes en Go un soporte de seguridad limitado, con los arreglos en sus actualizaciones menores. [Debian 13, *Go- and Rust-based packages*](https://www.debian.org/releases/trixie/release-notes/issues.en.html#go-and-rust-based-packages)
 - Antes de instalar, `packages.py` escribe en apt el repositorio de Caddy, `caddy.sources`, con su llave, `caddy.asc`, y la serie de [stack.md](../stack.md#despliegue), en `caddy.pref`: apt no instala otra serie ni el `caddy` de Debian, y sin la serie falla.

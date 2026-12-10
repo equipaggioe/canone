@@ -1,3 +1,7 @@
+# nat.md, «Caddy»: the PROXY header of install.py --proxy. Without it, nat/ is empty and this
+# imports nothing.
+import nat/*.caddy
+
 # The arguments: the app and its Permissions-Policy. The server listens on
 # 8000 (despliegue.md, «Procesos»).
 (site) {

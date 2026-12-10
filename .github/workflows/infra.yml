@@ -55,6 +55,16 @@ jobs:
       - run: python3 plantilla/infra/packages.py
       - run: sh scripts/infra/caddy.sh "$PWD"
 
+  # plataformas/nat.md: the PROXY header of install.py --proxy, in the same Caddy.
+  proxy:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update && apt-get install --yes --no-install-recommends curl python3
+      - run: python3 plantilla/infra/packages.py
+      - run: sh scripts/infra/proxy.sh "$PWD"
+
   authorize:
     runs-on: ubuntu-latest
     # The OpenSSH and the Python of Debian 13, as root.

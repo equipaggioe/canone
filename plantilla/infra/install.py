@@ -6,7 +6,7 @@ r"""Install the users, database, units, Valkey, Caddy, firewall, journal, coturn
         [--turn [--turn-ip <public ipv4>]] [--mail <host>] [--central] \
         [--logs <host:port> --logs-key <key of equipaggio> --logs-ip <address in the tunnel>] \
         [--java <piece>] [--task <task>=<OnCalendar>] [--browser <task>=<OnCalendar>] \
-        [--worker <task>] [--development]
+        [--worker <task>] [--proxy <address>] [--development]
 
 The first time it runs as root, and creates the account that administers the machine with its
 keys and the password it asks for. Afterwards ssh only takes keys and root does not log in, so it
@@ -22,9 +22,12 @@ the mail it receives for <host> to the app. --central installs, for the same mac
 of the tunnel of the machines that send their journal, its receiver, and the program that applies
 the [Peer] the app writes.
 
+--proxy takes, on a machine behind the NAT of its provider, the PROXY header of the TCP proxy that
+reaches it from that address, one --proxy for each; without it, Caddy takes none (nat.md).
+
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
-From canone: plataformas/despliegue.md.
+From canone: plataformas/despliegue.md, and plataformas/nat.md behind a NAT.
 """
 
 import argparse
@@ -107,6 +110,8 @@ CENTRAL = {
 }
 RECEIVER = Path("/usr/lib/systemd/systemd-journal-remote")
 PEERS_UNIT = "PRODUCTO-peers."
+# nat.md, «Caddy»: the PROXY header of the proxy of the provider, only with --proxy.
+PROXY = Path("/etc/caddy/nat/proxy.caddy")
 # The certificates of ca-certificates, which deploy.py checks GitHub against.
 CERTIFICATES = Path("/etc/ssl/certs/ca-certificates.crt")
 # The desktop installer of each system, with the name Caddy serves it by.
@@ -396,6 +401,14 @@ def parse() -> argparse.Namespace:
         type=worker,
         help="a task of python -m app.tasks that runs without end, like mailer",
     )
+    # nat.md, «Caddy».
+    parser.add_argument(
+        "--proxy",
+        action="append",
+        default=[],
+        type=ipaddress.ip_network,
+        help="the address the TCP proxy of the provider reaches the machine from, like 10.0.0.57",
+    )
     parser.add_argument(
         "--development", action="store_true", help="database.py may empty the database"
     )
@@ -584,6 +597,15 @@ def check_central(arguments: argparse.Namespace) -> None:
         )
 
 
+def write_proxy(proxies: list[ipaddress.IPv4Network | ipaddress.IPv6Network]) -> None:
+    """Write the PROXY header of Caddy for the proxies, or delete it without them."""
+    # nat.md, «Caddy»: without --proxy, nobody puts a header in front, and Caddy reads none.
+    if not proxies:
+        PROXY.unlink(missing_ok=True)
+        return
+    write(HERE / "proxy.caddy", PROXY, {"ORIGENES": " ".join(str(proxy) for proxy in proxies)})
+
+
 def central_key() -> str:
     """Return the private key of the end of the tunnel, new the first time: machines know it."""
     config = Path(CENTRAL["central.conf"])
@@ -714,6 +736,7 @@ def main() -> None:
         write(HERE / name, path, values)
         if name in EXECUTABLES:
             path.chmod(0o755)
+    write_proxy(arguments.proxy)
     # despliegue.md, «Coturn»: coturn relays only for an app with calls, and its secret is not for
     # everyone.
     if arguments.turn:

@@ -1,4 +1,4 @@
-# ADR-0292 · Una máquina detrás de NAT se instala con `--proxy`, en una página aparte y sin IPv6
+# ADR-0293 · Una máquina detrás de NAT se instala con `--proxy`, en una página aparte y sin IPv6
 
 - **Estado:** Aceptada el 2026-12-10 por el desarrollador
 - **Fecha:** 2026-12-10

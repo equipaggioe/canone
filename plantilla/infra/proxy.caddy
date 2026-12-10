@@ -1,0 +1,21 @@
+# nat.md, «Caddy»: install.py --proxy writes this file in /etc/caddy/nat/, which the Caddyfile
+# imports. The proxy of the provider puts a PROXY header in front of each connection, with the
+# address of the visitor: Caddy takes it only from the proxy, and cuts a connection that brings one
+# from anywhere else.
+{
+	servers {
+		listener_wrappers {
+			proxy_protocol {
+				allow ORIGENES
+				fallback_policy reject
+			}
+			tls
+		}
+	}
+}
+
+# nat.md, «Caddy»: the redirect that Caddy makes on its own gets no listener_wrappers, and reads the
+# PROXY header as the request.
+http:// {
+	redir https://{host}{uri} 308
+}

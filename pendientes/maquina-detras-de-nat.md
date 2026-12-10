@@ -1,21 +1,20 @@
 # Una máquina detrás de NAT
 
-Tema pendiente: **sin decidir**. Se probó una VPS NAT de TierHive. Canone todavía no acepta una
-máquina sin IPv4 propia: este archivo junta lo comprobado y propone qué cambiar.
+Tema pendiente: **decidido y construido en Canone, en desarrollo** ([ADR-0293](../adr/0293-una-maquina-detras-de-nat-se-instala-con-proxy-en-una-pagina-aparte-y-sin-ipv6.md)).
+Rige [plataformas/nat.md](../plataformas/nat.md). Este archivo guarda lo comprobado y lo que falta;
+se borra cuando `nat.md` deja de estar en desarrollo y consola está hecha.
 
-## Estado (verificado 2026-11-20)
+## Estado (verificado 2026-12-10)
 
 | Pieza | Estado |
 | :--- | :--- |
-| `despliegue.md` | Supone una IPv4 propia, con el 22, el 80 y el 443 abiertos |
-| `plantilla/infra/Caddyfile` | No acepta PROXY protocol |
-| `install.py` | Su única opción para NAT es `--turn-ip`. Sirve solo con UDP reenviado, y este NAT no lo tiene |
-| consola, `Remote` de `services/ssh.py` | Arma `ssh user@host` y no permite otro puerto |
-| consola, `update_cloudflare` | Escribe solo el registro A de cada host |
-| consola, `canone.install_args` | No tiene nada para un proxy |
-| `plantilla/receiver/backup.sh` y `backup.ps1` | Arman `ssh <app>-receiver@<servidor>` y no permiten otro puerto |
-| VPS de prueba | Se probó a mano, sin `install.py` |
-| Pruebas | Cerradas el 2026-12-10, con el rendimiento medido ese día: no hacen falta más para decidir. Falta decidir «Qué cambiaría en Canone» |
+| `plataformas/nat.md` | Escrita, con la nota «En desarrollo» |
+| `install.py --proxy`, `proxy.caddy`, el `import` del `Caddyfile` y `uninstall.py` | Construidos |
+| `scripts/infra/proxy.sh` y el job `proxy` de `infra.yml` | Construidos. Pasan en la distro `Testing`, con Caddy 2.11.9, y fallan sin `fallback_policy reject` o sin el sitio `http://` |
+| IPv6 | Descartada (ADR-0293): no hay `ipv6.py`, ni AAAA, ni `VPS_IPV6`. Lo que sigue sobre IPv6 en este archivo es lo que se probó antes de descartarla |
+| ACME por el proxy, sin AAAA | **Sin probar.** Pide un host de prueba en el panel de TierHive, en modo TCP, con su TXT, y un registro A sin proxy de Cloudflare hacia `158.69.255.89`. Cuando pase, se quita la nota de `nat.md` |
+| consola | Sin hacer: `VPS_SSH_PORT` y `VPS_PROXY` de «Cómo lo maneja consola», sin las claves de IPv6 |
+| `plantilla/receiver/backup.sh` y `backup.ps1` | Sin cambio: el puerto va en el `~/.ssh/config` de la receptora |
 
 ## Qué es una VPS NAT de TierHive
 
@@ -159,7 +158,7 @@ Cada punto lleva la opción que se recomienda. Nada de esto está decidido.
 
 | # | Pieza | Cambio propuesto |
 | :--- | :--- | :--- |
-| 1 | `despliegue.md`, sección nueva «Máquina detrás de NAT» | Un procedimiento optativo, no una convención: empieza con «Cuando la máquina no tiene IPv4 propia» y sigue en orden con pedir la IPv6 y fijarla con `ipv6.py`, registrar cada host en el proxy TCP del proveedor y validarlo, instalar con `--proxy`, poner el puerto del SSH en consola y en la receptora, y lo que se pierde (TURN y HTTP/3 por IPv4). Una máquina con IPv4 propia no lo lee |
+| 1 | `despliegue.md`, sección nueva «Máquina detrás de NAT» | Un procedimiento optativo, no una convención: empieza con «Cuando la máquina no tiene IPv4 propia» pide al proveedor lo de «Qué pedirle a un proveedor NAT» y sigue en orden con pedir la IPv6 y fijarla con `ipv6.py`, registrar cada host en el proxy TCP del proveedor y validarlo, instalar con `--proxy`, poner el puerto del SSH en consola y en la receptora, y lo que se pierde (TURN y HTTP/3 por IPv4). Una máquina con IPv4 propia no lo lee |
 | 2 | `install.py --proxy <cidr>` | Escribir en el `Caddyfile` el bloque global de `proxy_protocol` con `allow <cidr>` y `fallback_policy reject`, más el sitio `http://` que redirige con 308. Sin `--proxy`, el `Caddyfile` queda como hoy |
 | 3 | `despliegue.md`, «Caddy» | Decir que con `--proxy` la redirección a HTTPS es la del sitio `http://`, no la que Caddy crea sola, y por qué |
 | 4 | `despliegue.md`, «Firewall» | Sin cambio: el proxy entra por el 80 y el 443, que ya están abiertos |
@@ -168,7 +167,6 @@ Cada punto lleva la opción que se recomienda. Nada de esto está decidido.
 | 7 | `backup.sh` y `backup.ps1` | Sin cambio de código: el puerto va en el `~/.ssh/config` de la receptora, con un `Host` que nombra al servidor |
 | 8 | `despliegue.md`, «Coturn» | Decir que `--turn-ip` no alcanza detrás de un NAT sin UDP reenviado, y que entonces TURN solo sirve por IPv6 |
 | 9 | `despliegue.md`, «Cumplimiento» | Una prueba en `infra.yml` del `Caddyfile` con `--proxy`: la IP real con el encabezado desde `allow`, el corte con un encabezado de otro origen, el acceso directo sin encabezado y la redirección por HTTP |
-| 10 | El procedimiento del punto 1 | Una advertencia y no una regla general sobre proveedores: TierHive prohíbe producción, así que su VPS sirve solo para una máquina con `--development` |
 
 ## Evaluación
 
@@ -182,7 +180,7 @@ Esto es una recomendación y no está decidido.
 | Rendimiento | Igual en los dos caminos (ver «Rendimiento»). Lo único que pierde el camino IPv4 es HTTP/3 |
 | Clientes solo con IPv4 | Entran por el HAProxy sin perder velocidad. Es el caso de los datos de Telcel |
 | Llamadas | TURN no funciona por IPv4. Una llamada desde datos de Telcel que necesite relay no conecta |
-| Producción | No se puede: TierHive la prohíbe y no tiene SLA |
+| Producción | Lo decide quien despliega. Las reglas de uso de TierHive la prohíben y no tiene SLA |
 | Operación | Los pasos de cada host se hacen a mano en el panel, porque TierHive no tiene API. La VPS de prueba quedó inactiva sin aviso y hubo que reactivarla en el panel. El SSH por el 7511 se cortó en dos pruebas y anduvo bien en las dos últimas, y la causa no se conoce |
 | Costo para Canone | `--proxy`, `ipv6.py`, tres claves de consola y una prueba más en `infra.yml`, que hay que mantener aunque solo se usen en desarrollo |
 
@@ -218,6 +216,114 @@ Salvedades:
 - El ahorro por máquina es chico. El costo de mantener las piezas en Canone es fijo, y conviene
   solo si va a haber más de una máquina de desarrollo así.
 - El disco y la CPU del plan no se midieron.
+
+## Otros proveedores NAT
+
+Esta sección sale de leer foros y documentación, no de pruebas: solo TierHive se probó.
+
+### Qué vale para cualquier VPS NAT
+
+| Hallazgo | Por qué no depende del proveedor |
+| :--- | :--- |
+| Una IPv4 compartida con pocos puertos reenviados | Es lo que define a una VPS NAT |
+| El SSH por un puerto que no es el 22 | Sale de lo anterior |
+| El 80 y el 443 por IPv4 piden un intermediario | No son de la VPS: hace falta el proxy del proveedor o un túnel |
+| El camino IPv4 hace falta | Los datos de Telcel no dan IPv6 («Clientes por IPv6») |
+| Sin UDP reenviado no hay TURN por IPv4 | Es de coturn, no del proveedor |
+| La reputación de la IPv4 es compartida | Otro cliente puede hacer que la bloqueen. Lo dicen los foros; no se probó |
+| Pasar a producción no toca la app | Es de Canone, no del proveedor |
+
+### Qué pedirle a un proveedor NAT
+
+| Requisito | Qué pasa sin él |
+| :--- | :--- |
+| Un proxy TCP para el 80 y el 443 con PROXY protocol, que no abra el TLS | `--proxy` no sirve, y el camino IPv4 hay que diseñarlo de nuevo (ver «Los proxies para IPv4») |
+| La dirección desde la que llega ese proxy | No hay qué poner en el `allow` de `--proxy` |
+| IPv6 propia | Sin ella, la máquina no tiene camino directo, ni HTTP/3, ni TURN |
+| KVM, no LXC ni OpenVZ | En un contenedor, nftables y el WireGuard de «Registros» pueden no funcionar. Es una inferencia: no se probó |
+| Reglas de uso que permitan lo que se va a correr | Igual que con TierHive, que prohíbe producción |
+| UDP reenviado, si se quiere TURN por IPv4 | Optativo: con él sirve `--turn-ip` |
+
+### Compañías
+
+Salen de hilos de LowEndTalk de 2024 y 2025. No se verificaron el stock, los precios ni las
+condiciones.
+
+| Tipo | Compañías | Nota |
+| :--- | :--- | :--- |
+| VPS NAT | KhanWebHost (KVM y OpenVZ), Gullo's Hosting, AsiaVM, Meegie, NatVPS.net (de WebHorizon), natvps.cc (LXC), Pulsar67 | En ningún hilo aparece un proxy TCP con PROXY protocol como el de TierHive |
+| Solo IPv6, sin NAT | Hetzner (la IPv4 es optativa, unos €0,50 menos), BuyVM, CloudCone, Vultr (dato de 2019) | No tienen proxy para IPv4: los clientes con solo IPv4 no llegan, salvo con el proxy de Cloudflare delante |
+
+Varios proveedores chicos usan el panel Virtualizor, que tiene «Domain Forwarding» y parece usar
+HAProxy. Su documentación no se pudo leer: no se sabe si manda PROXY protocol.
+
+### Los proxies para IPv4
+
+| Solución | TLS de punta a punta | Certificado propio | IP real del visitante | Para Canone |
+| :--- | :--- | :--- | :--- | :--- |
+| IPv4 propia, la referencia | Sí | Sí | Sí | La mejor |
+| Proxy TCP con PROXY protocol, el de TierHive | Sí | Sí, de Caddy | Sí, en el encabezado PROXY | La mejor de las NAT: solo pide `--proxy` |
+| Proxy TCP por SNI, sin PROXY protocol | Sí | Sí | No: la app ve la del proxy | Peor: se pierden el límite de intentos por IP, el registro de accesos y la detección de abuso |
+| Proxy HTTP que abre el TLS | No: el proveedor ve el tráfico | No, el del proveedor | En `X-Forwarded-For`, si lo manda | Mala: el proveedor puede leer contraseñas y sesiones |
+| Proxy de Cloudflare o Cloudflare Tunnel | No: Cloudflare abre el TLS | Sí, en el origen | En `CF-Connecting-IP` | Aceptable, pero Canone tendría que confiar en Cloudflare y cambiar su diseño |
+| Solo puertos reenviados | Sí | Sin el 80 ni el 443 no hay ACME por IPv4 | Sí | No sirve para la web: nadie entra por `https://dominio:7512` |
+
+El proxy TCP con PROXY protocol es el único de los NAT que no cambia el modelo de seguridad de
+Canone. Sus desventajas están comprobadas: el panel lo marca experimental y en pocas regiones, no
+hay HTTP/3 por IPv4, la primera petición después de volver el backend puede dar 503, se configura a
+mano y es propio de TierHive.
+
+## Dónde irían las convenciones
+
+Es un plan: nada está decidido. El objetivo es que adoptarlo y dejarlo se hagan con pocos cambios
+fuera de sus propios archivos.
+
+### Una página propia
+
+Se recomienda una página nueva, `plataformas/nat.md`, «Máquina detrás de NAT», con
+`despliegue.md` como página madre: hereda sus convenciones y escribe solo lo que cambia detrás de
+NAT. Su alcance la vuelve optativa: cubre una máquina sin IPv4 propia, y otra máquina no la lee.
+
+Con este plan, los puntos 1, 3 y 8 de «Qué cambiaría en Canone» van en `nat.md` y no en
+`despliegue.md`.
+
+Salvedad: una página de `plataformas/` escribe convenciones, no procedimientos. El «procedimiento»
+queda como convenciones con su condición («Detrás de NAT, …») y con el orden de los programas, como
+la sección «Máquina» de `despliegue.md` escribe `authorize.py`, `packages.py` y `swap.py`.
+
+### Archivos propios
+
+| Archivo | Qué es |
+| :--- | :--- |
+| `plataformas/nat.md` | Las convenciones, con su línea «Plantilla:» y su tabla «Cumplimiento» |
+| `plantilla/infra/ipv6.py` | Fija la IPv6 |
+| `plantilla/infra/proxy.caddy` | El bloque global de `proxy_protocol` y el sitio `http://` que redirige con 308 |
+| `scripts/infra/proxy.sh` | La prueba del punto 9 |
+
+`ipv6.py` sirve también para una VPS sin NAT cuya IPv6 no venga configurada. Se recomienda dejarlo
+en `nat.md` mientras el único caso probado sea TierHive, y pasarlo a `despliegue.md` si aparece
+otro.
+
+### Costuras en archivos compartidos
+
+Cada línea que se agrega en un archivo compartido lleva el comentario `# nat.md`, como el código
+de Canone ya cita su página: `grep -rn "nat.md"` encuentra todas.
+
+| Archivo | Qué se agrega |
+| :--- | :--- |
+| `plataformas/README.md`, «Páginas» | La fila de `nat.md`, que se lee con `despliegue.md` |
+| `plataformas/despliegue.md`, «Máquina» | Una línea: una máquina sin IPv4 propia sigue además `nat.md` |
+| `plantilla/README.md`, fila de `infra/` | `ipv6.py` en la lista de programas |
+| `plantilla/infra/install.py` | El argumento `--proxy` y una función que escribe `proxy.caddy` |
+| `plantilla/infra/uninstall.py` | Borrar `proxy.caddy` y `/etc/netplan/60-ipv6.yaml` |
+| `plantilla/infra/Caddyfile` | Una línea `import` al principio, que sin `--proxy` no importa nada. Sin probar: si Caddy no toma un bloque global importado, `install.py` lo escribe al principio del `Caddyfile` |
+| `.github/workflows/infra.yml` | Un job `proxy` que corre `scripts/infra/proxy.sh` |
+| consola (otro repositorio) | Las tres claves y su código, marcados igual |
+
+### Dejarlo
+
+Se borran los cuatro archivos propios, se quitan las costuras que da `grep -rn "nat.md"` y la
+fila de `plataformas/README.md`, y se escribe un ADR que diga por qué se dejó.
 
 ## Cómo lo maneja consola
 
@@ -290,3 +396,9 @@ Nada de esto cambia el plan:
 - [Caddy 2.11.9, `proxy_protocol`](https://raw.githubusercontent.com/caddyserver/caddy/v2.11.9/modules/caddyhttp/proxyprotocol/listenerwrapper.go)
 - [The PROXY protocol, versions 1 & 2](https://www.haproxy.org/download/2.9/doc/proxy-protocol.txt)
 - [Let's Encrypt, IPv6 Support](https://letsencrypt.org/docs/ipv6-support/)
+- [SSD Nodes, NAT VPS](https://www.ssdnodes.com/learn/lang/id/nat-vps-what-a-shared-ip-server-can-run)
+- [SIDN, IPv4 increasingly optional on virtual private servers](https://www.sidn.nl/en/news-and-blogs/ipv4-increasingly-optional-on-virtual-private-servers)
+- LowEndTalk: [proveedores NAT](https://lowendtalk.com/discussion/comment/4502614/), [NatVPS.net](https://www.lowendtalk.com/discussion/173094/natvps-net-ipv6-nat-ipv4-vps-switzerland-hong-kong-singapore-netherlands-poland-usa), [Hetzner solo IPv6](https://lowendtalk.com/discussion/comment/4602636/)
+- [NANOG, Vultr solo IPv6 (2019)](https://seclists.org/nanog/2019/May/166)
+- [bestusavps, BuyVM y CloudCone](https://bestusavps.com/blog/ipv4-vs-ipv6-vps/)
+- [Virtualizor, Domain Forwarding](https://www.virtualizor.com/docs/admin/manage-vps-domain-forwarding)

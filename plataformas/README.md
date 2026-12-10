@@ -38,6 +38,7 @@ El resto de este documento dice cómo se escribe y cómo se revisa una página.
 | [qt.md](qt.md) | Una aplicación de escritorio con Qt Widgets y PySide6 | `python.md`, `transversal.md` y `autenticacion.md` |
 | [java.md](java.md) | Una pieza en Java que solo llama el servidor, en la misma máquina | — |
 | [despliegue.md](despliegue.md) | La configuración del servidor | — |
+| [nat.md](nat.md) | Una máquina sin IPv4 propia, detrás del NAT del proveedor | `despliegue.md` |
 
 ### Alcance
 

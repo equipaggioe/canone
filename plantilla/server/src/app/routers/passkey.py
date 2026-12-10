@@ -18,17 +18,17 @@ from app.routers.auth import RENEWED, open_cookie, open_token, renew
 from app.routers.recovery import RECOVERED, answer
 from app.schemas.account import PasskeyLink, PasskeyView
 from app.schemas.auth import (
-    Identifier,
     PasskeyCreationOptions,
     PasskeyCredential,
     PasskeyOptions,
     PasskeyRecovery,
+    PasskeyStart,
     RecoveryCodeView,
     RecoveryProof,
     TokenResponse,
 )
 from app.schemas.page import Page, PageParams, decode_token, encode_token
-from app.services import account, attestation, authenticators, passkeys, recovery
+from app.services import account, attestation, authenticators, passkeys, recovery, registration
 
 router = APIRouter(tags=["passkey"])
 
@@ -73,8 +73,14 @@ async def token(
 
 
 @router.post("/auth/register/options", dependencies=[Depends(public)])
-async def creation(body: Identifier) -> PasskeyCreationOptions:
-    """Start the passkey of a new account, with a new user handle."""
+async def creation(session: SessionDep, body: PasskeyStart) -> PasskeyCreationOptions:
+    """Start the passkey of a new account, with a new user handle.
+
+    A setup code the registration would not take is a 403 here, before
+    the authenticator makes a passkey that no account will hold.
+    """
+    if body.setup_code is not None:
+        registration.check_setup(await registration.setup_pending(session), body.setup_code)
     return await attestation.options(secrets.token_bytes(64), body.address, [])
 
 

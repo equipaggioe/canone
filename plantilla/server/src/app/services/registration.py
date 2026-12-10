@@ -88,6 +88,15 @@ async def setup_pending(session: AsyncSession) -> bool:
     return not taken
 
 
+def check_setup(pending: bool, setup_code: str) -> None:
+    """Answer 403 to a setup code the registration would not take.
+
+    It takes the code of the deployment while there is no superadmin.
+    """
+    if not pending or not hmac.compare_digest(setup_code.encode(), settings.setup_code.encode()):
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The setup code is not accepted")
+
+
 async def role(session: AsyncSession, setup_code: str | None) -> Role:
     """Return the role of a new account.
 
@@ -96,9 +105,7 @@ async def role(session: AsyncSession, setup_code: str | None) -> Role:
     if setup_code is None:
         return Role.USER
     await session.execute(sa.select(sa.func.pg_advisory_xact_lock(SETUP_LOCK)))
-    taken = await session.scalar(sa.select(sa.exists().where(Account.role == Role.SUPERADMIN)))
-    if taken or not hmac.compare_digest(setup_code.encode(), settings.setup_code.encode()):
-        raise HTTPException(HTTPStatus.FORBIDDEN, "The setup code is not accepted")
+    check_setup(await setup_pending(session), setup_code)
     return Role.SUPERADMIN
 
 

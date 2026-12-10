@@ -75,6 +75,15 @@ class Identifier(InputSchema):
         return address
 
 
+class PasskeyStart(Identifier):
+    """The address of a new account.
+
+    The first superadmin brings the setup code too.
+    """
+
+    setup_code: str | None = None
+
+
 class PasswordLogin(Identifier):
     """A password, and either the email or the phone of the account."""
 

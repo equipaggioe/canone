@@ -513,6 +513,25 @@ async def test_setup_code_registers_the_first_superadmin_once(
 
 
 @needs_passkey
+async def test_setup_code_is_checked_before_the_passkey_options(
+    client: AsyncClient, session: AsyncSession, sent: list[httpx.Request], clock: list[int]
+) -> None:
+    """A setup code the registration would not take gets no options.
+
+    The authenticator makes no passkey that no account will hold.
+    """
+    path = "/api/auth/register/options"
+    wrong = await client.post(path, json={"email": EMAIL, "setupCode": "wrong"})
+    assert wrong.status_code == 403
+    right = await client.post(path, json={"email": EMAIL, "setupCode": settings.setup_code})
+    assert right.status_code == 200
+    response = await register(client, Authenticator(), None, setupCode=settings.setup_code)
+    assert response.status_code == 200
+    late = await client.post(path, json={"email": EMAIL, "setupCode": settings.setup_code})
+    assert late.status_code == 403
+
+
+@needs_passkey
 async def test_setup_is_pending_until_the_first_superadmin(
     client: AsyncClient, session: AsyncSession, sent: list[httpx.Request], clock: list[int]
 ) -> None:

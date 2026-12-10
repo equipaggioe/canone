@@ -22,6 +22,7 @@ from app.schemas.account import AccountView, FailureView, PasskeyLink, PasswordV
 from app.services import (
     attestation,
     authenticators,
+    cleanup,
     codes,
     events,
     limits,
@@ -212,8 +213,10 @@ async def enable(
 async def erase(session: AsyncSession, account: Account, client: Client, actor: Account) -> None:
     """Delete an account, its authenticators and its sessions.
 
-    Every address hears it.
+    The product settles first what the base does not delete. Every
+    address hears it.
     """
+    await cleanup.erasing(session, account)
     await notices.notify(session, account, notices.Notice.ACCOUNT_DELETED)
     target = ("account", str(account.id))
     session.add(

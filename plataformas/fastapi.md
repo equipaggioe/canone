@@ -105,6 +105,7 @@ server/
       authenticators.py
       authorization.py
       channel.py
+      cleanup.py
       clients.py
       codes.py
       events.py
@@ -155,7 +156,7 @@ server/
     test_<recurso>.py
 ```
 
-Plantilla: [plantilla/server/](../plantilla/server/) y el job `server` de [plantilla/.github/workflows/ci.yml](../plantilla/.github/workflows/ci.yml). Se copian sin editar `alembic.ini`, `alembic/README`, `alembic/env.py`, `alembic/script.py.mako`, cada `__init__.py`, `database.py`, `openapi.py`, `store.py`, `tracing.py`, `models/base.py`, `models/ruff.toml`, `routers/problems.py`, `schemas/base.py`, `schemas/page.py`, `services/files.py`, `tests/test_conventions.py`, `tests/test_events.py`, `tests/test_files.py` y `tests/test_tasks.py`. Un servidor con cuentas, que es el que tiene `models/account/`, copia sin editar también los archivos que nombra la plantilla de cada sección de [autenticacion.md](autenticacion.md), salvo `clients.py`, `dependencies.py`, `methods.py`, `push.py`, `services/transport.py`, `tests/test_transport.py` y la migración. Los demás se copian y se completan.
+Plantilla: [plantilla/server/](../plantilla/server/) y el job `server` de [plantilla/.github/workflows/ci.yml](../plantilla/.github/workflows/ci.yml). Se copian sin editar `alembic.ini`, `alembic/README`, `alembic/env.py`, `alembic/script.py.mako`, cada `__init__.py`, `database.py`, `openapi.py`, `store.py`, `tracing.py`, `models/base.py`, `models/ruff.toml`, `routers/problems.py`, `schemas/base.py`, `schemas/page.py`, `services/files.py`, `tests/test_conventions.py`, `tests/test_events.py`, `tests/test_files.py` y `tests/test_tasks.py`. Un servidor con cuentas, que es el que tiene `models/account/`, copia sin editar también los archivos que nombra la plantilla de cada sección de [autenticacion.md](autenticacion.md), salvo `clients.py`, `dependencies.py`, `methods.py`, `push.py`, `services/cleanup.py`, `services/transport.py`, `tests/test_transport.py` y la migración. Los demás se copian y se completan.
 
 ## Estilo
 

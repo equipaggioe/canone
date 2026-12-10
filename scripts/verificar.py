@@ -170,6 +170,7 @@ COMPLETABLES = [
     Path("server/src/app/push.py"),
     Path("server/src/app/routers/health.py"),
     Path("server/src/app/schemas/health.py"),
+    Path("server/src/app/services/cleanup.py"),
     Path("server/src/app/services/events.py"),
     Path("server/src/app/services/health.py"),
     Path("server/src/app/services/transport.py"),

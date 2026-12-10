@@ -29,7 +29,7 @@ from app.models.account.password import Password
 from app.models.account.phone import Phone
 from app.models.account.recovery_address import RecoveryAddress
 from app.models.event.event_log import EventLog
-from app.services import limits, passwords, recovery, sessions
+from app.services import cleanup, limits, passwords, recovery, sessions
 from app.services.sessions import Client
 from tests.authenticator import BE, UP, UV, Authenticator, register
 
@@ -816,6 +816,24 @@ async def test_holder_deletes_the_account(
     ).one()
     assert deleted.level == "warn"
     assert deleted.target_id == str(deleted.actor_id)
+
+
+async def test_holder_deleting_the_account_runs_the_cleanup_of_the_product(
+    client: AsyncClient,
+    account: Account,
+    app_tokens: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With the account, before its row goes."""
+    calls: list[Account] = []
+
+    async def erasing(_: AsyncSession, target: Account) -> None:
+        """Keep the call."""
+        calls.append(target)
+
+    monkeypatch.setattr(cleanup, "erasing", erasing)
+    assert (await client.delete("/api/account", headers=bearer(app_tokens))).status_code == 204
+    assert [row.id for row in calls] == [account.id]
 
 
 async def test_superadmin_does_not_delete_its_own_account(

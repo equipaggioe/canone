@@ -126,6 +126,7 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - Volver a habilitar un autenticador pone en cero sus fallos. Uno que no está deshabilitado queda como está.
 - La contraseña se vuelve a habilitar al cambiarla o al restablecerla.
 - El titular borra su cuenta por `DELETE /api/account`.
+- Lo que el producto tiene que hacer al borrar o deshabilitar una cuenta, y que la base no borra en cascada, lo declara el repositorio en `erasing` y `disabling` de `services/cleanup.py`. `account.erase`, el camino de los dos borrados, llama a `erasing` antes de borrar la fila, y `accounts.disable` llama a `disabling` antes de deshabilitarla, los dos en la transacción de la petición y antes del aviso: si fallan, la cuenta queda como estaba y nadie recibe el aviso. La plantilla los trae vacíos ([ADR-0288](../adr/0288-el-producto-completa-lo-que-pasa-al-borrar-o-deshabilitar-una-cuenta.md)).
 - Una cuenta deshabilitada tiene `disabled_at` y conserva su correo y su teléfono. Pierde sus passkeys, su contraseña, su código guardado, los fallos de sus caminos de recuperación, su recuperación pendiente y sus sesiones.
 - Pedir o presentar el código por SMS o el de recuperación de una cuenta deshabilitada responde 403 de tipo `account-disabled`. El canje de un código de autorización responde `invalid_grant`, y una sesión suya no vale.
 - Una cuenta que se vuelve a habilitar no recupera lo que perdió: el titular entra con el código por SMS, si el producto lo usa, o la recupera.
@@ -167,7 +168,7 @@ Qué métodos puede ofrecer cada pieza en su plataforma:
 | Una app de Flutter o de Flet, en Windows o en macOS | Sí | Sí | Sí |
 | Una app de Flutter o de Flet en Linux, o de Qt | Sí, por el navegador del sistema | Sí | Sí |
 
-Plantilla: de [plantilla/server/](../plantilla/server/), `methods.py`, `models/account/throttled.py`, `schemas/account.py`, `routers/account.py`, `services/authenticators.py`, `services/registration.py`, `services/account.py`, `services/codes.py`, `services/limits.py`, `services/messages.py`, `services/transport.py`, `services/notices.py`, `tests/test_registration.py`, `tests/test_account.py`, `tests/test_messages.py`, `tests/test_transport.py` y `tests/test_methods.py`; y los de [Push](fastapi.md#push): `push.py`, `models/account/push_fid.py`, `models/account/push_subscription.py`, `schemas/fcm.py`, `schemas/web_push.py`, `routers/fcm.py`, `routers/web_push.py`, `services/push.py`, `services/fcm.py`, `services/web_push.py` y `tests/test_push.py`.
+Plantilla: de [plantilla/server/](../plantilla/server/), `methods.py`, `models/account/throttled.py`, `schemas/account.py`, `routers/account.py`, `services/authenticators.py`, `services/registration.py`, `services/account.py`, `services/cleanup.py`, `services/codes.py`, `services/limits.py`, `services/messages.py`, `services/transport.py`, `services/notices.py`, `tests/test_registration.py`, `tests/test_account.py`, `tests/test_messages.py`, `tests/test_transport.py` y `tests/test_methods.py`; y los de [Push](fastapi.md#push): `push.py`, `models/account/push_fid.py`, `models/account/push_subscription.py`, `schemas/fcm.py`, `schemas/web_push.py`, `routers/fcm.py`, `routers/web_push.py`, `services/push.py`, `services/fcm.py`, `services/web_push.py` y `tests/test_push.py`.
 
 ## Passkeys
 
@@ -499,6 +500,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Cerrar una sesión pide volver a autenticarse, la de otra cuenta responde 404 y cerrar la que llama es cerrar sesión | `test_holder_closes_one_session` y `test_closing_the_web_session_that_calls_clears_its_cookie` |
 | Borrar la cuenta pide volver a autenticarse, borra sus autenticadores y sus sesiones, avisa a todas las direcciones y deja `user_deleted` | `test_holder_deletes_the_account` |
 | `DELETE /api/account` le responde 403 al superadministrador | `test_superadmin_does_not_delete_its_own_account` |
+| Borrar o deshabilitar una cuenta llama una vez a `erasing` o a `disabling` de `services/cleanup.py`, con la cuenta, y su fallo deja la cuenta y no avisa | `test_holder_deleting_the_account_runs_the_cleanup_of_the_product`, `test_disabling_and_deleting_run_the_cleanup_of_the_product` y `test_a_failed_cleanup_changes_nothing_and_tells_nobody` |
 | Cambiar el correo o el teléfono pone en cero los fallos de su camino de recuperación y lo vuelve a habilitar | `test_new_address_starts_its_recovery_with_no_failures` |
 | Una cuenta sin `role` `superadmin` recibe 403 en `/api/accounts` | `test_only_a_superadmin_manages_the_accounts` |
 | Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse | `test_superadmin_changes_ask_a_fresh_authentication` |

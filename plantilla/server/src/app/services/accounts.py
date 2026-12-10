@@ -21,7 +21,7 @@ from app.models.account.recovery_address import RecoveryAddress
 from app.models.account.recovery_code import RecoveryCode
 from app.models.event.event_log import EventLog
 from app.schemas.accounts import AccountCreate, AccountFilter
-from app.services import account, events, notices, recovery, sessions, sms
+from app.services import account, cleanup, events, notices, recovery, sessions, sms
 from app.services.sessions import Client, Principal
 
 # What a disabled account loses: its authenticators, and what recovers.
@@ -155,10 +155,12 @@ async def disable(
 ) -> None:
     """Disable an account: it loses its authenticators and sessions.
 
-    It keeps its email and its phone. One already disabled stays.
+    It keeps its email and its phone. One already disabled stays. The
+    product stops first what the account has running.
     """
     if target.disabled_at is not None:
         return
+    await cleanup.disabling(session, target)
     # Before its sessions end: their devices hear it too.
     await notices.notify(session, target, notices.Notice.ACCOUNT_DISABLED)
     target.disabled_at = datetime.now(UTC)

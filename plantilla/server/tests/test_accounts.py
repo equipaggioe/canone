@@ -3,12 +3,14 @@
 import json
 import re
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
 import sqlalchemy as sa
+from fastapi import HTTPException
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,7 +27,7 @@ from app.models.account.recovery import Recovery
 from app.models.account.recovery_address import RecoveryAddress
 from app.models.account.recovery_code import RecoveryCode
 from app.models.event.event_log import EventLog
-from app.services import authorization, events, passwords, recovery, sessions
+from app.services import authorization, cleanup, events, passwords, recovery, sessions
 from app.services.sessions import Client
 from tests.authenticator import UP, Authenticator, register
 
@@ -430,6 +432,61 @@ async def test_superadmin_deletes_another_account(
     for action in ("user_deleted", "authz_admin"):
         row = await logged(session, action)
         assert (row.actor_id, row.target_id) == (superadmin.id, str(account.id))
+
+
+async def test_disabling_and_deleting_run_the_cleanup_of_the_product(
+    client: AsyncClient,
+    account: Account,
+    headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Once each, with the account: disabling it again runs none."""
+    calls: list[tuple[str, UUID]] = []
+
+    async def erasing(_: AsyncSession, target: Account) -> None:
+        """Keep the call."""
+        calls.append(("erasing", target.id))
+
+    async def disabling(_: AsyncSession, target: Account) -> None:
+        """Keep the call."""
+        calls.append(("disabling", target.id))
+
+    monkeypatch.setattr(cleanup, "erasing", erasing)
+    monkeypatch.setattr(cleanup, "disabling", disabling)
+    path = f"/api/accounts/{account.id}"
+    await client.post(f"{path}/disable", headers=headers)
+    await client.post(f"{path}/disable", headers=headers)
+    await client.delete(path, headers=headers)
+    assert calls == [("disabling", account.id), ("erasing", account.id)]
+
+
+@pytest.mark.parametrize("action", ["disable", "delete"])
+async def test_a_failed_cleanup_changes_nothing_and_tells_nobody(
+    client: AsyncClient,
+    session: AsyncSession,
+    account: Account,
+    headers: dict[str, str],
+    sent: list[httpx.Request],
+    monkeypatch: pytest.MonkeyPatch,
+    action: str,
+) -> None:
+    """It runs in the transaction of the change, before its notice."""
+
+    async def refuse(_: AsyncSession, __: Account) -> None:
+        """Fail as the product would."""
+        raise HTTPException(HTTPStatus.CONFLICT, "The product refuses")
+
+    monkeypatch.setattr(cleanup, "erasing", refuse)
+    monkeypatch.setattr(cleanup, "disabling", refuse)
+    path = f"/api/accounts/{account.id}"
+    if action == "disable":
+        response = await client.post(f"{path}/disable", headers=headers)
+    else:
+        response = await client.delete(path, headers=headers)
+    assert response.status_code == 409
+    await session.refresh(account)
+    assert account.disabled_at is None
+    assert sent == []
 
 
 @pytest.mark.parametrize(

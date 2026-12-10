@@ -296,3 +296,5 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0289](0289-el-titular-elige-donde-guarda-su-passkey-y-ve-si-se-sincroniza.md) | El titular elige dónde guarda su passkey, y ve si se sincroniza | `autenticacion.md` y con `server/` |
 | [0290](0290-todo-cambio-va-a-main.md) | Todo cambio va a `main`, sin ramas para los cambios grandes | Todos |
 | [0291](0291-el-codigo-de-instalacion-se-comprueba-antes-de-crear-la-passkey.md) | El código de instalación se comprueba antes de crear la passkey | `autenticacion.md` y con `server/` |
+| [0292](0292-las-estadisticas-de-uso-son-de-umami-en-las-maquinas-propias-y-anonimas.md) | Las estadísticas de uso son de Umami v3, en las máquinas propias, y anónimas | `transversal.md`, `stack.md`, `despliegue.md` y los clientes |
+| [0292](0292-una-maquina-detras-de-nat-se-instala-con-proxy-en-una-pagina-aparte-y-sin-ipv6.md) | Una máquina detrás de NAT se instala con `--proxy`, en una página aparte y sin IPv6 | `nat.md`, `despliegue.md` y `plantilla/infra/` |

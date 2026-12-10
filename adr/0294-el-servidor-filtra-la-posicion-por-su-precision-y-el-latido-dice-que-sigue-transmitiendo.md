@@ -1,4 +1,4 @@
-# ADR-0293 · El servidor filtra la posición por su precisión, y el latido dice que el dispositivo sigue transmitiendo
+# ADR-0294 · El servidor filtra la posición por su precisión, y el latido dice que el dispositivo sigue transmitiendo
 
 - **Estado:** Aceptada el 2026-12-10 por el desarrollador
 - **Fecha:** 2026-12-10

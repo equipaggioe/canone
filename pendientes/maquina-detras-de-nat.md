@@ -1,20 +1,66 @@
 # Una máquina detrás de NAT
 
-Tema pendiente: **decidido y construido en Canone, en desarrollo** ([ADR-0293](../adr/0293-una-maquina-detras-de-nat-se-instala-con-proxy-en-una-pagina-aparte-y-sin-ipv6.md)).
+Tema pendiente: **decidido y construido en Canone** ([ADR-0293](../adr/0293-una-maquina-detras-de-nat-se-instala-con-proxy-en-una-pagina-aparte-y-sin-ipv6.md)).
 Rige [plataformas/nat.md](../plataformas/nat.md). Este archivo guarda lo comprobado y lo que falta;
-se borra cuando `nat.md` deja de estar en desarrollo y consola está hecha.
+se borra cuando pase «Configurar VPS» completo en la VPS de TierHive.
 
 ## Estado (verificado 2026-12-10)
 
 | Pieza | Estado |
 | :--- | :--- |
-| `plataformas/nat.md` | Escrita, con la nota «En desarrollo» |
+| `plataformas/nat.md` | Escrita y vigente: la nota «En desarrollo» se quitó el 2026-12-10, al pasar la prueba de ACME |
 | `install.py --proxy`, `proxy.caddy`, el `import` del `Caddyfile` y `uninstall.py` | Construidos |
 | `scripts/infra/proxy.sh` y el job `proxy` de `infra.yml` | Construidos. Pasan en la distro `Testing`, con Caddy 2.11.9, y fallan sin `fallback_policy reject` o sin el sitio `http://` |
 | IPv6 | Descartada (ADR-0293): no hay `ipv6.py`, ni AAAA, ni `VPS_IPV6`. Lo que sigue sobre IPv6 en este archivo es lo que se probó antes de descartarla |
-| ACME por el proxy, sin AAAA | **Sin probar.** Pide un host de prueba en el panel de TierHive, en modo TCP, con su TXT, y un registro A sin proxy de Cloudflare hacia `158.69.255.89`. Cuando pase, se quita la nota de `nat.md` |
-| consola | Sin hacer: `VPS_SSH_PORT` y `VPS_PROXY` de «Cómo lo maneja consola», sin las claves de IPv6 |
+| ACME por el proxy, sin AAAA | Probado el 2026-12-10 (ver «ACME por el proxy») |
+| consola | Hecho sin commit (ADR-0106 de consola): `VPS_SSH_PORT` y `VPS_PROXY`, y el aviso de TURN. ruff, pyrefly, deptry y 987 pruebas pasan en la distro `Testing`. Lo que dice «Cómo lo maneja consola» de IPv6 quedó descartado |
+| Prueba en la VPS de TierHive | Sin hacer: «Configurar VPS» completo desde un repo con `VPS_IP=167.17.67.90`, `VPS_SSH_PORT=7511`, `VPS_PROXY=10.0.0.57` y `DOMAIN=nat.equipaggio.net` |
 | `plantilla/receiver/backup.sh` y `backup.ps1` | Sin cambio: el puerto va en el `~/.ssh/config` de la receptora |
+
+## Siguiente paso: «Configurar VPS» completo
+
+Propuesta sin confirmar: falta que el desarrollador elija el repo. Se hace desde consola, con su
+ventana: el agente prepara la copia y el `config.env`, y el desarrollador corre el botón.
+
+| Punto | Propuesta |
+| :--- | :--- |
+| Repo | cadenza: está en desarrollo, no declara `turn_secret` ni `mail_secret` y tiene releases |
+| Dónde | Una copia aparte, `E:\Git\cadenza-nat`, con su propio `.consola/config.env`: el de `E:\Git\cadenza` apunta a su servidor de IONOS (`74.208.72.71`) y no se toca |
+| `config.env` | El de cadenza, con `VPS_IP=167.17.67.90`, `VPS_SSH_PORT=7511`, `VPS_PROXY=10.0.0.57` y `DOMAIN=nat.equipaggio.net` |
+| Secretos | Nuevos, no los de cadenza: `RESTIC_PASSWORD` nuevo, y los que genera «Cargar credenciales» marcados. `GITHUB_TOKEN` solo si cadenza es privado |
+| Cloudflare | No hace falta tocarlo: el A y el TXT de `nat.equipaggio.net` ya están |
+| Consola | La copia de trabajo de `E:\Git\consola`, que ya trae `VPS_SSH_PORT` y `VPS_PROXY` (ADR-0106 de consola) |
+
+Qué comprobar:
+
+| Qué | Cómo |
+| :--- | :--- |
+| Consola entra por el 7511 | «Configurar VPS» pasa «Poner la llave», «Paquetes y uv» y «Swap» |
+| `install.py` recibe `--proxy 10.0.0.57` | Queda `/etc/caddy/nat/proxy.caddy` con `allow 10.0.0.57/32` |
+| El certificado real | Caddy obtiene el de Let's Encrypt de producción para `nat.equipaggio.net`. El primer intento puede dar 503 si los chequeos del HAProxy no dieron la VPS por viva; Caddy reintenta |
+| La app | «Último release» despliega y `https://nat.equipaggio.net/api/...` responde, con la IP del visitante en el registro de la app |
+| known_hosts | «Refrescar known_hosts» borra `[167.17.67.90]:7511` |
+
+Al terminar, se decide si la VPS sigue: si no, se borran en Cloudflare el A y los dos TXT
+(`nat` y `navetta`) y en el panel el host `nat.equipaggio.net`, y este archivo se borra.
+
+## ACME por el proxy
+
+Se probó el 2026-12-10 con la VPS ya migrada a Dallas y el proxy TCP en Beauharnois: el host
+`nat.equipaggio.net`, en modo TCP, `443→443` y `80→80` hacia `10.19.47.2`, con su TXT de
+validación y un registro A sin proxy de Cloudflare hacia `158.69.255.89`, sin AAAA. En la VPS
+corrió el Caddy 2.11.9 de su repositorio con el `Caddyfile` de la plantilla, el `proxy.caddy` que
+escribe `install.py --proxy 10.0.0.57` y el sitio de la app, contra Let's Encrypt de pruebas
+(staging), una vez solo con HTTP-01 y otra solo con TLS-ALPN-01.
+
+| Prueba | Resultado |
+| :--- | :--- |
+| Origen del proxy, con la VPS en Dallas | `10.0.0.57`, el mismo que en Beauharnois: llega por la red interna de TierHive, con PROXY v2 |
+| HTTP-01 | Emitido. El primer intento recibió 503: Caddy pidió el certificado al arrancar, antes de que los chequeos del HAProxy dieran el backend por vivo. Caddy reintentó solo y el segundo pasó |
+| TLS-ALPN-01 | Emitido al primer intento |
+| IP de los validadores | Caddy vio la de cada validador de Let's Encrypt, del encabezado PROXY |
+| IP del visitante por HTTPS | El servidor recibió en `X-Forwarded-For` la IPv4 pública de la PC (`189.223.147.43`) |
+| Latencia desde México, 10 peticiones | Conexión 96 ms y primer byte 480 ms: cada petición va a Beauharnois y de ahí a Dallas. El ping a la IPv4 de Dallas es de 39 ms, y a la de Beauharnois, de 75 ms |
 
 ## Qué es una VPS NAT de TierHive
 
@@ -26,7 +72,7 @@ se borra cuando `nat.md` deja de estar en desarrollo y consola está hecha.
 | Web por IPv4 | Su HAProxy, en el 80 y el 443 de la IP compartida, con dos modos (abajo) |
 | Máquina | KVM, Debian 13.7 con kernel `cloud`, systemd, cloud-init, Python 3.13.5 |
 | Plan probado | 1 vCPU, 2 GB, 10 GB NVMe, IOPS «Low», sin swap, unos USD 1,5 al mes |
-| Reglas de uso | «DO NOT use TierHive for production workloads, critical data». Sin SLA |
+| Reglas de uso | La [Acceptable Use Policy](https://tierhive.com/acceptable-use.php), actualizada el 2026-04-01, dice en su sección 2 que TierHive está en alfa y pide «DO NOT use TierHive for production workloads, critical data, or any service where data loss would be unacceptable». La sección 4 dice que no hay SLA. La portada, en cambio, ofrece un «Small Production VPS». Qué corre en la máquina lo decide quien despliega |
 
 El HAProxy tiene dos modos por dominio:
 
@@ -180,41 +226,39 @@ Esto es una recomendación y no está decidido.
 | Rendimiento | Igual en los dos caminos (ver «Rendimiento»). Lo único que pierde el camino IPv4 es HTTP/3 |
 | Clientes solo con IPv4 | Entran por el HAProxy sin perder velocidad. Es el caso de los datos de Telcel |
 | Llamadas | TURN no funciona por IPv4. Una llamada desde datos de Telcel que necesite relay no conecta |
-| Producción | Lo decide quien despliega. Las reglas de uso de TierHive la prohíben y no tiene SLA |
+| Producción | Lo decide quien despliega. TierHive no da SLA (ver «Qué es una VPS NAT de TierHive») |
 | Operación | Los pasos de cada host se hacen a mano en el panel, porque TierHive no tiene API. La VPS de prueba quedó inactiva sin aviso y hubo que reactivarla en el panel. El SSH por el 7511 se cortó en dos pruebas y anduvo bien en las dos últimas, y la causa no se conoce |
-| Costo para Canone | `--proxy`, `ipv6.py`, tres claves de consola y una prueba más en `infra.yml`, que hay que mantener aunque solo se usen en desarrollo |
+| Costo para Canone | `--proxy`, dos claves de consola y una prueba más en `infra.yml`, que hay que mantener |
 
-### Pasar de una VPS NAT de desarrollo a una de producción con IPv4
+### Pasar de una VPS NAT a una máquina con IPv4 propia
 
-Como TierHive prohíbe producción, la de producción es otra máquina, y `despliegue.md` ya pide
-instalar otra vez para pasar a producción («una máquina que pasa a producción se instala otra vez
-sin la bandera»).
+La máquina con IPv4 propia es otra máquina, y se instala como cualquier máquina nueva.
 
 | Pieza | Qué cambia |
 | :--- | :--- |
 | Código de la app (repositorio) | Nada: Caddy entrega la IP real en `X-Forwarded-For` en los dos casos |
-| `install.py` | Se corre sin `--proxy` ni `--development`, igual que en toda máquina de producción |
-| Consola | `VPS_SSH_PORT`, `VPS_IPV6` y `VPS_PROXY` quedan vacías, y `VPS_IP` pasa a ser la IPv4 nueva |
-| DNS | `update_cloudflare` apunta el A a la máquina nueva. El AAAA se borra o se apunta a la IPv6 de la nueva: si queda, los clientes con IPv6 siguen llegando a la de desarrollo. Los TXT `_tierhive-validation` se borran a mano |
+| `install.py` | Se corre sin `--proxy` |
+| Consola | `VPS_SSH_PORT` y `VPS_PROXY` quedan vacías, y `VPS_IP` pasa a ser la IPv4 nueva |
+| DNS | `update_cloudflare` apunta el A a la máquina nueva. El AAAA se borra o se apunta a la IPv6 de la nueva: si queda, los clientes con IPv6 siguen llegando a la vieja. Los TXT `_tierhive-validation` se borran a mano |
 | Equipaggio | Se registra la llave del túnel de WireGuard de la máquina nueva, con su `--logs-ip`, y se da de baja la de la vieja: `install.py` genera una llave por máquina |
-| Receptora | Se quita el `Host` con el puerto de su `~/.ssh/config`, acepta la llave de host del servidor nuevo, y su llave va en `/etc/<app>/receivers` de la máquina nueva. Se recomienda un repositorio de restic nuevo, para no mezclar los respaldos de desarrollo con los de producción |
+| Receptora | Se quita el `Host` con el puerto de su `~/.ssh/config`, acepta la llave de host del servidor nuevo, y su llave va en `/etc/<app>/receivers` de la máquina nueva. Se recomienda un repositorio de restic nuevo, para no mezclar los respaldos de las dos máquinas |
 | TierHive | Se borran los hosts del HAProxy y se da de baja la VPS |
 
-Pasar a producción no cuesta nada extra en la app. El costo es lo que Canone mantiene.
+Cambiar de máquina no cuesta nada extra en la app. El costo es lo que Canone mantiene.
 
 ### Recomendación
 
-Para desarrollo, se recomienda adoptarlo como procedimiento optativo (punto 1 de «Qué cambiaría en
-Canone») en una app sin llamadas. Rinde igual que una máquina con IPv4 propia y se pasa a
-producción sin tocar la app.
+Se recomienda adoptarlo como procedimiento optativo (punto 1 de «Qué cambiaría en Canone») en una
+app sin llamadas. Rinde igual que una máquina con IPv4 propia y se cambia de máquina sin tocar la
+app.
 
-En una app con llamadas, se recomienda que la máquina de desarrollo tenga IPv4 propia: con NAT no
-se pueden probar las llamadas por relay desde datos móviles, que es justo el caso que más falla.
+Una app con llamadas va en una máquina con IPv4 propia: detrás de NAT, TURN no tiene por dónde
+entrar.
 
 Salvedades:
 
 - El ahorro por máquina es chico. El costo de mantener las piezas en Canone es fijo, y conviene
-  solo si va a haber más de una máquina de desarrollo así.
+  solo si va a haber más de una máquina así.
 - El disco y la CPU del plan no se midieron.
 
 ## Otros proveedores NAT
@@ -231,7 +275,7 @@ Esta sección sale de leer foros y documentación, no de pruebas: solo TierHive 
 | El camino IPv4 hace falta | Los datos de Telcel no dan IPv6 («Clientes por IPv6») |
 | Sin UDP reenviado no hay TURN por IPv4 | Es de coturn, no del proveedor |
 | La reputación de la IPv4 es compartida | Otro cliente puede hacer que la bloqueen. Lo dicen los foros; no se probó |
-| Pasar a producción no toca la app | Es de Canone, no del proveedor |
+| Cambiar a una máquina con IPv4 propia no toca la app | Es de Canone, no del proveedor |
 
 ### Qué pedirle a un proveedor NAT
 
@@ -241,7 +285,6 @@ Esta sección sale de leer foros y documentación, no de pruebas: solo TierHive 
 | La dirección desde la que llega ese proxy | No hay qué poner en el `allow` de `--proxy` |
 | IPv6 propia | Sin ella, la máquina no tiene camino directo, ni HTTP/3, ni TURN |
 | KVM, no LXC ni OpenVZ | En un contenedor, nftables y el WireGuard de «Registros» pueden no funcionar. Es una inferencia: no se probó |
-| Reglas de uso que permitan lo que se va a correr | Igual que con TierHive, que prohíbe producción |
 | UDP reenviado, si se quiere TURN por IPv4 | Optativo: con él sirve `--turn-ip` |
 
 ### Compañías
@@ -364,7 +407,6 @@ una vez por host, y el valor solo aparece en el panel.
 | Pregunta | Recomendación |
 | :--- | :--- |
 | ¿`allow` cubre toda `10.0.0.0/8` o solo la dirección del HAProxy? | Solo la dirección observada, `10.0.0.57/32`, que se probó. No se sabe si la VPS de otro cliente alcanza la nuestra por la red de TierHive, y con `/8` podría falsificar la IP del visitante. Otra región puede tener otra dirección: `--proxy` acepta varias |
-| ¿Se acepta TierHive para producción? | No, por sus propias reglas de uso. Para desarrollo y pruebas, sí |
 | ¿Consola entra por el 7511 de IPv4 o por el 22 de IPv6? | Por IPv4, con `VPS_SSH_PORT`: llega desde cualquier red, y la PC o el CI pueden no tener IPv6. Si la inestabilidad del 7511 molesta en el uso, se agrega aparte una clave para entrar por IPv6. `VPS_IP` no sirve para eso, porque también es el registro A |
 | ¿Un dominio por host o un comodín? | Un comodín `*.<dominio>` más `<dominio>`, si el modo TCP lo acepta como dice el panel. Si no, uno por host (`<dominio>`, `app.`, `panel.`), cada uno con su TXT |
 
@@ -382,13 +424,13 @@ Nada de esto cambia el plan:
 
 | Dato | Valor |
 | :--- | :--- |
-| Panel | `control.tierhive.com`, VPS «Beauharnois Debian 01» (`kvm20977`). El 2026-12-10 estaba inactiva y no respondía por IPv4 ni por IPv6 hasta reactivarla en el panel |
-| SSH | `ssh root@158.69.255.89 -p 7511`, o `ssh root@2a11:6c7:2600:9103::2` mientras la IPv6 siga puesta |
-| Red | Privada `10.19.47.2/24`, puerta `10.19.47.1`. IPv6 `2a11:6c7:2600:9103::2/64`, puerta `2a11:6c7:2600:9103::1`, fija en `/etc/netplan/60-ipv6.yaml` |
-| HAProxy | `navetta.equipaggio.net` en modo TCP, región Beauharnois, `443→:8443` y `80→:8080` hacia `10.19.47.2` |
-| Cloudflare | TXT `_tierhive-validation.navetta.equipaggio.net`. El registro A de `navetta` no se tocó |
-| Contraseña de `root` | La inicial de TierHive, sin cambiar hasta producción; no se escribe aquí. `install.py` la bloquea al instalar |
-| Lo que quedó | La llave `servidor@equi-1` en `/root/.ssh/authorized_keys`. Caddy, los servidores de prueba, sus archivos y la CA local de Caddy se borraron |
+| Panel | `control.tierhive.com`, VPS «Beauharnois Debian 01» (`kvm20977`), migrada a Dallas el 2026-12-10. Ese día estuvo inactiva y no respondía hasta reactivarla en el panel |
+| SSH | `ssh root@167.17.67.90 -p 7511`, en Dallas. Antes de migrar, `158.69.255.89 -p 7511` |
+| Red | Privada `10.19.47.2/24`, puerta `10.19.47.1`. Sin IPv6 después de migrar: `/etc/netplan/60-ipv6.yaml`, con la de Beauharnois, se borró |
+| HAProxy | `nat.equipaggio.net` en modo TCP, región TCP Beauharnois, `443→443` y `80→80` hacia `10.19.47.2`. Antes, `navetta.equipaggio.net`, `443→:8443` y `80→:8080` |
+| Cloudflare | A `nat.equipaggio.net` → `158.69.255.89`, sin proxy, y TXT `_tierhive-validation.nat.equipaggio.net`, escritos con el token de `navetta/.consola/config.env`. Queda también el TXT de `navetta`; su registro A no se tocó |
+| Contraseña de `root` | La inicial de TierHive, sin cambiar; no se escribe aquí. `install.py` la bloquea al instalar |
+| Lo que quedó | La llave `servidor@equi-1` en `/root/.ssh/authorized_keys` y el paquete `caddy` de su repositorio, con su servicio apagado. Los servidores de prueba, sus archivos y los datos de Caddy se borraron |
 
 ## Fuentes
 

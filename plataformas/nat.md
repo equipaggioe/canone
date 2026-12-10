@@ -1,7 +1,5 @@
 # Máquina detrás de NAT
 
-> **En desarrollo; no se implementa:** [README.md](README.md#en-desarrollo). Falta comprobar que Caddy obtiene el certificado por el proxy del proveedor, sin IPv6.
-
 Una máquina sin IPv4 propia: comparte la del proveedor, que le reenvía el SSH por un puerto y la web por un proxy. Hereda [despliegue.md](despliegue.md) y escribe solo lo que cambia detrás de NAT. Una máquina con IPv4 propia no la lee.
 
 Plantilla: `proxy.caddy` de [plantilla/infra/](../plantilla/infra/), que instala `install.py --proxy`.

@@ -39,7 +39,7 @@ así que el camino por IPv4 hace falta. Lo comprobado está en `pendientes/maqui
 - Una sección en `despliegue.md`: mezclaba lo optativo con lo que rige para toda máquina, y
   dejarlo pedía buscar las líneas una por una.
 - IPv6 junto al proxy: daba HTTP/3 y TURN solo a los clientes con IPv6, y pedía `ipv6.py`, el
-  AAAA y dos claves de consola. Al pasar a producción, un AAAA olvidado deja a esos clientes en la
+  AAAA y dos claves de consola. Al cambiar de máquina, un AAAA olvidado deja a esos clientes en la
   máquina vieja.
 - Un proxy que abre el TLS, o uno sin el encabezado PROXY: el primero le deja leer al proveedor
   las contraseñas y las sesiones, y el segundo esconde la dirección del visitante.

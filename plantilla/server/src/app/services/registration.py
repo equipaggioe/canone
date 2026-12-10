@@ -149,6 +149,8 @@ async def register(
     account_role = await role(session, body.setup_code)
     if account_role == Role.SUPERADMIN and created is not None and not created.user_verified:
         raise AppError(USER_VERIFICATION_REQUIRED)
+    if created is not None:
+        authenticators.check_bound(account_role, created.backup_eligible)
     account = Account(email=body.email, phone=body.phone, role=account_role, language=language)
     if created is not None:
         account.user_handle = created.user_handle

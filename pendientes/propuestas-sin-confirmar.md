@@ -35,6 +35,7 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 | [0282](../adr/0282-una-cuenta-vincula-y-usa-solo-los-metodos-de-su-rol.md) | Puntos 2 a 4: `USER_METHODS` en `methods.py`, `authenticators.of` y `refuse`, y el fixture `every_method` de las pruebas canónicas |
 | [0284](../adr/0284-un-recurso-ajeno-o-que-no-existe-responde-404-tambien-al-borrarlo.md) | Punto 4: `services/rows.py` con `of_another`, `account.passkey_of` y `sessions.session_of` |
 | [0285](../adr/0285-quien-opera-el-servidor-borra-las-passkeys-de-una-cuenta-y-da-un-codigo.md) | Punto 5: `COMMANDS` de `tasks.py`, la línea de `systemd-run` y `Notice.PASSKEYS_RESET` |
+| [0286](../adr/0286-las-passkeys-del-superadministrador-no-se-sincronizan.md) | Puntos 4 y 5: `authenticators.check_bound`, el control en `passkeys.check` y el nombre `device-bound-passkey-required` |
 
 ## Qué hay que decidir
 

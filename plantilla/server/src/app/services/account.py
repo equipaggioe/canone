@@ -165,6 +165,7 @@ async def link(
     created = await attestation.create(session, body.credential, client)
     if created.user_handle != account.user_handle:
         raise HTTPException(HTTPStatus.BAD_REQUEST, "The options were of another account")
+    authenticators.check_bound(account.role, created.backup_eligible)
     row = attestation.keep(session, account, created, body.name, passkey_id, client)
     try:
         async with session.begin_nested():

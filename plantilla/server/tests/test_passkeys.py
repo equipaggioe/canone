@@ -329,6 +329,24 @@ async def test_passkey_waits_and_disables_like_any_authenticator(
     assert response.json()["type"] == errors.AUTHENTICATOR_DISABLED.uri
 
 
+async def test_superadmin_passkey_stays_on_its_device(
+    client: AsyncClient, session: AsyncSession, account: Account
+) -> None:
+    """A superadmin's passkey that may sync is a 403 with no failure.
+
+    It was linked before the account became a superadmin.
+    """
+    synced = Authenticator(flags=UP | UV | BE)
+    await register(session, account, synced)
+    account.role = Role.SUPERADMIN
+    await session.flush()
+    response = await sign_in(client, synced.sign(await challenge(client), account.user_handle))
+    assert response.status_code == 403
+    assert response.json()["type"] == errors.DEVICE_BOUND_REQUIRED.uri
+    assert await failures(session) == 0
+    assert await session.scalar(sa.select(EventLog.details)) == {"reason": "device_bound"}
+
+
 async def test_superadmin_passkey_needs_the_uv_flag(
     client: AsyncClient, session: AsyncSession, account: Account
 ) -> None:

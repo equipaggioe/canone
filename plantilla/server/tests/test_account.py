@@ -31,7 +31,7 @@ from app.models.account.recovery_address import RecoveryAddress
 from app.models.event.event_log import EventLog
 from app.services import limits, passwords, recovery, sessions
 from app.services.sessions import Client
-from tests.authenticator import Authenticator, register
+from tests.authenticator import BE, UP, UV, Authenticator, register
 
 EMAIL = "ana@example.com"
 PHONE = "+56221234567"
@@ -389,6 +389,23 @@ async def test_the_id_of_a_passkey_of_another_account_is_a_404(
 
 
 @needs_passkey
+async def test_a_superadmin_links_only_a_device_bound_passkey(
+    client: AsyncClient,
+    session: AsyncSession,
+    account: Account,
+    passkey: Authenticator,
+    app_tokens: dict[str, str],
+) -> None:
+    """A passkey that may sync is a 403 to a superadmin: none links."""
+    account.role = Role.SUPERADMIN
+    await session.flush()
+    response = await link(client, app_tokens, Authenticator(flags=UP | UV | BE), uuid4())
+    assert response.status_code == 403
+    assert response.json()["type"] == errors.DEVICE_BOUND_REQUIRED.uri
+    assert (await link(client, app_tokens, Authenticator(), uuid4())).status_code == 201
+
+
+@needs_passkey
 async def test_reset_passkeys_lets_a_superadmin_link_a_new_one(
     client: AsyncClient,
     session: AsyncSession,
@@ -401,7 +418,8 @@ async def test_reset_passkeys_lets_a_superadmin_link_a_new_one(
     """The task deletes the passkeys and the sessions, and gives a code.
 
     Every address hears. The code, at that address, links a new passkey
-    of the superadmin, which signs in. An unknown address is an error.
+    of the superadmin, which signs in; one that may sync is a 403. An
+    unknown address is an error.
     """
     with pytest.raises(LookupError):
         await recovery.reset_passkeys("nadie@example.com")
@@ -415,6 +433,11 @@ async def test_reset_passkeys_lets_a_superadmin_link_a_new_one(
     assert (await client.get("/api/account", headers=bearer(app_tokens))).status_code == 401
     assert sorted(recipients(sent)) == sorted([PHONE, EMAIL])
     proof = {"phone": PHONE, "code": code[1]}
+    options = await client.post("/api/auth/recovery/options", json=proof)
+    synced = Authenticator(flags=UP | UV | BE).create(options.json()["challenge"])
+    refused = {**proof, "passkeyName": "Phone", "credential": synced}
+    response = await client.post("/api/auth/recovery/passkey", json=refused)
+    assert response.json()["type"] == errors.DEVICE_BOUND_REQUIRED.uri
     options = await client.post("/api/auth/recovery/options", json=proof)
     new = Authenticator()
     credential = new.create(options.json()["challenge"])

@@ -318,6 +318,9 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse en ese momento ([ASVS 5.0 §7.5.3](../fuentes/owasp/ASVS_V7_Session_Management.md)).
 - El superadministrador cierra las sesiones de una cuenta o las de todas ([ASVS 5.0 §7.4.5](../fuentes/owasp/ASVS_V7_Session_Management.md)).
 - Si el producto usa la passkey, el superadministrador entra solo con una passkey que verificó al usuario, con el flag UV en los datos del autenticador, y el que se registra con el código de instalación vincula una al registrarse ([NIST SP 800-63B-4 §2.2.1](../fuentes/nist/sp800-63b-4.txt)).
+- Las passkeys del superadministrador quedan en su dispositivo, como una llave de seguridad: una que puede sincronizarse, con el flag BE, responde 403 de tipo `device-bound-passkey-required` al registrarse con el código de instalación, al vincularla, al recuperar la cuenta, al entrar y al volver a autenticarse, sin contar un fallo. Una passkey sincronizada se puede exportar y compartir, y vale lo que la cuenta de Google, de Apple o del gestor que la guarda, y administra todo el producto ([NIST SP 800-63B-4 §2.3.1 y Apéndice B](../fuentes/nist/sp800-63b-4.txt)).
+- El superadministrador tiene dos passkeys, una guardada como respaldo, para no depender de la [tarea `reset-passkeys`](#recuperación) si pierde una ([NIST SP 800-63B-4 §4.1.2.1](../fuentes/nist/sp800-63b-4.txt)).
+- Una cuenta que pasa a superadministrador entra solo con sus passkeys que no se sincronizan. Si no tiene ninguna, otro superadministrador le pone su correo o su teléfono, y el titular vincula una con el código de [Recuperación](#recuperación).
 
 Plantilla: de [plantilla/server/](../plantilla/server/), `schemas/accounts.py`, `routers/accounts.py`, `services/accounts.py`, `superadmin` y `reauthenticated_superadmin` de `dependencies.py`, `tests/test_accounts.py`, `services/registration.py` y `tests/test_registration.py`.
 
@@ -430,6 +433,8 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | El superadministrador que se registra con el código de instalación vincula una passkey con el flag UV | `test_superadmin_registers_a_passkey_that_verified_the_user` |
 | Si el producto usa la passkey, una contraseña equivocada del superadministrador cuenta su fallo como en cualquier cuenta, y la correcta responde 403 | `test_superadmin_does_not_sign_in_with_a_password` |
 | El superadministrador que entra con una passkey sin el flag UV recibe 403 de tipo `user-verification-required`, sin contar un fallo | `test_superadmin_passkey_needs_the_uv_flag` |
+| El superadministrador que entra con una passkey que puede sincronizarse recibe 403 de tipo `device-bound-passkey-required`, sin contar un fallo | `test_superadmin_passkey_stays_on_its_device` |
+| El superadministrador no se registra, ni vincula, ni recupera la cuenta con una passkey que puede sincronizarse | `test_superadmin_registers_a_device_bound_passkey`, `test_a_superadmin_links_only_a_device_bound_passkey` y `test_reset_passkeys_lets_a_superadmin_link_a_new_one` |
 | Si el `signCount` no crece, el titular recibe un aviso | `test_sign_count_that_does_not_grow_notifies_the_holder` |
 | Al volver a autenticarse, `allowCredentials` lista las passkeys de la cuenta con sus `transports` | `test_reauth_options_list_the_passkeys_with_transports` |
 | Volver a autenticarse renueva la misma fila con tokens nuevos y su `authenticated_at`, y los que el cliente traía dejan de valer | `test_reauth_renews_the_app_session_and_its_tokens` y `test_reauth_renews_the_web_session_in_its_cookie` |

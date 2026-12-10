@@ -373,6 +373,7 @@ async def passkey(session: AsyncSession, body: PasskeyRecovery, client: Client) 
     authenticators.refuse(account.role, Method.PASSKEY)
     if account.role == Role.SUPERADMIN and not created.user_verified:
         raise AppError(USER_VERIFICATION_REQUIRED)
+    authenticators.check_bound(account.role, created.backup_eligible)
     new = (None, created, body.passkey_name)
     return await settle(session, account, body, saved, client, new)
 

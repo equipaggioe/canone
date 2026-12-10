@@ -289,3 +289,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0283](0283-quien-opera-el-servidor-recupera-al-unico-superadministrador-con-una-tarea.md) | Quien opera el servidor recupera al único superadministrador con una tarea | `autenticacion.md`, `despliegue.md` y con `server/` |
 | [0284](0284-un-recurso-ajeno-o-que-no-existe-responde-404-tambien-al-borrarlo.md) | Un recurso ajeno o que no existe responde 404, también al borrarlo | `fastapi.md`, `transversal.md` y con `server/` |
 | [0285](0285-quien-opera-el-servidor-borra-las-passkeys-de-una-cuenta-y-da-un-codigo.md) | Quien opera el servidor borra las passkeys de una cuenta y da un código | `autenticacion.md`, `fastapi.md`, `despliegue.md` y con `server/` |
+| [0286](0286-las-passkeys-del-superadministrador-no-se-sincronizan.md) | Las passkeys del superadministrador no se sincronizan | `autenticacion.md` y con `server/` |

@@ -15,6 +15,7 @@ máquina sin IPv4 propia: este archivo junta lo comprobado y propone qué cambia
 | consola, `canone.install_args` | No tiene nada para un proxy |
 | `plantilla/receiver/backup.sh` y `backup.ps1` | Arman `ssh <app>-receiver@<servidor>` y no permiten otro puerto |
 | VPS de prueba | Se probó a mano, sin `install.py` |
+| Pruebas | Cerradas el 2026-12-10, con el rendimiento medido ese día: no hacen falta más para decidir. Falta decidir «Qué cambiaría en Canone» |
 
 ## Qué es una VPS NAT de TierHive
 
@@ -53,8 +54,48 @@ Las pruebas se hicieron desde una PC con IPv4 e IPv6, contra la VPS de prueba.
 | HTTPS de salida a GitHub, al apt de Debian y al repositorio de Caddy | Funciona |
 | UDP de salida (DNS a 1.1.1.1) | Funciona. El túnel de WireGuard de «Registros» puede salir |
 | TCP de salida a 25, 465 y 587 (Gmail) | Bloqueado. No afecta: el correo sale por la API HTTPS de Equipaggio |
-| SSH por el 7511 de IPv4 | Inestable. Una vez se cortó durante varios minutos (`Timeout before authentication` en `sshd`) mientras el 22 por IPv6 respondía. En otra prueba, de 8 conexiones seguidas entraron 6, tardando entre 3 y 30 s; la 7.ª se cerró y la 8.ª no conectó. La causa no se conoce |
-| Latencia desde México | 290 ms por IPv4 y 72 ms por IPv6, en una sola medición |
+| SSH por el 7511 de IPv4 | Inestable. Una vez se cortó durante varios minutos (`Timeout before authentication` en `sshd`) mientras el 22 por IPv6 respondía. En otra prueba, de 8 conexiones seguidas entraron 6, tardando entre 3 y 30 s; la 7.ª se cerró y la 8.ª no conectó. El 2026-12-10, de 20 conexiones seguidas entraron las 20, en 1 s cada una. La causa de los cortes no se conoce |
+| IP de origen por el 7511 | `sshd` ve la IP pública real del cliente: el reenvío del NAT conserva el origen |
+| Latencia desde México | El 2026-11-20, una sola medición dio 290 ms por IPv4 y 72 ms por IPv6. El 2026-12-10 no se repitió: el ping da 77 ms por IPv4 y 72 ms por IPv6. Ver «Rendimiento» |
+
+### Rendimiento
+
+Se midió el 2026-12-10, desde la PC en Infinitum (México), contra un servidor de prueba en la VPS
+con HTTP en el 8080 y HTTPS en el 8443, que leía el encabezado PROXY v2 si venía. El camino IPv4
+entra por el HAProxy de TierHive (`navetta.equipaggio.net`, `80→8080` y `443→8443`), y el IPv6 va
+directo a la VPS. Son 20 peticiones por camino, cada una con una conexión nueva.
+
+| Camino | Ping | Conexión TCP | Hasta el primer byte | Respuestas 200 |
+| :--- | :--- | :--- | :--- | :--- |
+| HTTP por IPv4, por el HAProxy | 77 ms | 83 ms | 161 ms (151 a 174) | 20 de 20 |
+| HTTP por IPv6, directo | 72 ms | 78 ms | 150 ms (140 a 173) | 20 de 20 |
+| HTTPS por IPv4, por el HAProxy | 77 ms | 85 ms | 321 ms (307 a 337) | 20 de 20 |
+| HTTPS por IPv6, directo | 72 ms | 80 ms | 314 ms (287 a 561) | 20 de 20 |
+
+| Prueba | Resultado |
+| :--- | :--- |
+| Lo que agrega el HAProxy | De 5 a 10 ms por petición. La medición de 290 ms del 2026-11-20 no se repitió |
+| Descarga de 10 MB por HTTPS, tres veces por camino | Por IPv4, 30, 31 y 10 Mbit/s; por IPv6, 44, 14 y 10 Mbit/s. Varía mucho entre corridas, y no hay una diferencia clara entre los dos caminos |
+| IP del visitante por el HAProxy | Llega en el PROXY v2, en el 80 y en el 443 |
+| SSH: 20 conexiones por el 7511 de IPv4 y 20 por el 22 de IPv6 | 20 de 20 en cada uno, con 1 s de media. Por IPv6, la más lenta tardó 1,4 s |
+| Lo que no se midió | El disco (IOPS «Low») y la CPU del plan. El NAT no los cambia, pero limitan a PostgreSQL |
+
+El NAT no cambia el rendimiento de la red. Lo que sí cambia por IPv4 es que no hay HTTP/3 ni TURN.
+
+### Clientes por IPv6
+
+Se probó el 2026-12-10 qué clientes llegan a la VPS solo por IPv6: un servidor HTTP en la VPS
+respondía con la dirección de origen, y cada cliente se conectaba a la IPv6 literal.
+
+| Cliente | Red | IPv6 propia | Llega por IPv6 |
+| :--- | :--- | :--- | :--- |
+| PC con Windows | Infinitum, en casa | Sí | Sí, por HTTP y al TCP 22 |
+| Teléfono con Android 12 | Wi-Fi de la misma casa | Sí | Sí, por HTTP, con el navegador y al TCP 22 |
+| Teléfono con Android 12 | Datos de Telcel | No: `test-ipv6.com` da 0/10 | No |
+
+En Telcel, el APN de internet del teléfono pide IPv4/IPv6 y la red le da solo IPv4; las conexiones
+IMS de la misma línea sí reciben IPv6. Una máquina con solo IPv6 deja fuera a ese teléfono: el
+camino por IPv4 hace falta.
 
 ### HAProxy en modo TCP
 
@@ -65,6 +106,7 @@ Las pruebas se hicieron desde una PC con IPv4 e IPv6, contra la VPS de prueba.
 | Origen en la VPS | `10.0.0.57`, la dirección del HAProxy de Beauharnois en la red de TierHive |
 | Chequeos de salud | Cada 2 s, al 443 y al 80, con PROXY v2 tipo `LOCAL`. Sin backend vivo, el HAProxy responde 503. Cuando el backend vuelve, la primera petición puede fallar, hasta que los chequeos lo dan por vivo |
 | El 80 | Pasa por HTTP: el HAProxy reescribe los nombres de las cabeceras en minúsculas |
+| Un `Host` que no está registrado, como la IP compartida | El HAProxy responde 404 y no reenvía a ninguna VPS |
 
 ### Caddy 2.11.9 con PROXY protocol
 
@@ -117,7 +159,7 @@ Cada punto lleva la opción que se recomienda. Nada de esto está decidido.
 
 | # | Pieza | Cambio propuesto |
 | :--- | :--- | :--- |
-| 1 | `despliegue.md`, sección nueva «Máquina detrás de NAT» | Escribir qué necesita una máquina así: IPv6 propia; un proxy en modo TCP con PROXY protocol para IPv4; sin TURN, salvo para clientes con IPv6; y SSH por el puerto reenviado |
+| 1 | `despliegue.md`, sección nueva «Máquina detrás de NAT» | Un procedimiento optativo, no una convención: empieza con «Cuando la máquina no tiene IPv4 propia» y sigue en orden con pedir la IPv6 y fijarla con `ipv6.py`, registrar cada host en el proxy TCP del proveedor y validarlo, instalar con `--proxy`, poner el puerto del SSH en consola y en la receptora, y lo que se pierde (TURN y HTTP/3 por IPv4). Una máquina con IPv4 propia no lo lee |
 | 2 | `install.py --proxy <cidr>` | Escribir en el `Caddyfile` el bloque global de `proxy_protocol` con `allow <cidr>` y `fallback_policy reject`, más el sitio `http://` que redirige con 308. Sin `--proxy`, el `Caddyfile` queda como hoy |
 | 3 | `despliegue.md`, «Caddy» | Decir que con `--proxy` la redirección a HTTPS es la del sitio `http://`, no la que Caddy crea sola, y por qué |
 | 4 | `despliegue.md`, «Firewall» | Sin cambio: el proxy entra por el 80 y el 443, que ya están abiertos |
@@ -126,7 +168,56 @@ Cada punto lleva la opción que se recomienda. Nada de esto está decidido.
 | 7 | `backup.sh` y `backup.ps1` | Sin cambio de código: el puerto va en el `~/.ssh/config` de la receptora, con un `Host` que nombra al servidor |
 | 8 | `despliegue.md`, «Coturn» | Decir que `--turn-ip` no alcanza detrás de un NAT sin UDP reenviado, y que entonces TURN solo sirve por IPv6 |
 | 9 | `despliegue.md`, «Cumplimiento» | Una prueba en `infra.yml` del `Caddyfile` con `--proxy`: la IP real con el encabezado desde `allow`, el corte con un encabezado de otro origen, el acceso directo sin encabezado y la redirección por HTTP |
-| 10 | `stack.md` o `despliegue.md` | Que un proveedor que prohíbe producción sirve solo para máquinas con `--development` |
+| 10 | El procedimiento del punto 1 | Una advertencia y no una regla general sobre proveedores: TierHive prohíbe producción, así que su VPS sirve solo para una máquina con `--development` |
+
+## Evaluación
+
+Esto es una recomendación y no está decidido.
+
+### Costo contra operación
+
+| Factor | Evaluación |
+| :--- | :--- |
+| Ahorro | Unos USD 1,5 al mes contra lo que cuesta una VPS barata con IPv4 propia: pocos dólares por máquina. Los precios de otros proveedores no se verificaron |
+| Rendimiento | Igual en los dos caminos (ver «Rendimiento»). Lo único que pierde el camino IPv4 es HTTP/3 |
+| Clientes solo con IPv4 | Entran por el HAProxy sin perder velocidad. Es el caso de los datos de Telcel |
+| Llamadas | TURN no funciona por IPv4. Una llamada desde datos de Telcel que necesite relay no conecta |
+| Producción | No se puede: TierHive la prohíbe y no tiene SLA |
+| Operación | Los pasos de cada host se hacen a mano en el panel, porque TierHive no tiene API. La VPS de prueba quedó inactiva sin aviso y hubo que reactivarla en el panel. El SSH por el 7511 se cortó en dos pruebas y anduvo bien en las dos últimas, y la causa no se conoce |
+| Costo para Canone | `--proxy`, `ipv6.py`, tres claves de consola y una prueba más en `infra.yml`, que hay que mantener aunque solo se usen en desarrollo |
+
+### Pasar de una VPS NAT de desarrollo a una de producción con IPv4
+
+Como TierHive prohíbe producción, la de producción es otra máquina, y `despliegue.md` ya pide
+instalar otra vez para pasar a producción («una máquina que pasa a producción se instala otra vez
+sin la bandera»).
+
+| Pieza | Qué cambia |
+| :--- | :--- |
+| Código de la app (repositorio) | Nada: Caddy entrega la IP real en `X-Forwarded-For` en los dos casos |
+| `install.py` | Se corre sin `--proxy` ni `--development`, igual que en toda máquina de producción |
+| Consola | `VPS_SSH_PORT`, `VPS_IPV6` y `VPS_PROXY` quedan vacías, y `VPS_IP` pasa a ser la IPv4 nueva |
+| DNS | `update_cloudflare` apunta el A a la máquina nueva. El AAAA se borra o se apunta a la IPv6 de la nueva: si queda, los clientes con IPv6 siguen llegando a la de desarrollo. Los TXT `_tierhive-validation` se borran a mano |
+| Equipaggio | Se registra la llave del túnel de WireGuard de la máquina nueva, con su `--logs-ip`, y se da de baja la de la vieja: `install.py` genera una llave por máquina |
+| Receptora | Se quita el `Host` con el puerto de su `~/.ssh/config`, acepta la llave de host del servidor nuevo, y su llave va en `/etc/<app>/receivers` de la máquina nueva. Se recomienda un repositorio de restic nuevo, para no mezclar los respaldos de desarrollo con los de producción |
+| TierHive | Se borran los hosts del HAProxy y se da de baja la VPS |
+
+Pasar a producción no cuesta nada extra en la app. El costo es lo que Canone mantiene.
+
+### Recomendación
+
+Para desarrollo, se recomienda adoptarlo como procedimiento optativo (punto 1 de «Qué cambiaría en
+Canone») en una app sin llamadas. Rinde igual que una máquina con IPv4 propia y se pasa a
+producción sin tocar la app.
+
+En una app con llamadas, se recomienda que la máquina de desarrollo tenga IPv4 propia: con NAT no
+se pueden probar las llamadas por relay desde datos móviles, que es justo el caso que más falla.
+
+Salvedades:
+
+- El ahorro por máquina es chico. El costo de mantener las piezas en Canone es fijo, y conviene
+  solo si va a haber más de una máquina de desarrollo así.
+- El disco y la CPU del plan no se midieron.
 
 ## Cómo lo maneja consola
 
@@ -177,7 +268,7 @@ Nada de esto cambia el plan:
 
 | Qué | Por qué no hace falta para decidir |
 | :--- | :--- |
-| ACME por el camino IPv4 de TierHive | Let's Encrypt valida primero por el IPv6, que se probó, y solo pasa al IPv4 cuando la conexión por IPv6 no responde a tiempo. Por TierHive llegan el HTTP y el TLS sin abrir, que son los que usan HTTP-01 y TLS-ALPN-01. Probarlo pide un host con solo registro A hacia TierHive, y `navetta.equipaggio.net` apunta a Cloudflare |
+| ACME por el camino IPv4 de TierHive | Let's Encrypt valida primero por el IPv6, que se probó, y solo pasa al IPv4 cuando la conexión por IPv6 no responde a tiempo. Por TierHive llegan el HTTP y el TLS sin abrir, que son los que usan HTTP-01 y TLS-ALPN-01. Probarlo pide un host con solo registro A hacia TierHive, y `navetta.equipaggio.net` apunta a Cloudflare, con proxy, hacia un servidor de IONOS en uso |
 | Un comodín en el modo TCP | Un dominio por host funciona, como se probó con `navetta`. El comodín solo ahorra registros TXT |
 | `install.py` completo en la VPS | Lo que el NAT cambia es la red. `install.py` en Debian 13 ya se prueba en `infra.yml` |
 
@@ -185,7 +276,7 @@ Nada de esto cambia el plan:
 
 | Dato | Valor |
 | :--- | :--- |
-| Panel | `control.tierhive.com`, VPS «Beauharnois Debian 01» (`kvm20977`) |
+| Panel | `control.tierhive.com`, VPS «Beauharnois Debian 01» (`kvm20977`). El 2026-12-10 estaba inactiva y no respondía por IPv4 ni por IPv6 hasta reactivarla en el panel |
 | SSH | `ssh root@158.69.255.89 -p 7511`, o `ssh root@2a11:6c7:2600:9103::2` mientras la IPv6 siga puesta |
 | Red | Privada `10.19.47.2/24`, puerta `10.19.47.1`. IPv6 `2a11:6c7:2600:9103::2/64`, puerta `2a11:6c7:2600:9103::1`, fija en `/etc/netplan/60-ipv6.yaml` |
 | HAProxy | `navetta.equipaggio.net` en modo TCP, región Beauharnois, `443→:8443` y `80→:8080` hacia `10.19.47.2` |

@@ -8,12 +8,14 @@ from PySide6.QtCore import QRect, QRectF, QSettings, Qt
 from PySide6.QtGui import QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QApplication,
+    QPlainTextEdit,
     QProxyStyle,
     QStyle,
     QStyleHintReturn,
     QStyleOption,
     QStyleOptionButton,
     QStyleOptionComplex,
+    QTextEdit,
     QWidget,
 )
 
@@ -37,6 +39,10 @@ class Mode(StrEnum):
 class Style(QProxyStyle):
     """Fusion, with frames and grids in the colors of the palette.
 
+    A field is framed in the outline, which shows where it is at 3:1; a
+    frame that only groups, a list and the grid of a table, in its
+    variant, as Material 3 does with a text field, a card and a divider.
+
     Fusion darkens the window color for them, and on a dark window they
     do not show.
     """
@@ -54,9 +60,13 @@ class Style(QProxyStyle):
         painter: QPainter,
         widget: QWidget | None = None,
     ) -> None:
-        """Draw the frame of a field or a panel in the outline."""
-        if element in (QStyle.PrimitiveElement.PE_FrameLineEdit, QStyle.PrimitiveElement.PE_Frame):
-            frame(option, painter)
+        """Frame a field in the outline, and the rest in the variant."""
+        if element == QStyle.PrimitiveElement.PE_FrameLineEdit:
+            frame(option, painter, QPalette.ColorRole.Dark)
+            return
+        if element == QStyle.PrimitiveElement.PE_Frame:
+            field = isinstance(widget, (QTextEdit, QPlainTextEdit)) and not widget.isReadOnly()
+            frame(option, painter, QPalette.ColorRole.Dark if field else QPalette.ColorRole.Mid)
             return
         super().drawPrimitive(element, option, painter, widget)
 
@@ -71,7 +81,7 @@ class Style(QProxyStyle):
         """Draw a spin box or a combo box framed in the outline."""
         super().drawComplexControl(control, option, painter, widget)
         if control in (QStyle.ComplexControl.CC_SpinBox, QStyle.ComplexControl.CC_ComboBox):
-            frame(option, painter)
+            frame(option, painter, QPalette.ColorRole.Dark)
 
     @override
     def drawControl(
@@ -107,12 +117,15 @@ class Style(QProxyStyle):
         return super().styleHint(hint, option, widget, returnData)
 
 
-def frame(option: QStyleOption, painter: QPainter) -> None:
-    """Draw a frame in Dark, the outline, or in Highlight with focus."""
+def frame(option: QStyleOption, painter: QPainter, role: QPalette.ColorRole) -> None:
+    """Draw a frame in a role, or in Highlight with focus.
+
+    `Dark` is `outline`, and `Mid`, `outlineVariant`.
+    """
     # PySide types the fields of a style option as an ellipsis.
     focus = bool(cast(QStyle.StateFlag, option.state) & QStyle.StateFlag.State_HasFocus)
     width = 2 if focus else 1
-    role = QPalette.ColorRole.Highlight if focus else QPalette.ColorRole.Dark
+    role = QPalette.ColorRole.Highlight if focus else role
     inset = width / 2
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)

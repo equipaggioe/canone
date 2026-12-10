@@ -291,5 +291,6 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0284](0284-un-recurso-ajeno-o-que-no-existe-responde-404-tambien-al-borrarlo.md) | Un recurso ajeno o que no existe responde 404, también al borrarlo | `fastapi.md`, `transversal.md` y con `server/` |
 | [0285](0285-quien-opera-el-servidor-borra-las-passkeys-de-una-cuenta-y-da-un-codigo.md) | Quien opera el servidor borra las passkeys de una cuenta y da un código | `autenticacion.md`, `fastapi.md`, `despliegue.md` y con `server/` |
 | [0286](0286-las-passkeys-del-superadministrador-no-se-sincronizan.md) | Las passkeys del superadministrador no se sincronizan | `autenticacion.md` y con `server/` |
+| [0287](0287-en-qt-el-marco-de-un-campo-va-en-outline-y-el-de-lo-demas-en-outlinevariant.md) | En Qt, el marco de un campo va en `outline` y el de lo demás en `outlineVariant` | `qt.md` y con `desktop/` |
 | [0288](0288-el-producto-completa-lo-que-pasa-al-borrar-o-deshabilitar-una-cuenta.md) | El producto completa lo que pasa al borrar o deshabilitar una cuenta, en la misma transacción | `autenticacion.md`, `fastapi.md`, `scripts/verificar.py` y con `server/` |
 | [0289](0289-el-titular-elige-donde-guarda-su-passkey-y-ve-si-se-sincroniza.md) | El titular elige dónde guarda su passkey, y ve si se sincroniza | `autenticacion.md` y con `server/` |

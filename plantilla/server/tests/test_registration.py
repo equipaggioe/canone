@@ -20,7 +20,7 @@ from app.models.account.account import Account
 from app.models.account.passkey import Passkey
 from app.models.event.event_log import EventLog
 from app.services import attestation, codes, events, limits, sessions
-from tests.authenticator import BE, UP, UV, Authenticator
+from tests.authenticator import UP, Authenticator
 
 EMAIL = "bea@example.com"
 PHONE = "+56221234567"
@@ -584,20 +584,6 @@ async def test_superadmin_registers_a_passkey_that_verified_the_user(
     assert response.status_code == 403
     assert response.json()["type"] == errors.USER_VERIFICATION_REQUIRED.uri
     assert await session.scalar(sa.select(sa.func.count()).select_from(Account)) == 0
-
-
-@needs_passkey
-async def test_superadmin_registers_a_device_bound_passkey(
-    client: AsyncClient, session: AsyncSession
-) -> None:
-    """With the setup code, a passkey that may sync is a 403."""
-    synced = Authenticator(flags=UP | UV | BE)
-    response = await register(client, synced, None, setupCode=settings.setup_code)
-    assert response.status_code == 403
-    assert response.json()["type"] == errors.DEVICE_BOUND_REQUIRED.uri
-    assert await session.scalar(sa.select(sa.func.count()).select_from(Account)) == 0
-    response = await register(client, Authenticator(), None, setupCode=settings.setup_code)
-    assert response.status_code == 200
 
 
 @needs_open

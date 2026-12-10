@@ -339,19 +339,23 @@ async def test_passkeys_are_listed_and_deleted(
 ) -> None:
     """The holder sees each passkey with its name and last use.
 
-    Deleting one notifies every address; another account's is a 404.
+    Each says whether it may sync to other devices. Deleting one
+    notifies every address; another account's is a 404.
     """
-    await link(client, app_tokens, Authenticator(), uuid4())
+    await link(client, app_tokens, Authenticator(flags=UP | UV | BE), uuid4())
     sent.clear()
     first = await client.get("/api/account/passkeys?pageSize=1", headers=bearer(app_tokens))
     page = first.json()
     assert [item["name"] for item in page["items"]] == ["Phone"]
-    assert set(page["items"][0]) == {"id", "name", "createdAt", "lastUsedAt", "disabledAt"}
+    fields = {"id", "name", "createdAt", "lastUsedAt", "disabledAt", "backupEligible"}
+    assert set(page["items"][0]) == fields
+    assert page["items"][0]["backupEligible"] is False
     second = await client.get(
         f"/api/account/passkeys?pageSize=1&pageToken={page['nextPageToken']}",
         headers=bearer(app_tokens),
     )
     assert [item["name"] for item in second.json()["items"]] == ["Laptop"]
+    assert second.json()["items"][0]["backupEligible"] is True
     phone_id = page["items"][0]["id"]
     response = await client.delete(f"/api/account/passkeys/{phone_id}", headers=bearer(app_tokens))
     assert response.status_code == 204
@@ -389,23 +393,6 @@ async def test_the_id_of_a_passkey_of_another_account_is_a_404(
 
 
 @needs_passkey
-async def test_a_superadmin_links_only_a_device_bound_passkey(
-    client: AsyncClient,
-    session: AsyncSession,
-    account: Account,
-    passkey: Authenticator,
-    app_tokens: dict[str, str],
-) -> None:
-    """A passkey that may sync is a 403 to a superadmin: none links."""
-    account.role = Role.SUPERADMIN
-    await session.flush()
-    response = await link(client, app_tokens, Authenticator(flags=UP | UV | BE), uuid4())
-    assert response.status_code == 403
-    assert response.json()["type"] == errors.DEVICE_BOUND_REQUIRED.uri
-    assert (await link(client, app_tokens, Authenticator(), uuid4())).status_code == 201
-
-
-@needs_passkey
 async def test_reset_passkeys_lets_a_superadmin_link_a_new_one(
     client: AsyncClient,
     session: AsyncSession,
@@ -418,8 +405,7 @@ async def test_reset_passkeys_lets_a_superadmin_link_a_new_one(
     """The task deletes the passkeys and the sessions, and gives a code.
 
     Every address hears. The code, at that address, links a new passkey
-    of the superadmin, which signs in; one that may sync is a 403. An
-    unknown address is an error.
+    of the superadmin, which signs in. An unknown address is an error.
     """
     with pytest.raises(LookupError):
         await recovery.reset_passkeys("nadie@example.com")
@@ -433,11 +419,6 @@ async def test_reset_passkeys_lets_a_superadmin_link_a_new_one(
     assert (await client.get("/api/account", headers=bearer(app_tokens))).status_code == 401
     assert sorted(recipients(sent)) == sorted([PHONE, EMAIL])
     proof = {"phone": PHONE, "code": code[1]}
-    options = await client.post("/api/auth/recovery/options", json=proof)
-    synced = Authenticator(flags=UP | UV | BE).create(options.json()["challenge"])
-    refused = {**proof, "passkeyName": "Phone", "credential": synced}
-    response = await client.post("/api/auth/recovery/passkey", json=refused)
-    assert response.json()["type"] == errors.DEVICE_BOUND_REQUIRED.uri
     options = await client.post("/api/auth/recovery/options", json=proof)
     new = Authenticator()
     credential = new.create(options.json()["challenge"])

@@ -9,13 +9,19 @@ from app.schemas.base import InputSchema, Schema, Timestamp
 
 
 class PasskeyView(Schema):
-    """A passkey of the account, by its name and its last use."""
+    """A passkey of the account, by its name and its last use.
+
+    backup_eligible says whether it may sync to other devices, as one
+    of Google, Apple or a password manager does, or stays on one, as a
+    security key or Windows Hello.
+    """
 
     id: UUID
     name: str
     created_at: Timestamp
     last_used_at: Timestamp | None
     disabled_at: Timestamp | None
+    backup_eligible: bool
 
 
 class PasswordView(Schema):

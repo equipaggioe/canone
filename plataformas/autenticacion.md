@@ -209,6 +209,7 @@ Vale si el producto usa la passkey.
 - Si el `backupState` de una passkey pasa de 1 a 0, la app le pide al titular revisar sus otros autenticadores y, si no tiene otro, agregar uno ([WebAuthn §6.1.3](../fuentes/w3c/webauthn-3.html)).
 - Cada passkey guarda su credential ID, su clave pública, `signCount`, `uvInitialized`, `transports`, `backupEligible`, `backupState`, su nombre, su creación y su último uso ([WebAuthn §6.1.3](../fuentes/w3c/webauthn-3.html) y [§7.1](../fuentes/w3c/webauthn-3.html)).
 - El titular ve sus passkeys, con su nombre y su último uso, y borra la que quiera: así revoca la de un dispositivo perdido ([NIST SP 800-63B-4 §3.2.1](../fuentes/nist/sp800-63b-4.txt)).
+- Cada passkey dice si puede sincronizarse a otros dispositivos, con `backupEligible`, el flag BE: una de Google, de Apple o de un gestor de contraseñas se copia, y una llave de seguridad no. El titular elige dónde la guarda; el servidor acepta las dos ([NIST SP 800-63B-4, Apéndice B](../fuentes/nist/sp800-63b-4.txt)).
 
 Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/passkey.py`, `routers/passkey.py`, `services/passkeys.py`, `services/attestation.py`, `tests/authenticator.py` y `tests/test_passkeys.py`; [plantilla/packages/passkey/](../plantilla/packages/passkey/), con el plugin `passkey` de Flutter y la extensión `flet_passkey` de Flet.
 
@@ -319,9 +320,6 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse en ese momento ([ASVS 5.0 §7.5.3](../fuentes/owasp/ASVS_V7_Session_Management.md)).
 - El superadministrador cierra las sesiones de una cuenta o las de todas ([ASVS 5.0 §7.4.5](../fuentes/owasp/ASVS_V7_Session_Management.md)).
 - Si el producto usa la passkey, el superadministrador entra solo con una passkey que verificó al usuario, con el flag UV en los datos del autenticador, y el que se registra con el código de instalación vincula una al registrarse ([NIST SP 800-63B-4 §2.2.1](../fuentes/nist/sp800-63b-4.txt)).
-- Las passkeys del superadministrador quedan en su dispositivo, como una llave de seguridad: una que puede sincronizarse, con el flag BE, responde 403 de tipo `device-bound-passkey-required` al registrarse con el código de instalación, al vincularla, al recuperar la cuenta, al entrar y al volver a autenticarse, sin contar un fallo. Una passkey sincronizada se puede exportar y compartir, y vale lo que la cuenta de Google, de Apple o del gestor que la guarda, y administra todo el producto ([NIST SP 800-63B-4 §2.3.1 y Apéndice B](../fuentes/nist/sp800-63b-4.txt)).
-- El superadministrador tiene dos passkeys, una guardada como respaldo, para no depender de la [tarea `reset-passkeys`](#recuperación) si pierde una ([NIST SP 800-63B-4 §4.1.2.1](../fuentes/nist/sp800-63b-4.txt)).
-- Una cuenta que pasa a superadministrador entra solo con sus passkeys que no se sincronizan. Si no tiene ninguna, otro superadministrador le pone su correo o su teléfono, y el titular vincula una con el código de [Recuperación](#recuperación).
 
 Plantilla: de [plantilla/server/](../plantilla/server/), `schemas/accounts.py`, `routers/accounts.py`, `services/accounts.py`, `superadmin` y `reauthenticated_superadmin` de `dependencies.py`, `tests/test_accounts.py`, `services/registration.py` y `tests/test_registration.py`.
 
@@ -434,8 +432,6 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | El superadministrador que se registra con el código de instalación vincula una passkey con el flag UV | `test_superadmin_registers_a_passkey_that_verified_the_user` |
 | Si el producto usa la passkey, una contraseña equivocada del superadministrador cuenta su fallo como en cualquier cuenta, y la correcta responde 403 | `test_superadmin_does_not_sign_in_with_a_password` |
 | El superadministrador que entra con una passkey sin el flag UV recibe 403 de tipo `user-verification-required`, sin contar un fallo | `test_superadmin_passkey_needs_the_uv_flag` |
-| El superadministrador que entra con una passkey que puede sincronizarse recibe 403 de tipo `device-bound-passkey-required`, sin contar un fallo | `test_superadmin_passkey_stays_on_its_device` |
-| El superadministrador no se registra, ni vincula, ni recupera la cuenta con una passkey que puede sincronizarse | `test_superadmin_registers_a_device_bound_passkey`, `test_a_superadmin_links_only_a_device_bound_passkey` y `test_reset_passkeys_lets_a_superadmin_link_a_new_one` |
 | Si el `signCount` no crece, el titular recibe un aviso | `test_sign_count_that_does_not_grow_notifies_the_holder` |
 | Al volver a autenticarse, `allowCredentials` lista las passkeys de la cuenta con sus `transports` | `test_reauth_options_list_the_passkeys_with_transports` |
 | Volver a autenticarse renueva la misma fila con tokens nuevos y su `authenticated_at`, y los que el cliente traía dejan de valer | `test_reauth_renews_the_app_session_and_its_tokens` y `test_reauth_renews_the_web_session_in_its_cookie` |
@@ -443,7 +439,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Agregar o borrar una passkey y cambiar el correo o el teléfono piden haber vuelto a autenticarse en los últimos 5 minutos, o responden 403 de tipo `reauthentication-required` | `test_changes_need_a_reauth_within_5_minutes` |
 | Vincular una passkey es un `PUT` que responde 201 y, repetido, 200; `excludeCredentials` lista las passkeys de la cuenta; la passkey guarda cuándo se vinculó, su evento lleva la IP, y el correo y el teléfono reciben un aviso con qué hacer y a quién escribir | `test_link_is_idempotent_and_notifies_every_address` |
 | Vincular una passkey con las opciones de otra cuenta falla | `test_link_refuses_the_options_of_another_account` |
-| El titular ve sus passkeys, en páginas, con su nombre y su último uso, y borra la que quiera, con aviso; la de otra cuenta responde 404 | `test_passkeys_are_listed_and_deleted` |
+| El titular ve sus passkeys, en páginas, con su nombre, su último uso y si puede sincronizarse, y borra la que quiera, con aviso; la de otra cuenta responde 404 | `test_passkeys_are_listed_and_deleted` |
 | El correo se cambia con un código enviado al nuevo, y el viejo recibe un aviso | `test_email_changes_with_a_code_to_the_new_one` |
 | El teléfono se cambia con un SMS al nuevo, y el viejo recibe un aviso | `test_phone_changes_with_an_sms_to_the_new_one` |
 | Un correo o un teléfono que tiene otra cuenta responde 409 | `test_email_or_phone_of_another_account_is_a_409` |

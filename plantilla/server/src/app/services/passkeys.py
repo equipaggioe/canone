@@ -21,7 +21,7 @@ from webauthn.helpers.exceptions import WebAuthnException
 from app import store
 from app.config import settings
 from app.enums import EventLevel, Method, Role
-from app.errors import DEVICE_BOUND_REQUIRED, USER_VERIFICATION_REQUIRED, AppError, KeptError
+from app.errors import USER_VERIFICATION_REQUIRED, AppError, KeptError
 from app.models.account.account import Account
 from app.models.account.passkey import Passkey
 from app.models.event.event_log import EventLog
@@ -234,7 +234,7 @@ async def check(session: AsyncSession, credential: PasskeyCredential, client: Cl
 
     The challenge goes on its first use. A failure that blames a passkey
     counts against it, and stays with its event. A superadmin needs the
-    UV flag and a passkey that stays on its device.
+    UV flag.
     """
     try:
         data = client_data(credential)
@@ -263,11 +263,6 @@ async def check(session: AsyncSession, credential: PasskeyCredential, client: Cl
         details: dict[str, object] = {"reason": "user_verification"}
         session.add(event("authn_login_fail", EventLevel.WARN, client, passkey, details))
         raise KeptError(AppError(USER_VERIFICATION_REQUIRED))
-    if account.role == Role.SUPERADMIN and passkey.backup_eligible:
-        # A passkey linked before the account became a superadmin.
-        details = {"reason": "device_bound"}
-        session.add(event("authn_login_fail", EventLevel.WARN, client, passkey, details))
-        raise KeptError(AppError(DEVICE_BOUND_REQUIRED))
     authenticators.refuse(account.role, Method.PASSKEY)
     passkey.sign_count = sign_count
     passkey.backup_state = backed_up

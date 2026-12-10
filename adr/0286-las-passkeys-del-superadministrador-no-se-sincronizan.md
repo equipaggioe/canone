@@ -1,6 +1,6 @@
 # ADR-0286 · Las passkeys del superadministrador no se sincronizan
 
-- **Estado:** Aceptada el 2026-12-09 por el desarrollador. Los puntos 4 y 5 son *(propuesta)*
+- **Estado:** Reemplazada por [ADR-0289](0289-el-titular-elige-donde-guarda-su-passkey-y-ve-si-se-sincroniza.md)
 - **Fecha:** 2026-12-09
 - **Alcance:** «Superadministrador» de `autenticacion.md`, y la plantilla de `server/`
 

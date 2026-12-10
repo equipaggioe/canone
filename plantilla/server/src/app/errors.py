@@ -65,13 +65,6 @@ USER_VERIFICATION_REQUIRED = ProblemType(
     HTTPStatus.FORBIDDEN,
     "Unlock the passkey with its PIN or biometrics, or use a passkey that does.",
 )
-DEVICE_BOUND_REQUIRED = ProblemType(
-    "device-bound-passkey-required",
-    "Device-bound passkey required",
-    HTTPStatus.FORBIDDEN,
-    "Use a passkey that stays on its device, such as a security key: a superadmin does not use "
-    "a passkey that syncs to other devices.",
-)
 REAUTHENTICATION_REQUIRED = ProblemType(
     "reauthentication-required",
     "Reauthentication required",
@@ -116,7 +109,6 @@ TYPES = {
         AUTHENTICATOR_DISABLED,
         ACCOUNT_DISABLED,
         USER_VERIFICATION_REQUIRED,
-        DEVICE_BOUND_REQUIRED,
         REAUTHENTICATION_REQUIRED,
         INVALID_CODE,
         PASSWORD_BLOCKED,

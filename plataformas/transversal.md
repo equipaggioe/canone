@@ -282,9 +282,13 @@ Plantilla: `scripts/tokens.py` es canónico y se copia sin editar; `brand/tokens
 Estándar: la referencia de [`Location`](../fuentes/android/location.md) de Android.
 
 - Un dispositivo que transmite su posición de forma continua manda una lectura cuando se movió al menos 20 m desde la última que mandó, y nunca antes de 5 s desde ella, con su precisión.
-- Si no mandó nada en 60 s, manda un latido: sigue transmitiendo, quieto.
-- El servidor mueve la posición solo con una lectura que se alejó de la posición actual más que la mayor de las dos precisiones. La precisión es el radio en el que está la posición real con 68 % de probabilidad, así que un salto dentro de ese radio es ruido ([`getAccuracy()`](../fuentes/android/location.md)) ([ADR-0294](../adr/0294-el-servidor-filtra-la-posicion-por-su-precision-y-el-latido-dice-que-sigue-transmitiendo.md)).
-- Toda lectura, la mueva o no, y todo latido cuentan como contacto. Sin contacto en 70 s, el plazo del latido más 10 s de desfase, el dispositivo está desconectado.
+- El dispositivo recibe del sistema todas las lecturas, sin su filtro de distancia, y aplica él los 20 m: sin ellas no distingue el dispositivo quieto del que perdió la señal ([ADR-0295](../adr/0295-toda-lectura-se-muestra-con-su-precision-y-el-latido-dice-si-hay-posicion.md)).
+- Si no mandó nada en 60 s, manda un latido con la última lectura válida del último minuto, que cuenta como una lectura. Si no la tiene, el latido va sin posición, y la última posición se muestra como vieja, con la hora de su lectura.
+- Toda lectura mueve la posición que se muestra, y el servidor guarda y entrega su precisión. Quien la muestra dibuja alrededor del punto un círculo con la precisión como radio.
+- Toda lectura y todo latido cuentan como contacto. Sin contacto en 70 s, el plazo del latido más 10 s de desfase, el dispositivo está desconectado.
+- Una lectura de iOS con `horizontalAccuracy` negativa no se manda: su latitud y su longitud no son válidas ([`horizontalAccuracy`](https://developer.apple.com/documentation/corelocation/cllocation/horizontalaccuracy)).
+- Una lectura de Android sin precisión no se manda: toda posición del sistema la trae ([`Location`](../fuentes/android/location.md), [`hasAccuracy()`](../fuentes/android/location.md)).
+- Lo que se calcula con la posición, como la distancia recorrida o un aviso por cercanía, parte de la última lectura que contó, y cuenta una lectura nueva solo si se alejó de ella más que la mayor de las dos precisiones. La precisión es el radio en el que está la posición real con 68 % de probabilidad, así que un salto dentro de ese radio es ruido ([`getAccuracy()`](../fuentes/android/location.md)) ([ADR-0295](../adr/0295-toda-lectura-se-muestra-con-su-precision-y-el-latido-dice-si-hay-posicion.md)).
 
 ## Versión mínima de cliente
 

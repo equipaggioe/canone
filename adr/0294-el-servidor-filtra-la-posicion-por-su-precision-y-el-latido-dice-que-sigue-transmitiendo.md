@@ -1,6 +1,7 @@
 # ADR-0294 · El servidor filtra la posición por su precisión, y el latido dice que el dispositivo sigue transmitiendo
 
-- **Estado:** Aceptada el 2026-12-10 por el desarrollador
+- **Estado:** Aceptada el 2026-12-10 por el desarrollador. El punto 2 lo reemplaza el
+  [ADR-0295](0295-toda-lectura-se-muestra-con-su-precision-y-el-latido-dice-si-hay-posicion.md)
 - **Fecha:** 2026-12-10
 - **Alcance:** «Ubicación del dispositivo» de `transversal.md`, y los servidores y clientes que
   transmiten una posición continua

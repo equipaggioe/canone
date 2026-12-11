@@ -4,8 +4,9 @@
 # from the proxy, the address of the PROXY header, v2, reaches the server in X-Forwarded-For, by
 # HTTPS, and HTTP goes to HTTPS with 308; the LOCAL header of a health check is taken; a PROXY
 # header from another address is cut, by HTTP and by HTTPS; a connection without a header is
-# served with its own address. Also, that install.py without --proxy deletes proxy.caddy. Caddy
-# signs its own certificates.
+# served with its own address. Also, that install.py without --proxy deletes proxy.caddy, and that
+# proxies.py prints each address that opens with a PROXY header and not another, with 443 free and
+# with Caddy on it. Caddy signs its own certificates.
 #
 #     sh proxy.sh <canone>
 set -eu
@@ -111,11 +112,36 @@ import socket
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.connect(("192.0.2.1", 9))
 print(s.getsockname()[0])')
+send() { python3 "$work/send.py" "$@"; }
+
+# Runs proxies.py while each address sends a header or none, and checks it prints the ones with one.
+proxies() {
+    expected=$1
+    shift
+    python3 "$infra/proxies.py" --seconds 3 > "$work/proxies.out" &
+    watcher=$!
+    sleep 0.5
+    while [ $# -gt 0 ]; do
+        send "$1" https "$2" / > /dev/null
+        shift 2
+    done
+    wait "$watcher"
+    found=$(sort "$work/proxies.out" | tr '\n' ' ')
+    expected=$(printf '%s\n' $expected | sort | tr '\n' ' ')
+    if [ "$found" != "$expected" ]; then
+        echo "proxies.py printed «$found», not «$expected»"
+        exit 1
+    fi
+}
+
+step "proxies.py, with 443 free, prints each address that opens with a PROXY header, not another"
+proxies "127.0.0.1 $other" 127.0.0.1 local "$other" local
+proxies 127.0.0.1 127.0.0.1 local "$other" none
+
 python3 "$work/server.py" &
 pids="$pids $!"
 caddy run --config "$caddy/Caddyfile" > "$work/caddy.log" 2>&1 &
 pids="$pids $!"
-send() { python3 "$work/send.py" "$@"; }
 i=0
 until [ "$(send 127.0.0.1 https 198.51.100.7 /api/ready)" != cut ]; do
     i=$((i + 1))
@@ -130,6 +156,10 @@ expect() {
         exit 1
     fi
 }
+
+step "proxies.py, with Caddy on 443, reads the packets: each address with a PROXY header, not another"
+proxies "127.0.0.1 $other" 127.0.0.1 local "$other" local
+proxies 127.0.0.1 127.0.0.1 local "$other" none
 
 step "From the proxy, the address of the header reaches the server by HTTPS"
 expect 127.0.0.1 https 198.51.100.7 /api/who "200 198.51.100.7 https"

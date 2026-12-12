@@ -25,7 +25,7 @@ from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.account.password import Password
 from app.models.event.event_log import EventLog
-from app.services import authenticators, events, passwords, sessions
+from app.services import authenticators, cleanup, events, passwords, sessions
 from app.services.sessions import Client
 from tests.authenticator import Authenticator, register
 
@@ -449,6 +449,46 @@ async def test_token_endpoint_takes_only_a_form_post(client: AsyncClient) -> Non
     )
     assert response.json() == {"error": "invalid_request"}
     assert (await client.get("/api/auth/token")).status_code == 405
+
+
+type Closed = list[tuple[UUID, UUID]]
+
+
+def watch_closing(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Closed, int]]:
+    """Record each call to cleanup.closing, and the rows it saw."""
+    seen: list[tuple[Closed, int]] = []
+
+    async def closing(db: AsyncSession, closed: Closed) -> None:
+        ids = [session_id for session_id, _ in closed]
+        rows = sa.select(sa.func.count()).select_from(AccountSession)
+        seen.append((closed, await db.scalar(rows.where(AccountSession.id.in_(ids))) or 0))
+
+    monkeypatch.setattr(cleanup, "closing", closing)
+    return seen
+
+
+async def test_closing_a_session_runs_the_cleanup_of_the_product(
+    client: AsyncClient, account: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0297: the product sees the session while its row is there."""
+    seen = watch_closing(monkeypatch)
+    app = await sign_in_app(account)
+    bearer = {"Authorization": f"Bearer {app['access_token']}"}
+    assert (await client.post("/api/auth/logout", headers=bearer)).status_code == 204
+    [(closed, present)] = seen
+    assert ([account_id for _, account_id in closed], present) == ([account.id], 1)
+
+
+async def test_purge_runs_the_cleanup_of_the_product(
+    session: AsyncSession, account: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The purge settles the expired sessions before deleting them."""
+    seen = watch_closing(monkeypatch)
+    await sign_in_web(account)
+    await age(session, timedelta(days=30, minutes=1))
+    await sessions.purge()
+    [(closed, present)] = seen
+    assert ([account_id for _, account_id in closed], present) == ([account.id], 1)
 
 
 async def test_logout_deletes_the_session(

@@ -260,6 +260,7 @@ Estándares: de ASVS 5.0, los capítulos [V3 *Web Frontend Security*](../fuentes
 - La cookie de la web dura 30 días de `Max-Age`, que se renuevan con el último uso.
 - El último uso se actualiza al refrescar, en una app, y a lo sumo cada 15 minutos, en la web.
 - Una tarea periódica borra las sesiones vencidas.
+- Lo que el producto tiene que hacer al cerrarse una sesión, como terminar lo que dependía de ella, lo declara el repositorio en `closing` de `services/cleanup.py`. `sessions.drop`, el camino de todo cierre, y la purga de las vencidas lo llaman con el id y la cuenta de cada sesión, en su transacción y antes de borrar las filas. Borrar la cuenta no lo llama: lo cubre `erasing` ([ADR-0297](../adr/0297-el-producto-completa-lo-que-pasa-al-cerrarse-una-sesion.md)).
 - En una app instalada, el token de acceso vive solo en memoria, y el de refresco, en el almacenamiento seguro del sistema.
 - Una app instalada hace un solo refresco a la vez, y las peticiones que reciben un 401 mientras tanto lo esperan.
 - Ante un 401, una app instalada refresca la sesión una sola vez y reintenta una sola vez.
@@ -499,6 +500,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Borrar la cuenta pide volver a autenticarse, borra sus autenticadores y sus sesiones, avisa a todas las direcciones y deja `user_deleted` | `test_holder_deletes_the_account` |
 | `DELETE /api/account` le responde 403 al superadministrador | `test_superadmin_does_not_delete_its_own_account` |
 | Borrar o deshabilitar una cuenta llama una vez a `erasing` o a `disabling` de `services/cleanup.py`, con la cuenta, y su fallo deja la cuenta y no avisa | `test_holder_deleting_the_account_runs_the_cleanup_of_the_product`, `test_disabling_and_deleting_run_the_cleanup_of_the_product` y `test_a_failed_cleanup_changes_nothing_and_tells_nobody` |
+| Cerrar una sesión, por cualquier camino, y la purga de las vencidas llaman una vez a `closing` de `services/cleanup.py`, con cada sesión, antes de borrar su fila | `test_every_close_runs_the_cleanup_of_the_product` y `test_purge_runs_the_cleanup_of_the_product` |
 | Cambiar el correo o el teléfono pone en cero los fallos de su camino de recuperación y lo vuelve a habilitar | `test_new_address_starts_its_recovery_with_no_failures` |
 | Una cuenta sin `role` `superadmin` recibe 403 en `/api/accounts` | `test_only_a_superadmin_manages_the_accounts` |
 | Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse | `test_superadmin_changes_ask_a_fresh_authentication` |

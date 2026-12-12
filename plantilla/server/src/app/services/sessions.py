@@ -19,7 +19,7 @@ from app.errors import ACCOUNT_DISABLED, AppError, KeptError, TokenRefusal
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.event.event_log import EventLog
-from app.services import channel, events
+from app.services import channel, cleanup, events
 
 COOKIE = "__Host-session"
 IDLE = timedelta(days=30)
@@ -183,16 +183,27 @@ async def open_app(
 async def drop(session: AsyncSession, ended: sa.ColumnElement[bool]) -> list[tuple[UUID, UUID]]:
     """Delete the sessions that match, and close their connections.
 
-    Return the ID and the account of each one.
+    The product settles what each one leaves first, while its row is
+    still there (cleanup.closing). Return the ID and the account of
+    each one.
     """
-    rows = await session.execute(
-        sa.delete(AccountSession)
-        .where(ended)
-        .returning(AccountSession.id, AccountSession.account_id)
+    found = await ending(session, ended)
+    await session.execute(
+        sa.delete(AccountSession).where(AccountSession.id.in_([row[0] for row in found]))
     )
-    found = [(session_id, account_id) for session_id, account_id in rows]
     for session_id, account_id in found:
         channel.close(session, account_id, [session_id])
+    return found
+
+
+async def ending(session: AsyncSession, ended: sa.ColumnElement[bool]) -> list[tuple[UUID, UUID]]:
+    """Return the sessions that match, once the product settled them."""
+    rows = await session.execute(
+        sa.select(AccountSession.id, AccountSession.account_id).where(ended)
+    )
+    found = [(session_id, account_id) for session_id, account_id in rows]
+    if found:
+        await cleanup.closing(session, found)
     return found
 
 
@@ -364,10 +375,9 @@ async def purge() -> None:
     """Delete the sessions unused for longer than IDLE."""
     cutoff = datetime.now(UTC) - IDLE
     async with SessionFactory.begin() as session:
-        expired = await session.execute(
-            sa.delete(AccountSession)
-            .where(AccountSession.last_used_at < cutoff)
-            .returning(AccountSession.id, AccountSession.account_id)
+        expired = await ending(session, AccountSession.last_used_at < cutoff)
+        await session.execute(
+            sa.delete(AccountSession).where(AccountSession.id.in_([row[0] for row in expired]))
         )
         for session_id, account_id in expired:
             session.add(

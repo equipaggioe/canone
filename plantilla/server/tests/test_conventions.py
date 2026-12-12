@@ -59,6 +59,10 @@ APP_MODULES = import_all(app)
 TABLES = list(Base.metadata.tables.values())
 COLUMNS = [column for table in TABLES for column in table.columns]
 MODEL_FILES = sorted(Path(app.models.__path__[0]).glob("*/*.py"))
+MIGRATIONS = sorted((Path(app.__path__[0]).parents[1] / "alembic" / "versions").glob("*.py"))
+# postgres.md, «Restricciones»: what the product does on a write goes
+# in services/; only a CONSTRAINT TRIGGER enforces integrity.
+TRIGGER = re.compile(r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:EVENT\s+)?TRIGGER\b", re.I)
 
 
 def is_checked(column: sa.Column[Any]) -> bool:
@@ -247,6 +251,13 @@ def test_foreign_key_type_mismatch() -> None:
     column = sa.Column("account_id", sa.Integer, sa.ForeignKey("account.id"))
     table = key_table("membership", column)
     assert type_mismatches([table]) == ["membership.account_id"]
+
+
+def test_migrations_create_no_triggers() -> None:
+    """No migration creates a trigger but a CONSTRAINT TRIGGER."""
+    assert MIGRATIONS
+    offenders = [path.name for path in MIGRATIONS if TRIGGER.search(path.read_text("utf-8"))]
+    assert not offenders
 
 
 def test_foreign_keys_declare_on_delete() -> None:

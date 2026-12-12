@@ -2568,7 +2568,7 @@
           "passkey"
         ],
         "summary": "Creation",
-        "description": "Start the passkey of a new account, with a new user handle.",
+        "description": "Start the passkey of a new account, with a new user handle.\n\nA setup code the registration would not take is a 403 here, before\nthe authenticator makes a passkey that no account will hold.",
         "operationId": "passkeyCreation",
         "parameters": [
           {
@@ -2587,7 +2587,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Identifier"
+                "$ref": "#/components/schemas/PasskeyStart"
               }
             }
           }
@@ -5894,6 +5894,48 @@
         "title": "PasskeyRegistration",
         "description": "The whole response of navigator.credentials.create()."
       },
+      "PasskeyStart": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "setupCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setupcode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PasskeyStart",
+        "description": "The address of a new account.\n\nThe first superadmin brings the setup code too."
+      },
       "PasskeyView": {
         "properties": {
           "id": {
@@ -5933,6 +5975,10 @@
               }
             ],
             "title": "Disabledat"
+          },
+          "backupEligible": {
+            "type": "boolean",
+            "title": "Backupeligible"
           }
         },
         "additionalProperties": false,
@@ -5942,10 +5988,11 @@
           "name",
           "createdAt",
           "lastUsedAt",
-          "disabledAt"
+          "disabledAt",
+          "backupEligible"
         ],
         "title": "PasskeyView",
-        "description": "A passkey of the account, by its name and its last use."
+        "description": "A passkey of the account, by its name and its last use.\n\nbackup_eligible says whether it may sync to other devices, as one\nof Google, Apple or a password manager does, or stays on one, as a\nsecurity key or Windows Hello."
       },
       "PasswordChange": {
         "properties": {

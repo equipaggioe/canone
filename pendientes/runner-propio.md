@@ -1,6 +1,6 @@
 # El CI en runners propios, con cada tarea donde se elija
 
-Tema pendiente: **decidido en parte, sin construir**. El 2026-12-12 el usuario eligió correr el CI y
+Tema pendiente: **decidido, sin construir**. El 2026-12-12 el usuario eligió correr el CI y
 los releases de los repositorios privados en runners propios, para no depender de los minutos que
 GitHub da gratis, y que todo sea elegible e intercambiable. Se construye desde Canone, con su parte
 en Consola.
@@ -23,10 +23,9 @@ Una tarea es un job de `ci.yml` o de `release.yml` de un repositorio.
 | Cómo se elige | Estado |
 | :--- | :--- |
 | Desde Consola, por repositorio y por tarea | Decidido |
-| Cada job lee su `runs-on` de una variable del repositorio, `runs-on: ${{ fromJSON(vars.RUNNER_<TAREA>) }}`, que vale `"ubuntu-latest"`, `"windows-latest"` o `"macos-latest"` para GitHub, o `["self-hosted", "linux"]`, `["self-hosted", "windows"]` o `["self-hosted", "macos"]` para un runner propio. En la matriz de `desktop` y `flet-desktop`, `systems` lee `RUNNER_DESKTOP_<SISTEMA>`. Consola la cambia con `gh variable set` | Propuesto |
-| Sin valor por defecto: una variable que falta hace fallar el job, y `verificar.py --variables` comprueba que cada job tenga la suya, con un valor de su sistema, como ya hace con las `RELEASE_` | Propuesto |
-| Un repositorio público también elige: no gasta cupo en GitHub, pero puede correr en un runner propio | Decidido |
-| En un público con un runner propio, un pull request de cualquiera correría su código en la máquina. Al elegirlo, Consola activa la opción de GitHub que pide aprobar los workflows de los pull requests de todo colaborador externo, y no solo de los que contribuyen por primera vez, que es lo que viene por defecto | Propuesto |
+| Cada job lee su `runs-on` de una variable del repositorio, `runs-on: ${{ fromJSON(vars.RUNNER_<TAREA>) }}`, que vale `"ubuntu-latest"`, `"windows-latest"` o `"macos-latest"` para GitHub, o `["self-hosted", "linux"]`, `["self-hosted", "windows"]` o `["self-hosted", "macos"]` para un runner propio. En la matriz de `desktop` y `flet-desktop`, `systems` lee `RUNNER_DESKTOP_<SISTEMA>`. Consola la cambia con `gh variable set` | Decidido |
+| Sin valor por defecto: una variable que falta hace fallar el job, y `verificar.py --variables` comprueba que cada job tenga la suya, con un valor de su sistema, como ya hace con las `RELEASE_` | Decidido |
+| Un repositorio público solo elige GitHub: en él, un pull request de cualquiera correría en la máquina. `verificar.py` lo rechaza | Decidido |
 
 ### 2. En qué máquina está cada runner propio
 
@@ -52,6 +51,8 @@ abiertos, dominio, proxy ni IPv6.
 | :--- | :--- |
 | Reparto inicial | Las tareas de Linux, en un runner propio. Las de Windows y macOS, en GitHub: con Linux fuera usan ~1,400 de los 2,000 minutos |
 | Instalación | Un programa de Canone, que corre Consola |
+| Registro | Un runner por repositorio en cada máquina, que el programa registra en los 16. Sin organización |
+| Windows cuando se acaba el cupo | Sus tareas pasan a un runner propio de Windows |
 | Primera máquina | Un VPS para el runner de Linux, con Debian 13 y el mínimo de la tabla de máquinas |
 | La corrida semanal de `ci.yml` ([repositorio.md](../repositorio.md#ci)) | Se queda: el OWASP Top 10 pide vigilar sin pausa las vulnerabilidades de los componentes ([A03:2025](https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures)), y sin ella un repositorio sin commits no se vuelve a auditar. Arranca los 16 repositorios a la vez, el lunes a las 13:00 UTC: se mide el primer lunes en el runner propio, y si satura la máquina, cada repositorio pasa a una hora distinta |
 
@@ -60,7 +61,8 @@ abiertos, dominio, proxy ni IPv6.
 | Qué | Decisión |
 | :--- | :--- |
 | PostgreSQL y Valkey del job `server` | Sin Docker. La máquina tiene los paquetes de Debian que instala producción (`postgresql`, `postgresql-17-postgis-3`, `valkey-server`), y cada job levanta su propia instancia de cada uno en una carpeta temporal y un puerto libre (`initdb` y `pg_ctl`; `valkey-server --port`), y la borra al terminar. Lo hace un script de Canone que reemplaza los `services:` de la plantilla y sirve igual en GitHub, donde antes instala los paquetes |
-| Sistema | Debian 13, como producción y la distro `Testing`. Antes se comprueba en `Testing` que `actions/setup-python` y las dependencias de Playwright funcionen ahí; si `setup-python` no da Python para Debian, lo instala uv |
+| Sistema | Debian 13, como producción y la distro `Testing` |
+| Python | Lo da uv, con `astral-sh/setup-uv` y su `python-version`, en vez de `actions/setup-python`, que no tiene Python para Debian 13. Al construir se revisan los pasos que llaman `python3` directo, que en GitHub dejarían de tomar el Python de `setup-python` |
 | Permisos | El usuario del runner no tiene `sudo`. La base trae los paquetes que los jobs instalan con `apt` (`libegl1`, `xvfb`, los de Playwright y los de Flet), y esos pasos corren solo en GitHub, con `if: runner.environment == 'github-hosted'` |
 | Disco | El runner es persistente, para conservar sus cachés, y un timer de systemd borra cada semana las versiones y cachés viejas |
 
@@ -69,19 +71,12 @@ abiertos, dominio, proxy ni IPv6.
 | Qué | Decisión |
 | :--- | :--- |
 | Cuenta | La que pone el runner, `NETWORK SERVICE`. Puede leer y cambiar `E:\Git`, que da permiso de modificar a «Usuarios autenticados»; se acepta, porque el código del CI es del usuario |
-| `bash` | Los jobs usan `shell: bash`, y en la PC de desarrollo el primer `bash` del PATH es el de WSL (`C:\Windows\system32\bash.exe`). El programa pone `C:\Program Files\Git\bin` primero en el PATH del servicio, y la primera corrida comprueba que el job corre en Windows |
-| Python | Antes se comprueba que `actions/setup-python` instale Python con la cuenta del runner; si no, lo instala uv |
+| `bash` | Los jobs usan `shell: bash`, y en la PC de desarrollo el runner toma el `bash` de WSL (`C:\Windows\system32\bash.exe`). El programa escribe en el `.env` del runner un `PATH` con `C:\Program Files\Git\bin` primero |
+| Python | Lo da uv, como en Linux: `actions/setup-python` no instala sin permisos de administrador |
 | Build Tools | Las piden solo los `.exe` de los releases (`dumpbin` de `pyside6-deploy` y el compilador de Nuitka), y esas tareas van por defecto en GitHub, que las trae. El programa no las instala: comprueba que estén en la máquina que tome tareas de release. La PC de desarrollo tiene Visual Studio Build Tools 2022 con MSVC x64 |
 | Cuándo está prendido | En la PC de desarrollo, solo cuando Consola lo arranca; en una PC dedicada, como servicio siempre prendido |
 | Windows Update | Las horas activas cubren las horas en que se hace push, para que un reinicio no corte un job |
 | Disco | Una tarea programada borra cada semana las versiones y cachés viejas |
-
-## Propuestas abiertas
-
-| Pregunta | Opciones | Recomendación |
-| :--- | :--- | :--- |
-| Registro | Un runner por repositorio en cada máquina (16) / pasar los privados a una organización y registrar uno para todos | 16, con el programa |
-| Windows cuando se acaba el cupo | Pasar sus tareas a un runner propio de Windows / tarjeta en GitHub con un límite (hasta ~7 US$/mes) | Runner propio |
 
 ## Qué se construye
 
@@ -139,15 +134,31 @@ excedente costaría ~21 US$/mes (Linux a 0.006 y Windows a 0.010 por minuto, men
 Linux en un runner propio, Windows y macOS caben en el cupo y solo se paga la máquina. Al ritmo de
 noviembre todo cabe en el cupo.
 
+## Pruebas (2026-12-12)
+
+Con un repositorio privado de prueba, ya borrado, un runner de Linux en la distro `Testing` y uno de
+Windows en la PC de desarrollo, corrido con la cuenta del usuario.
+
+| Qué | Resultado |
+| :--- | :--- |
+| Cuenta bloqueada | Los jobs en runners propios corren en un privado aunque GitHub bloquee los suyos por el cupo |
+| `runs-on: ${{ fromJSON(vars.X) }}` | Toma el runner de la variable. Si la variable falta, el job no se crea y la corrida falla: «This run likely failed because of a workflow file issue» |
+| `actions/setup-python` en Debian 13 | Falla: «The version '3.13' with architecture 'x64' was not found for debian 13» |
+| `actions/setup-python` en Windows sin administrador | Falla al borrar claves de `HKEY_LOCAL_MACHINE`: «PermissionDenied» |
+| Python de uv | En los dos, `setup-uv` con `python-version: "3.13"` y `uv run --no-project python` dan Python 3.13.5 |
+| `bash` en Windows | Sin cambios, el runner toma el de WSL y el paso falla. Con el `PATH` del `.env` del runner, toma el de Git (`MINGW64_NT-10.0-19045`) |
+| PostgreSQL y Valkey por job | Con los paquetes de Debian 13, `initdb`, `pg_ctl`, `CREATE EXTENSION postgis` (PostGIS 3.5.2, PostgreSQL 17) y `valkey-server --port` responden en 5 s, casi todo de `initdb`. Valkey avisa que falta `vm.overcommit_memory = 1`, que la base de la máquina tiene que poner, como en producción |
+| Playwright en Debian 13 | Playwright 1.66 abre Chromium headless con los paquetes de `setup.sh` |
+| Runner en WSL | Al cerrarse la última sesión, WSL apaga la distro aunque el runner corra como servicio de systemd, y el runner queda desconectado |
+
 ## Por verificar
 
-- Que `runs-on` acepte `fromJSON(vars.X)` y que una variable que falta haga fallar el job.
-- En la PC de desarrollo, si WSL apaga la distro del runner cuando nadie la usa, aunque corra
-  systemd.
+- `actions/setup-python` con `NETWORK SERVICE`: instalar el servicio pide una consola de
+  administrador. Con uv no hace falta.
+- Cuánto espera en la cola un job sin runner conectado (se lee 24 horas).
 - El cobro de 0.002 US$ por minuto a los runners propios en privados, anunciado para marzo de 2026 y
   postergado: con este volumen serían ~8.6 US$/mes.
-- Cuánto espera en la cola un job sin runner conectado (se lee 24 horas).
-- La velocidad: correr el CI de un repositorio en el runner propio y compararlo con GitHub.
+- La velocidad contra GitHub: con la cuenta bloqueada no se puede correr el mismo job allá.
 
 ## Mientras tanto
 

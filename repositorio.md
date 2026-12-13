@@ -87,7 +87,7 @@ Cada workflow da al token `contents: read`, y solo el job que sube archivos a un
 
 Los workflows usan las acciones y los contenedores de [stack.md](stack.md#ci).
 
-Un job corre igual en una máquina de GitHub y en un runner propio, que no tiene Docker ni `sudo`:
+Un job corre igual en una máquina de GitHub y en un [runner propio](plataformas/runner.md), que no tiene Docker ni `sudo`:
 
 - Un job no usa `services:`. El PostgreSQL y el Valkey del job `server` los levanta `scripts/services.py`, con los paquetes de la máquina, en una carpeta temporal y un puerto libre, y los borra al terminar.
 - Un paso que instala con `sudo` corre solo en GitHub, con `if: runner.environment == 'github-hosted'`: el runner propio ya tiene esos paquetes. En GitHub, uno de esos pasos instala PostgreSQL 17 con PostGIS y Valkey antes de `services.py`.

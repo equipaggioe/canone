@@ -281,6 +281,16 @@ Página: [qt.md](plataformas/qt.md). Se suma a [Python](#python).
 | imageio | 2.38.2 | [Entrega](plataformas/qt.md#entrega) |
 | patchelf | 0.19.3.0 | [Entrega](plataformas/qt.md#entrega) |
 
+## Runner
+
+Página: [runner.md](plataformas/runner.md).
+
+| Se usa | Versión | Para |
+| :--- | :--- | :--- |
+| Debian | 13 | [Máquina](plataformas/runner.md#máquina) |
+| `actions/runner`, la que registra `runner.py` | 2.339.0 | [Proyecto](plataformas/runner.md#proyecto) |
+| Las herramientas de línea de comandos de Android | 16111833 | [Máquina](plataformas/runner.md#máquina) |
+
 ## CI
 
 Página: [repositorio.md](repositorio.md#ci). Los contenedores corresponden a Debian 13.

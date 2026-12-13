@@ -39,6 +39,7 @@ El resto de este documento dice cómo se escribe y cómo se revisa una página.
 | [java.md](java.md) | Una pieza en Java que solo llama el servidor, en la misma máquina | — |
 | [despliegue.md](despliegue.md) | La configuración del servidor | — |
 | [nat.md](nat.md) | Una máquina sin IPv4 propia, detrás del NAT del proveedor | `despliegue.md` |
+| [runner.md](runner.md) | Una máquina propia que corre los jobs de GitHub Actions | — |
 
 ### Alcance
 

@@ -4,10 +4,10 @@ on:
   push:
     branches: [main]
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/scripts/services.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
   pull_request:
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/scripts/services.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
 
 jobs:
   exposure:
@@ -271,6 +271,33 @@ jobs:
       - run: >-
           sudo systemd-run --machine=machine --wait --pipe --quiet --setenv=UV_CACHE_DIR=/var/cache/uv-ci
           sh /canone/scripts/infra/${{ matrix.script }} /canone
+      - if: failure()
+        run: sudo journalctl --machine=machine --no-pager --priority=info -n 300
+
+  # plataformas/runner.md: runner.py on a Debian 13 booted by systemd-nspawn, with the network of
+  # the runner, which apt and the downloads need.
+  runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: >-
+          sudo apt-get update && sudo apt-get install --yes --no-install-recommends
+          debootstrap systemd-container debian-archive-keyring
+      - run: >-
+          sudo debootstrap --variant=minbase --include=systemd,systemd-sysv,dbus,sudo,ca-certificates,python3
+          trixie /var/lib/machines/machine http://deb.debian.org/debian
+      - run: >-
+          sudo systemd-run --unit=machine --setenv=SYSTEMD_NSPAWN_API_VFS_WRITABLE=1
+          systemd-nspawn --boot --machine=machine --directory=/var/lib/machines/machine
+          --resolv-conf=copy-host --bind-ro="$PWD:/canone"
+      - run: |
+          for attempt in $(seq 120); do
+            state=$(sudo systemctl --machine=machine is-system-running --wait 2> /dev/null) && break
+            if [ "$state" = degraded ]; then sudo systemctl --machine=machine --failed; break; fi
+            sleep 1
+          done
+          echo "$state"
+      - run: sudo systemd-run --machine=machine --wait --pipe --quiet sh /canone/scripts/infra/runner.sh /canone
       - if: failure()
         run: sudo journalctl --machine=machine --no-pager --priority=info -n 300
 

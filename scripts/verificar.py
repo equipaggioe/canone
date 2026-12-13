@@ -1044,6 +1044,16 @@ PROGRAMAS = [
     ("plantilla/scripts/java.py", r'"google-java-format",\s+"([^"]+)"', STACK["Java"]["google-java-format"]),
     ("plantilla/scripts/play.py", r"google-auth(?:\[\w+\])?==([\d.]+)", STACK["FastAPI"]["google-auth"]),
     ("plantilla/scripts/play.py", r'required-version = "==([^"]+)"', UV),
+    ("plantilla/runner/runner.py", r'^VERSION = "([^"]+)"', STACK["Runner"]["actions/runner"]),
+    (
+        "plantilla/runner/runner.py",
+        r"commandlinetools-linux-(\d+)_latest",
+        STACK["Runner"]["Las herramientas de línea de comandos de Android"],
+    ),
+    # runner.md, «Máquina»: los paquetes que piden la Playwright y la Flet de stack.md.
+    ("plantilla/runner/runner.py", r"of Playwright ([\d.]+) for", STACK["FastAPI"]["Playwright"]),
+    ("plantilla/runner/runner.py", r"of Flet ([\d.]+)\.", STACK["Flet"]["Flet"]),
+    ("plantilla/runner/runner.py", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
     ("plantilla/scripts/services.py", r"/usr/lib/postgresql/(\d+)/bin", STACK["PostgreSQL"]["PostgreSQL"]),
     ("plantilla/.github/workflows/ci.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
     (".github/workflows/infra.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),

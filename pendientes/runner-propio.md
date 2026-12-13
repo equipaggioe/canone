@@ -1,6 +1,6 @@
 # El CI en runners propios, con cada tarea donde se elija
 
-Tema pendiente: **decidido, sin construir**. El 2026-12-12 el usuario eligió correr el CI y
+Tema pendiente: **en construcción**. El 2026-12-12 el usuario eligió correr el CI y
 los releases de los repositorios privados en runners propios, para no depender de los minutos que
 GitHub da gratis, y que todo sea elegible e intercambiable. Se construye desde Canone, con su parte
 en Consola.
@@ -102,6 +102,24 @@ abiertos, dominio, proxy ni IPv6.
 | Quitar runner | Lo mismo, para dar de baja |
 | Dónde corre | Muestra, por repositorio, cada tarea con su valor, y lo cambia |
 | Publicar versión | Sin cambios: sigue `release.yml` con `gh run view` corra donde corra. Antes de crear el tag, avisa si una tarea del release apunta a un runner propio desconectado |
+
+## Construido (2026-12-12)
+
+| Qué | Dónde |
+| :--- | :--- |
+| El PostgreSQL y el Valkey de cada job, sin `services:` | `plantilla/scripts/services.py`, canónico con `server/`; el job `server` de `ci.yml` de la plantilla y de `infra.yml` de Canone |
+| Los pasos con `sudo` (`apt`, `playwright install-deps`, KVM), solo en GitHub | `ci.yml` y `release.yml` de la plantilla |
+| La comprobación de los dos puntos anteriores y de la copia de `services.py` | `verificar.py`, en cada repositorio y con `--canone` en la plantilla |
+| El programa de la máquina Linux: base, cuenta `runner`, registro por repositorio, servicio, limpieza semanal y WSL | `plantilla/runner/runner.py`, con su prueba `scripts/infra/runner.sh` |
+| Las convenciones | `plataformas/runner.md`, «CI» de `repositorio.md` y el bloque «Runner» de `stack.md` |
+
+## Por decidir
+
+| Qué | Propuesta |
+| :--- | :--- |
+| El nombre de la variable de cada tarea, porque `ci.yml` y `release.yml` pueden tener un job con el mismo nombre | Abierta: por workflow (`RUNNER_CI_<JOB>`, `RUNNER_RELEASE_<JOB>`), una por nombre de job, o nombres únicos |
+| De dónde sale Python | `python.md` pide `python-preference = "only-system"`, y con él uv no usa el Python que instala `setup-uv` con `python-version`: `uv run` falla con «the Python preference is set to 'only system'» (corrida 49064707547 de canone-pruebas). Propuesta: `setup-python` solo en GitHub; en un runner Linux, el `python3` de Debian 13, el de producción; en uno Windows, el programa instala Python 3.13 |
+| Las versiones del job `server` en GitHub | Con los paquetes, GitHub (Ubuntu 26.04) da PostGIS 3.7.0 y Valkey 9.0.6, y producción, 3.5.2 y 8.1.1, contra «Versiones» de `stack.md` |
 
 ## Estado (verificado 2026-12-12)
 

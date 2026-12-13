@@ -33,33 +33,26 @@ jobs:
     defaults:
       run:
         working-directory: server
-    services:
-      postgres:
-        image: postgis/postgis:17-3.5
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-      valkey:
-        image: valkey/valkey:8.1
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
+      # repositorio.md, «CI»: the PostgreSQL and the Valkey of the job, from the packages of the
+      # machine. The machines of GitHub have neither.
+      - if: runner.environment == 'github-hosted'
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-17-postgis-3 valkey-server
+      - run: python3 scripts/services.py start
+        working-directory: .
       - run: |
           folder="$RUNNER_TEMP/credentials"
           mkdir "$folder"
-          printf %s postgresql+asyncpg://postgres:postgres@localhost:5432/PRODUCTO > "$folder/app_database_url"
+          printf %s "postgresql+asyncpg://postgres:postgres@localhost:$PGPORT/PRODUCTO" > "$folder/app_database_url"
           printf %s test-health-token > "$folder/app_health_token"
           printf %s "{}" > "$folder/app_min_client_versions"
           printf %s 3q6Yv1nOQ9i1mXk0jv4XrQ7Wl8l7z3p2c4b5a6d7e8E > "$folder/app_refresh_key"
           printf %s producto.example > "$folder/app_domain"
           printf %s '["android:apk-key-hash:test"]' > "$folder/app_app_origins"
-          printf %s valkey://localhost:6379/0 > "$folder/app_valkey_url"
+          printf %s "valkey://localhost:$VALKEY_PORT/0" > "$folder/app_valkey_url"
           printf %s ayuda@producto.example > "$folder/app_contact"
           printf %s test-equipaggio-key > "$folder/app_equipaggio_key"
           printf %s whpk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= > "$folder/app_equipaggio_webhook_key"
@@ -71,7 +64,7 @@ jobs:
           echo "CREDENTIALS_DIRECTORY=$folder" >> "$GITHUB_ENV"
           # The migrations log in as the owner of the schema, as in production.
           cp -r "$folder" "$RUNNER_TEMP/owner"
-          printf %s postgresql+asyncpg://PRODUCTO_owner:owner@localhost:5432/PRODUCTO > "$RUNNER_TEMP/owner/app_database_url"
+          printf %s "postgresql+asyncpg://PRODUCTO_owner:owner@localhost:$PGPORT/PRODUCTO" > "$RUNNER_TEMP/owner/app_database_url"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -97,14 +90,14 @@ jobs:
           uv run pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/req.txt"
       # The roles and the database install.py creates.
       - run: |
-          psql postgresql://postgres:postgres@localhost:5432/postgres -c "CREATE ROLE PRODUCTO" \
+          psql -d postgres -c "CREATE ROLE PRODUCTO" \
             -c "CREATE ROLE PRODUCTO_owner LOGIN PASSWORD 'owner'" -c "CREATE ROLE PRODUCTO_read" \
             -c "CREATE DATABASE PRODUCTO OWNER PRODUCTO_owner"
-          psql postgresql://postgres:postgres@localhost:5432/PRODUCTO \
+          psql -d PRODUCTO \
             -c "ALTER DEFAULT PRIVILEGES FOR ROLE PRODUCTO_owner IN SCHEMA public GRANT SELECT ON TABLES TO PRODUCTO_read"
       # Only in a server that stores geography and declares geoalchemy2: without geoalchemy2,
       # alembic check proposes to drop the tables of PostGIS.
-      - run: psql postgresql://postgres:postgres@localhost:5432/PRODUCTO -c "CREATE EXTENSION postgis"
+      - run: psql -d PRODUCTO -c "CREATE EXTENSION postgis"
       # The migrations and the seeders, as deploy.py runs them.
       - run: uv run python -m app.tasks migrate
         env:
@@ -125,6 +118,9 @@ jobs:
           PYTHONWARNDEFAULTENCODING: "1"
       - if: failure()
         run: cat "$RUNNER_TEMP/PIEZA_JAVA.log"
+      - if: always()
+        run: python3 scripts/services.py stop
+        working-directory: .
 
   desktop:
     runs-on: ubuntu-latest
@@ -135,8 +131,9 @@ jobs:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v7
-      # Qt loads libEGL, which the runner image does not have.
-      - run: sudo apt-get update && sudo apt-get install -y libegl1
+      # Qt loads libEGL, which the machines of GitHub do not have.
+      - if: runner.environment == 'github-hosted'
+        run: sudo apt-get update && sudo apt-get install -y libegl1
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -187,7 +184,8 @@ jobs:
           channel: stable
           flutter-version: 3.47.9
       - run: uv sync --locked
-      - run: >-
+      - if: runner.environment == 'github-hosted'
+        run: >-
           sudo apt-get update && sudo apt-get install -y xvfb
           $(uv run flet --version --json | jq -r '.linux_dependencies | join(" ")')
       # flet build packages src/ as it is: the generated models are committed, and must be current.
@@ -239,7 +237,9 @@ jobs:
       - run: pnpm exec knip --dependencies
       - run: pnpm exec svelte-check --fail-on-warnings
       - run: pnpm exec vitest run
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install chromium
+      - if: runner.environment == 'github-hosted'
+        run: pnpm exec playwright install-deps chromium
       - run: pnpm exec playwright test
 
   flutter:
@@ -294,7 +294,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew ktlintCheck lint testDebugUnitTest buildHealth
       # plataformas/android.md, «Pruebas»: the managed device needs KVM.
-      - run: |
+      - if: runner.environment == 'github-hosted'
+        run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm

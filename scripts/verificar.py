@@ -885,6 +885,53 @@ def versiones_uv(repo: Path) -> list[str]:
     return fallas
 
 
+# repositorio.md, «CI»: un job corre igual en una máquina de GitHub y en un runner propio, que no
+# tiene Docker ni sudo. Un paso es la línea «- » a la sangría de los pasos y las que le siguen.
+SERVICIOS = re.compile(r"^    services:", re.M)
+PASO = re.compile(r"^(\s*)- ")
+
+
+def pasos(texto: str) -> list[tuple[int, str]]:
+    """Devuelve cada paso de los jobs, con el número de su primera línea."""
+    encontrados: list[tuple[int, list[str]]] = []
+    en_pasos = False
+    sangria = None
+    for numero, linea in enumerate(texto.splitlines(), start=1):
+        # Una clave del workflow o de un job cierra los pasos; steps: los abre.
+        if re.match(r"^ {0,4}\S", linea):
+            en_pasos = re.match(r"^    steps:\s*$", linea) is not None
+            sangria = None
+            continue
+        if not en_pasos:
+            continue
+        coincide = PASO.match(linea)
+        if coincide and len(coincide[1]) == (sangria or len(coincide[1])):
+            sangria = len(coincide[1])
+            encontrados.append((numero, [linea]))
+        elif encontrados:
+            encontrados[-1][1].append(linea)
+    return [(numero, "\n".join(lineas)) for numero, lineas in encontrados]
+
+
+def runner_propio(repo: Path) -> list[str]:
+    fallas = []
+    for nombre in ("ci.yml", "release.yml"):
+        ruta = repo / ".github/workflows" / nombre
+        if not ruta.exists():
+            continue
+        texto = ruta.read_text(encoding="utf-8")
+        if SERVICIOS.search(texto):
+            fallas.append(f"repositorio.md: {nombre} usa services:, que un runner propio no tiene")
+        for numero, paso in pasos(texto):
+            # playwright install --with-deps instala con sudo.
+            if re.search(r"\bsudo\b|--with-deps", paso) and "runner.environment == 'github-hosted'" not in paso:
+                fallas.append(
+                    f"repositorio.md: el paso de {nombre}:{numero} usa sudo sin "
+                    "if: runner.environment == 'github-hosted'"
+                )
+    return fallas
+
+
 # plataformas/python.md, «Proyecto»: las dependencias y la configuración de pytest van en el
 # pyproject.toml de la pieza. Cualquiera de los archivos de pytest le gana aunque esté vacío.
 SUELTOS = ("requirements.txt", "pytest.ini", ".pytest.ini", "pytest.toml", ".pytest.toml")
@@ -997,6 +1044,9 @@ PROGRAMAS = [
     ("plantilla/scripts/java.py", r'"google-java-format",\s+"([^"]+)"', STACK["Java"]["google-java-format"]),
     ("plantilla/scripts/play.py", r"google-auth(?:\[\w+\])?==([\d.]+)", STACK["FastAPI"]["google-auth"]),
     ("plantilla/scripts/play.py", r'required-version = "==([^"]+)"', UV),
+    ("plantilla/scripts/services.py", r"/usr/lib/postgresql/(\d+)/bin", STACK["PostgreSQL"]["PostgreSQL"]),
+    ("plantilla/.github/workflows/ci.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
+    (".github/workflows/infra.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
     ("scripts/infra/browser.sh", r"playwright==([\d.]+)", STACK["FastAPI"]["Playwright"]),
 ]
 METASPACE = "-XX:MaxMetaspaceSize=2g"
@@ -1488,6 +1538,8 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
     # Un repositorio sin server/ no tiene por qué tener sus archivos canónicos.
     if (repo / "server").is_dir():
         pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in CANONICOS)
+        # repositorio.md, «CI»: el PostgreSQL y el Valkey del job server.
+        pares.append(("scripts/services.py", PLANTILLA / "scripts/services.py"))
     if (repo / "server/src/app/models/account").is_dir() or cuentas:
         pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in CUENTAS)
 
@@ -1598,6 +1650,7 @@ def revisar(repo: Path) -> list[str]:
                 "repositorio.md: .github/workflows/ci.yml no tiene el job canone con verificar.py --variables"
             )
 
+    fallas.extend(runner_propio(repo))
     fallas.extend(configuracion_suelta(repo))
 
     servidor = repo / "server"
@@ -1927,6 +1980,7 @@ def main() -> int:
         fallas += versiones_programas()
         fallas += versiones_workflows(PLANTILLA, PAGINAS)
         fallas += versiones_workflows(CANONE, PAGINAS)
+        fallas += runner_propio(PLANTILLA)
         fallas += negaciones(CANONE, listar(CANONE))
         fallas += bloqueo()
         fallas += mapa()

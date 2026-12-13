@@ -87,6 +87,11 @@ Cada workflow da al token `contents: read`, y solo el job que sube archivos a un
 
 Los workflows usan las acciones y los contenedores de [stack.md](stack.md#ci).
 
+Un job corre igual en una máquina de GitHub y en un runner propio, que no tiene Docker ni `sudo`:
+
+- Un job no usa `services:`. El PostgreSQL y el Valkey del job `server` los levanta `scripts/services.py`, con los paquetes de la máquina, en una carpeta temporal y un puerto libre, y los borra al terminar.
+- Un paso que instala con `sudo` corre solo en GitHub, con `if: runner.environment == 'github-hosted'`: el runner propio ya tiene esos paquetes. En GitHub, uno de esos pasos instala PostgreSQL 17 con PostGIS y Valkey antes de `services.py`.
+
 `ci.yml` lleva el job `canone`, que corre `scripts/verificar.py` de Canone con las variables del repositorio: sin él, nadie comprueba en CI las convenciones verificables ni las variables de [Distribución](plataformas/transversal.md#distribución).
 
 Una convención que puede verificarse automáticamente se agrega junto con lo que la verifica ([README.md](README.md#principios)).
@@ -101,3 +106,5 @@ Una convención que puede verificarse automáticamente se agrega junto con lo qu
 | Cada línea de `permissions`, una función que acepta `install.py --allow` | [scripts/verificar.py](scripts/verificar.py) |
 | Un script de `sh` con `set -e` no niega con `!` | [scripts/verificar.py](scripts/verificar.py) |
 | `ci.yml`, con su corrida semanal y el job `canone` | [scripts/verificar.py](scripts/verificar.py) |
+| `ci.yml` y `release.yml`, sin `services:` y con cada paso que usa `sudo` solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
+| `scripts/services.py` sin editar, con `server/` | [scripts/verificar.py](scripts/verificar.py) |

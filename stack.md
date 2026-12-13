@@ -295,8 +295,6 @@ Página: [repositorio.md](repositorio.md#ci). Los contenedores corresponden a De
 | `pnpm/action-setup` | v6 |
 | `gradle/actions/setup-gradle` | v6 |
 | `subosito/flutter-action` | v2 |
-| El contenedor `postgis/postgis` | 17-3.5 |
-| El contenedor `valkey/valkey` | 8.1 |
 | El contenedor `debian` | trixie |
 
 ## Cumplimiento

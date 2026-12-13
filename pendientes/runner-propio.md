@@ -110,16 +110,13 @@ abiertos, dominio, proxy ni IPv6.
 | El PostgreSQL y el Valkey de cada job, sin `services:` | `plantilla/scripts/services.py`, canónico con `server/`; el job `server` de `ci.yml` de la plantilla y de `infra.yml` de Canone |
 | Los pasos con `sudo` (`apt`, `playwright install-deps`, KVM), solo en GitHub | `ci.yml` y `release.yml` de la plantilla |
 | La comprobación de los dos puntos anteriores y de la copia de `services.py` | `verificar.py`, en cada repositorio y con `--canone` en la plantilla |
-| El programa de la máquina Linux: base, cuenta `runner`, registro por repositorio, servicio, limpieza semanal y WSL | `plantilla/runner/runner.py`, con su prueba `scripts/infra/runner.sh` |
+| El programa de la máquina Linux: base, cuenta `runner`, registro por repositorio, servicio, limpieza semanal y WSL | `plantilla/runner/runner.py`, con su prueba `scripts/infra/runner.sh`. El 2026-12-13, en un Debian 13 nuevo de systemd-nspawn, registró `machine-linux` en un repositorio privado de prueba, corrió el job `server` de la plantilla (488 pruebas, Python 3.13.5 de Debian, cuenta sin `sudo`) y lo dio de baja |
 | El `runs-on` de cada job desde `RUNNER_<JOB>`, la matriz de escritorio desde `RUNNER_DESKTOP_<SISTEMA>` y `setup-python` solo en GitHub | `ci.yml` y `release.yml` de la plantilla; `verificar.py` comprueba el `runs-on`, y con `--variables` cada `RUNNER_`, y solo GitHub en un repositorio público |
 | El programa de la PC Windows: Git for Windows, Python 3.13, registro por repositorio como servicio de `NETWORK SERVICE`, `-Manual`, `-Release`, horas activas y limpieza semanal | `plantilla/runner/runner.ps1`, sin probar en una consola de administrador |
+| En GitHub, el job `server` corre en `debian:trixie`, con PostGIS 3.5.2, Valkey 8.1.1 y Python 3.13 de Debian, como producción: sin él, Ubuntu 26.04 daba PostGIS 3.7.0 y Valkey 9.0.6 (decidido el 2026-12-13) | `ci.yml` de la plantilla, `services.py` como root, y `verificar.py` |
 | Las convenciones | `plataformas/runner.md`, «CI» de `repositorio.md` y el bloque «Runner» de `stack.md` |
-
-## Por decidir
-
-| Qué | Propuesta |
-| :--- | :--- |
-| Las versiones del job `server` en GitHub | Con los paquetes, GitHub (Ubuntu 26.04) da PostGIS 3.7.0 y Valkey 9.0.6, y producción, 3.5.2 y 8.1.1, contra «Versiones» de `stack.md` |
+| La migración de banditore, cadenza, concordia, equipaggio, percorso, posta, presenze, raccolta, servizio y consola, y sus variables `RUNNER_` en GitHub: Linux al runner propio, Windows y macOS en GitHub, y consola, pública, todo en GitHub (2026-12-13). Los jobs de Linux de los privados esperan en la cola hasta que el VPS tenga su runner | Cada repositorio; `verificar.py --variables` no da ningún incumplimiento de los runners. El job `canone` de servizio sigue con `OWNER/canone` y sin `--variables` |
+| «Instalar runner», «Quitar runner», «Runners de esta PC» (mantiene viva la distro de WSL siguiendo su journal), «Dónde corre» y el aviso de «Publicar versión» | Consola, `services/tasks/runners.py`; sin probar el registro contra GitHub |
 
 ## Estado (verificado 2026-12-12)
 

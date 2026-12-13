@@ -29,6 +29,8 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+# With -File, a list arrives as one text: a,b is two repositories either way.
+$Repositories = @($Repositories -split "," | Where-Object { $_ })
 
 # runner.md, «Runner»: the version that registers; it updates itself after.
 $version = "2.339.0"
@@ -92,7 +94,8 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") {
     throw "runner.ps1 installs only on x64."
 }
-$tokens = Read-Tokens
+# @(): a function returns one token as a text, and $tokens[0] would be its first letter.
+$tokens = @(Read-Tokens)
 
 if ($Action -eq "remove") {
     for ($i = 0; $i -lt $Repositories.Count; $i++) {

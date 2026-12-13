@@ -95,7 +95,9 @@ Cada job corre donde dice la variable `RUNNER_<JOB>` del repositorio, con el nom
 Un job corre igual en una máquina de GitHub y en un runner propio, que no tiene Docker ni `sudo`:
 
 - Un job no usa `services:`. El PostgreSQL y el Valkey del job `server` los levanta `scripts/services.py`, con los paquetes de la máquina, en una carpeta temporal y un puerto libre, y los borra al terminar.
-- Un paso que instala con `sudo` corre solo en GitHub, con `if: runner.environment == 'github-hosted'`: el runner propio ya tiene esos paquetes. En GitHub, uno de esos pasos instala PostgreSQL 17 con PostGIS y Valkey antes de `services.py`.
+- Un paso que instala con `sudo` corre solo en GitHub, con `if: runner.environment == 'github-hosted'`: el runner propio ya tiene esos paquetes.
+- En GitHub, el job `server` corre en el contenedor `debian:trixie`, que instala con `apt` los paquetes de Debian 13 que usa: así tiene PostgreSQL, PostGIS, Valkey y Python en las versiones de producción, como un runner propio ([stack.md](stack.md#versiones)). Las máquinas de GitHub son Ubuntu, con otras versiones de esos paquetes.
+- Un contenedor corre solo en GitHub, con la condición sobre la variable de su job: `container: ${{ startsWith(vars.RUNNER_<JOB>, '"') && 'debian:trixie' || '' }}`.
 - `actions/setup-python` corre solo en GitHub, con la misma condición: el runner propio usa el Python de su sistema ([runner.md](plataformas/runner.md#máquina)).
 
 `ci.yml` lleva el job `canone`, que corre `scripts/verificar.py` de Canone con las variables del repositorio: sin él, nadie comprueba en CI las convenciones verificables ni las variables de [Distribución](plataformas/transversal.md#distribución).
@@ -113,5 +115,5 @@ Una convención que puede verificarse automáticamente se agrega junto con lo qu
 | Un script de `sh` con `set -e` no niega con `!` | [scripts/verificar.py](scripts/verificar.py) |
 | `ci.yml`, con su corrida semanal y el job `canone` | [scripts/verificar.py](scripts/verificar.py) |
 | El `runs-on` de cada job con su `RUNNER_<JOB>`; cada variable con uno de los seis valores, de macOS en un job que construye para iOS o macOS y del sistema en la matriz de escritorio; ninguna `RUNNER_` que no es de un job, y solo GitHub en un repositorio público | [scripts/verificar.py](scripts/verificar.py), con `--variables` en el job `canone` |
-| `ci.yml` y `release.yml`, sin `services:` y con cada paso que usa `sudo` o `setup-python` solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
+| `ci.yml` y `release.yml`, sin `services:`, con cada paso que usa `sudo` o `setup-python` y cada contenedor solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
 | `scripts/services.py` sin editar, con `server/` | [scripts/verificar.py](scripts/verificar.py) |

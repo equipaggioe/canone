@@ -970,6 +970,15 @@ def runner_propio(repo: Path) -> list[str]:
             esperado = f"${{{{ fromJSON(vars.{variable_runner(job)}) }}}}"
             if runs_on is None or runs_on[1] not in (esperado, MATRIZ):
                 fallas.append(f"repositorio.md: el job {job} de {nombre} no lleva runs-on: {esperado}")
+            # Un contenedor corre solo en GitHub: el runner propio no tiene Docker.
+            contenedor = re.search(r"^    container:\s*(.+?)\s*$", cuerpo, re.M)
+            variable = variable_runner(job)
+            condicional = rf"\$\{{\{{ startsWith\(vars\.{variable}, '\"'\) && '[\w./:-]+' \|\| '' \}}\}}"
+            if contenedor and not re.fullmatch(condicional, contenedor[1]):
+                fallas.append(
+                    f"repositorio.md: el contenedor del job {job} de {nombre} no corre solo en GitHub, "
+                    f"con startsWith(vars.{variable}, '\"')"
+                )
     return fallas
 
 
@@ -1266,7 +1275,8 @@ def versiones_workflows(repo: Path, paginas: set[str]) -> list[str]:
         valores = set(re.findall(r"flutter-version:\s*[\"']?([^\"'\s]+)", texto))
         if esperados and "subosito/flutter-action" in usadas and valores != esperados:
             fallas.append(f"stack.md: {relativo} no declara flutter-version {' y '.join(sorted(esperados))}")
-        for contenedor, etiqueta in re.findall(r"\b(?:image|container):\s*[\"']?([\w./-]+):([\w.-]+)", texto):
+        # También el de un contenedor condicional, «&& 'debian:trixie' ||».
+        for contenedor, etiqueta in re.findall(r"(?:\b(?:image|container):\s*[\"']?|&& ')([\w./-]+):([\w.-]+)", texto):
             esperada = CONTENEDORES.get(contenedor, etiqueta)
             if etiqueta != esperada:
                 fallas.append(f"stack.md: {relativo} usa {contenedor}:{etiqueta}, no {esperada}")

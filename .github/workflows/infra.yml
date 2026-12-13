@@ -353,14 +353,16 @@ jobs:
   # Java and without geography. The URLs name the roles in lowercase, as PostgreSQL folds them.
   server:
     runs-on: ubuntu-latest
+    container: debian:trixie
     defaults:
       run:
         working-directory: plantilla/server
     steps:
+      - run: >-
+          apt-get update && apt-get install -y --no-install-recommends
+          ca-certificates git python3 postgresql-17-postgis-3 valkey-server
+        working-directory: .
       - uses: actions/checkout@v7
-      - run: |
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y postgresql-17-postgis-3 valkey-server
       - run: python3 ../scripts/services.py start
       - run: |
           folder="$RUNNER_TEMP/credentials"
@@ -383,9 +385,6 @@ jobs:
           echo "CREDENTIALS_DIRECTORY=$folder" >> "$GITHUB_ENV"
           cp -r "$folder" "$RUNNER_TEMP/owner"
           printf %s "postgresql+asyncpg://producto_owner:owner@localhost:$PGPORT/producto" > "$RUNNER_TEMP/owner/app_database_url"
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           version-file: plantilla/server/pyproject.toml

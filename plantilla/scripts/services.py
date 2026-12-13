@@ -5,7 +5,9 @@ r"""Start and stop the PostgreSQL and the Valkey of a job of the CI, with the pa
 
 The first creates a PostgreSQL 17 with PostGIS and a Valkey in $RUNNER_TEMP/services/, each on a free
 port of localhost, and writes PGHOST, PGPORT, PGUSER, PGPASSWORD and VALKEY_PORT to $GITHUB_ENV. The
-superuser is postgres, with the password postgres. It fails if the folder already exists.
+superuser is postgres, with the password postgres. It fails if the folder already exists. As root,
+in the container of GitHub, PostgreSQL runs with the account postgres of its package: initdb does
+not run as root.
 
 The second stops both and deletes the folder. A job runs it with `if: always()`: without the folder,
 nothing started, and it does nothing.
@@ -18,7 +20,6 @@ import os
 import shutil
 import socket
 import subprocess
-import tempfile
 from pathlib import Path
 
 # stack.md, «PostgreSQL»: the version of Debian 13, which postgresql-17-postgis-3 extends.
@@ -38,31 +39,44 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
+def as_owner(command: list[str | Path]) -> list[str]:
+    """Return the command as the account that owns PostgreSQL's data."""
+    command = [str(part) for part in command]
+    return ["runuser", "-u", USER, "--", *command] if os.geteuid() == 0 else command
+
+
 def start() -> None:
     root = folder()
     root.mkdir()
     data = root / "postgres"
-    with tempfile.NamedTemporaryFile("w", dir=root, delete=False) as secret:
-        secret.write(PASSWORD)
+    secret = root / "password"
+    secret.write_text(PASSWORD, encoding="utf-8")
+    if os.geteuid() == 0:
+        shutil.chown(root, USER)
+        shutil.chown(secret, USER)
     subprocess.run(
-        [
-            POSTGRES / "initdb",
-            f"--pgdata={data}",
-            f"--username={USER}",
-            f"--pwfile={secret.name}",
-            "--auth=scram-sha-256",
-            "--encoding=UTF8",
-            "--locale=C.UTF-8",
-        ],
+        as_owner(
+            [
+                POSTGRES / "initdb",
+                f"--pgdata={data}",
+                f"--username={USER}",
+                f"--pwfile={secret}",
+                "--auth=scram-sha-256",
+                "--encoding=UTF8",
+                "--locale=C.UTF-8",
+            ]
+        ),
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    os.remove(secret.name)
+    secret.unlink()
     postgres = free_port()
     # The socket goes in the folder: /run/postgresql/ belongs to the postgres of the machine.
     options = f"-c listen_addresses=localhost -c port={postgres} -c unix_socket_directories={root}"
     subprocess.run(
-        [POSTGRES / "pg_ctl", "start", "--wait", f"--pgdata={data}", f"--log={root / 'postgres.log'}", "-o", options],
+        as_owner(
+            [POSTGRES / "pg_ctl", "start", "--wait", f"--pgdata={data}", f"--log={root / 'postgres.log'}", "-o", options]
+        ),
         check=True,
         stdout=subprocess.DEVNULL,
     )
@@ -93,7 +107,7 @@ def stop() -> None:
         return
     if (root / "postgres" / "postmaster.pid").exists():
         subprocess.run(
-            [POSTGRES / "pg_ctl", "stop", "--wait", "--mode=fast", f"--pgdata={root / 'postgres'}"],
+            as_owner([POSTGRES / "pg_ctl", "stop", "--wait", "--mode=fast", f"--pgdata={root / 'postgres'}"]),
             check=True,
             stdout=subprocess.DEVNULL,
         )

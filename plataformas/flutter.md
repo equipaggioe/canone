@@ -290,6 +290,7 @@ Contrato: [transversal.md](transversal.md#errores).
 Contrato: [transversal.md](transversal.md#fechas).
 
 - Un `DateTime` que va al servidor está en UTC: `toIso8601String()` escribe una hora local sin su desfase. [Dart 3.14.0](https://raw.githubusercontent.com/dart-lang/sdk/3.14.0/sdk/lib/core/date_time.dart)
+- La zona horaria del dispositivo, que viaja con su nombre IANA, es `identifier` de `FlutterTimezone.getLocalTimezone()`, de flutter_timezone: `DateTime.timeZoneName` da lo que dice el sistema, una abreviatura como `CST` o un nombre como `Pacific Standard Time`, que no son nombres de la base IANA. [Dart 3.14.0](https://raw.githubusercontent.com/dart-lang/sdk/3.14.0/sdk/lib/core/date_time.dart)
 
 ## Idiomas
 

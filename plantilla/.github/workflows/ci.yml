@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   canone:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_CANONE) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -23,13 +23,22 @@ jobs:
           repository: equipaggioe/canone
           path: .canone
       # transversal.md, «Distribución»: verificar.py checks the RELEASE_ variable of each piece and
-      # platform, so a missing one fails instead of leaving the platform out.
+      # platform, so a missing one fails instead of leaving the platform out. repositorio.md, «CI»:
+      # and the RUNNER_ variable of each job, only of GitHub in a public repository.
       - env:
           VARIABLES: ${{ toJSON(vars) }}
-        run: python3 .canone/scripts/verificar.py --repo . --variables "$VARIABLES"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY" | jq -r .private)
+          case "$private" in
+            true) visibility= ;;
+            false) visibility=--publico ;;
+            *) echo "GitHub did not say whether $GITHUB_REPOSITORY is private" >&2; exit 1 ;;
+          esac
+          python3 .canone/scripts/verificar.py --repo . --variables "$VARIABLES" $visibility
 
   server:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_SERVER) }}
     defaults:
       run:
         working-directory: server
@@ -65,7 +74,9 @@ jobs:
           # The migrations log in as the owner of the schema, as in production.
           cp -r "$folder" "$RUNNER_TEMP/owner"
           printf %s "postgresql+asyncpg://PRODUCTO_owner:owner@localhost:$PGPORT/PRODUCTO" > "$RUNNER_TEMP/owner/app_database_url"
-      - uses: actions/setup-python@v7
+      # runner.md, «Máquina»: a runner of its own has the Python 3.13 of its system.
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -123,7 +134,7 @@ jobs:
         working-directory: .
 
   desktop:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_DESKTOP) }}
     defaults:
       run:
         working-directory: desktop
@@ -134,7 +145,8 @@ jobs:
       # Qt loads libEGL, which the machines of GitHub do not have.
       - if: runner.environment == 'github-hosted'
         run: sudo apt-get update && sudo apt-get install -y libegl1
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -166,13 +178,14 @@ jobs:
           PYTHONWARNDEFAULTENCODING: "1"
 
   flet:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_FLET) }}
     defaults:
       run:
         working-directory: PIEZA
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -214,7 +227,7 @@ jobs:
           PYTHONWARNDEFAULTENCODING: "1"
 
   web:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_WEB) }}
     defaults:
       run:
         working-directory: PIEZA
@@ -243,7 +256,7 @@ jobs:
       - run: pnpm exec playwright test
 
   flutter:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_FLUTTER) }}
     defaults:
       run:
         working-directory: PIEZA
@@ -265,7 +278,7 @@ jobs:
   # Not run yet: check it the first time a repository runs it on GitHub Actions.
   ios:
     if: vars.RELEASE_PIEZA_IOS == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_IOS) }}
     defaults:
       run:
         working-directory: PIEZA
@@ -281,7 +294,7 @@ jobs:
       - run: flutter build ios --no-codesign
 
   android:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_ANDROID) }}
     defaults:
       run:
         working-directory: mobile

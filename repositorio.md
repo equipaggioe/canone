@@ -87,10 +87,16 @@ Cada workflow da al token `contents: read`, y solo el job que sube archivos a un
 
 Los workflows usan las acciones y los contenedores de [stack.md](stack.md#ci).
 
-Un job corre igual en una máquina de GitHub y en un [runner propio](plataformas/runner.md), que no tiene Docker ni `sudo`:
+Cada job corre donde dice la variable `RUNNER_<JOB>` del repositorio, con el nombre del job en mayúsculas y `_` por `-`: `runs-on: ${{ fromJSON(vars.RUNNER_<JOB>) }}`. Vale `"ubuntu-latest"`, `"windows-latest"` o `"macos-latest"` para una máquina de GitHub, o `["self-hosted", "linux"]`, `["self-hosted", "windows"]` o `["self-hosted", "macos"]` para un [runner propio](plataformas/runner.md), siempre del sistema que el job necesita. Dos jobs con el mismo nombre en `ci.yml` y `release.yml` comparten la variable. La matriz de escritorio de `release.yml` toma de `systems` el runner de cada sistema que se publica, de `RUNNER_DESKTOP_<SISTEMA>`.
+
+- No hay valor por defecto: una variable que falta hace fallar la corrida, y `verificar.py --variables` falla si un job no tiene la suya o si una `RUNNER_` no es de ningún job.
+- Un repositorio público solo corre en GitHub: en él, el pull request de cualquiera correría en la máquina propia.
+
+Un job corre igual en una máquina de GitHub y en un runner propio, que no tiene Docker ni `sudo`:
 
 - Un job no usa `services:`. El PostgreSQL y el Valkey del job `server` los levanta `scripts/services.py`, con los paquetes de la máquina, en una carpeta temporal y un puerto libre, y los borra al terminar.
 - Un paso que instala con `sudo` corre solo en GitHub, con `if: runner.environment == 'github-hosted'`: el runner propio ya tiene esos paquetes. En GitHub, uno de esos pasos instala PostgreSQL 17 con PostGIS y Valkey antes de `services.py`.
+- `actions/setup-python` corre solo en GitHub, con la misma condición: el runner propio usa el Python de su sistema ([runner.md](plataformas/runner.md#máquina)).
 
 `ci.yml` lleva el job `canone`, que corre `scripts/verificar.py` de Canone con las variables del repositorio: sin él, nadie comprueba en CI las convenciones verificables ni las variables de [Distribución](plataformas/transversal.md#distribución).
 
@@ -106,5 +112,6 @@ Una convención que puede verificarse automáticamente se agrega junto con lo qu
 | Cada línea de `permissions`, una función que acepta `install.py --allow` | [scripts/verificar.py](scripts/verificar.py) |
 | Un script de `sh` con `set -e` no niega con `!` | [scripts/verificar.py](scripts/verificar.py) |
 | `ci.yml`, con su corrida semanal y el job `canone` | [scripts/verificar.py](scripts/verificar.py) |
-| `ci.yml` y `release.yml`, sin `services:` y con cada paso que usa `sudo` solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
+| El `runs-on` de cada job con su `RUNNER_<JOB>`; cada variable con uno de los seis valores, de macOS en un job que construye para iOS o macOS y del sistema en la matriz de escritorio; ninguna `RUNNER_` que no es de un job, y solo GitHub en un repositorio público | [scripts/verificar.py](scripts/verificar.py), con `--variables` en el job `canone` |
+| `ci.yml` y `release.yml`, sin `services:` y con cada paso que usa `sudo` o `setup-python` solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
 | `scripts/services.py` sin editar, con `server/` | [scripts/verificar.py](scripts/verificar.py) |

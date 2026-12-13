@@ -913,6 +913,34 @@ def pasos(texto: str) -> list[tuple[int, str]]:
     return [(numero, "\n".join(lineas)) for numero, lineas in encontrados]
 
 
+def jobs(texto: str) -> dict[str, str]:
+    """Devuelve el texto de cada job del workflow, por su nombre."""
+    encontrados: dict[str, list[str]] = {}
+    actual = None
+    en_jobs = False
+    for linea in texto.splitlines():
+        if re.match(r"^\S", linea):
+            en_jobs = linea.startswith("jobs:")
+            actual = None
+        elif re.match(r"^  #", linea):
+            # El comentario de un job va antes de su nombre.
+            continue
+        elif en_jobs and (coincide := re.match(r"^  ([\w-]+):\s*$", linea)):
+            actual = coincide[1]
+            encontrados[actual] = []
+        elif actual:
+            encontrados[actual].append(linea)
+    return {nombre: "\n".join(lineas) for nombre, lineas in encontrados.items()}
+
+
+def variable_runner(job: str) -> str:
+    return f"RUNNER_{job.upper().replace('-', '_')}"
+
+
+# repositorio.md, «CI»: la matriz de escritorio toma el runner de cada sistema de systems.
+MATRIZ = "${{ matrix.os }}"
+
+
 def runner_propio(repo: Path) -> list[str]:
     fallas = []
     for nombre in ("ci.yml", "release.yml"):
@@ -929,6 +957,19 @@ def runner_propio(repo: Path) -> list[str]:
                     f"repositorio.md: el paso de {nombre}:{numero} usa sudo sin "
                     "if: runner.environment == 'github-hosted'"
                 )
+            # runner.md, «Máquina»: el runner propio tiene el Python de su sistema.
+            if "actions/setup-python@" in paso and "runner.environment == 'github-hosted'" not in paso:
+                fallas.append(
+                    f"repositorio.md: el paso de {nombre}:{numero} usa setup-python sin "
+                    "if: runner.environment == 'github-hosted'"
+                )
+        for job, cuerpo in jobs(texto).items():
+            if re.search(r"^    uses:", cuerpo, re.M):
+                continue
+            runs_on = re.search(r"^    runs-on:\s*(.+?)\s*$", cuerpo, re.M)
+            esperado = f"${{{{ fromJSON(vars.{variable_runner(job)}) }}}}"
+            if runs_on is None or runs_on[1] not in (esperado, MATRIZ):
+                fallas.append(f"repositorio.md: el job {job} de {nombre} no lleva runs-on: {esperado}")
     return fallas
 
 
@@ -1827,6 +1868,56 @@ def variables_release(repo: Path, variables: dict[str, str]) -> list[str]:
     return fallas
 
 
+# repositorio.md, «CI»: el runs-on de cada job, en GitHub o en un runner propio de su sistema.
+RUNNERS = {
+    "linux": ("ubuntu-latest", ["self-hosted", "linux"]),
+    "windows": ("windows-latest", ["self-hosted", "windows"]),
+    "macos": ("macos-latest", ["self-hosted", "macos"]),
+}
+# Lo que solo construye macOS.
+MACOS = re.compile(r"flutter build (?:ios|ipa)|flet build (?:ipa|macos)")
+
+
+def variables_runner(repo: Path, variables: dict[str, str], publico: bool) -> list[str]:
+    """Cada job tiene su RUNNER_ con un runs-on de su sistema, y nada más empieza por RUNNER_."""
+    sistemas: dict[str, tuple[str, ...]] = {}
+    for nombre in ("ci.yml", "release.yml"):
+        ruta = repo / ".github/workflows" / nombre
+        if not ruta.exists():
+            continue
+        for job, cuerpo in jobs(ruta.read_text(encoding="utf-8")).items():
+            runs_on = re.search(r"^    runs-on:\s*(.+?)\s*$", cuerpo, re.M)
+            if runs_on is None:
+                continue
+            if runs_on[1] == MATRIZ:
+                # transversal.md, «Distribución»: solo los sistemas que se publican.
+                for sistema in ESCRITORIO:
+                    if variables.get(f"RELEASE_DESKTOP_{sistema}") == "true":
+                        sistemas[f"RUNNER_DESKTOP_{sistema}"] = (sistema.lower(),)
+            elif MACOS.search(cuerpo):
+                sistemas[variable_runner(job)] = ("macos",)
+            else:
+                sistemas[variable_runner(job)] = tuple(RUNNERS)
+    fallas = []
+    for nombre, admitidos in sorted(sistemas.items()):
+        valores = [valor for sistema in admitidos for valor in RUNNERS[sistema][: 1 if publico else 2]]
+        texto = " o ".join(json.dumps(valor) for valor in valores)
+        if nombre not in variables:
+            fallas.append(f"repositorio.md: falta la variable {nombre}, con {texto}")
+            continue
+        try:
+            valor = json.loads(variables[nombre])
+        except json.JSONDecodeError:
+            valor = None
+        if valor not in valores:
+            # Un repositorio público corre el pull request de cualquiera: en un runner propio, en esa máquina.
+            fallas.append(f"repositorio.md: la variable {nombre} vale {variables[nombre]!r}, no {texto}")
+    for nombre in sorted(set(variables) - set(sistemas)):
+        if nombre.startswith("RUNNER_"):
+            fallas.append(f"repositorio.md: la variable {nombre} no es de ningún job")
+    return fallas
+
+
 # autenticacion.md, «Contraseñas»: la lista de bloqueo de la plantilla son las contraseñas de la lista del
 # NCSC con 8 puntos de código o más después de NFC, en minúsculas de casefold, sin repetir y en orden.
 NCSC = CANONE / "fuentes" / "seclists" / "100k-most-used-passwords-NCSC.txt"
@@ -1977,6 +2068,7 @@ def main() -> int:
     parser.add_argument("--todos", type=Path, help="directorio que contiene los repositorios")
     parser.add_argument("--canone", action="store_true", help="comprueba las páginas, la plantilla y los workflows de canone")
     parser.add_argument("--variables", help="las variables de GitHub Actions del repositorio, en JSON")
+    parser.add_argument("--publico", action="store_true", help="con --variables: el repositorio es público")
     args = parser.parse_args()
 
     # La consola de Windows no es UTF-8 y los nombres de archivo llevan acentos.
@@ -2016,7 +2108,9 @@ def main() -> int:
     for repo in repos:
         fallas = revisar(repo)
         if args.variables is not None:
-            fallas += variables_release(repo, json.loads(args.variables))
+            variables = json.loads(args.variables)
+            fallas += variables_release(repo, variables)
+            fallas += variables_runner(repo, variables, args.publico)
         apartados = desviaciones(repo)
         cuentan = [falla for falla in fallas if falla not in apartados] + [
             f"documentacion.md: docs/adr/{adr} se aparta de «{incumplimiento}», que no es un incumplimiento"

@@ -52,7 +52,9 @@ SDK = HOME / "android-sdk"
 # runner.md, «Máquina»: what the jobs of the template use and the machines of GitHub bring.
 PACKAGES = [
     # The runner, the steps and the actions.
-    "ca-certificates", "curl", "git", "jq", "python3", "unzip", "xz-utils", "zip", "libicu76",
+    "ca-certificates", "curl", "git", "jq", "unzip", "xz-utils", "zip", "libicu76",
+    # python.md, «Proyecto»: uv uses only the Python of the system; Nuitka compiles with its headers.
+    "python3", "python3-dev",
     # services.py.
     "postgresql", "postgresql-17-postgis-3", "valkey-server",
     # The job desktop: Qt loads libEGL.

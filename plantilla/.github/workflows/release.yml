@@ -14,7 +14,7 @@ jobs:
 
   artifact:
     needs: ci
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_ARTIFACT) }}
     permissions:
       contents: write
     env:
@@ -33,7 +33,9 @@ jobs:
         working-directory: PIEZA
       - run: pnpm build
         working-directory: PIEZA
-      - uses: actions/setup-python@v7
+      # runner.md, «Máquina»: a runner of its own has the Python 3.13 of its system.
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -60,7 +62,7 @@ jobs:
   # failed if a variable is missing.
   systems:
     needs: ci
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_SYSTEMS) }}
     outputs:
       desktop: ${{ steps.desktop.outputs.include }}
     steps:
@@ -69,12 +71,16 @@ jobs:
           LINUX: ${{ vars.RELEASE_DESKTOP_LINUX }}
           WINDOWS: ${{ vars.RELEASE_DESKTOP_WINDOWS }}
           MACOS: ${{ vars.RELEASE_DESKTOP_MACOS }}
+          # repositorio.md, «CI»: the runs-on of each system.
+          LINUX_RUNNER: ${{ vars.RUNNER_DESKTOP_LINUX }}
+          WINDOWS_RUNNER: ${{ vars.RUNNER_DESKTOP_WINDOWS }}
+          MACOS_RUNNER: ${{ vars.RUNNER_DESKTOP_MACOS }}
         run: |
           include='[]'
-          add() { include=$(echo "$include" | jq -c --argjson entry "$1" '. + [$entry]'); }
-          if [ "$LINUX" = true ]; then add '{"os":"ubuntu-latest","system":"linux","ext":"bin","archivo":"desktop-linux.bin"}'; fi
-          if [ "$WINDOWS" = true ]; then add '{"os":"windows-latest","system":"windows","ext":"exe","archivo":"desktop-windows.exe"}'; fi
-          if [ "$MACOS" = true ]; then add '{"os":"macos-latest","system":"macos","ext":"app","archivo":"desktop-macos.dmg"}'; fi
+          add() { include=$(echo "$include" | jq -c --argjson os "$1" --argjson entry "$2" '. + [$entry + {os: $os}]'); }
+          if [ "$LINUX" = true ]; then add "$LINUX_RUNNER" '{"system":"linux","ext":"bin","archivo":"desktop-linux.bin"}'; fi
+          if [ "$WINDOWS" = true ]; then add "$WINDOWS_RUNNER" '{"system":"windows","ext":"exe","archivo":"desktop-windows.exe"}'; fi
+          if [ "$MACOS" = true ]; then add "$MACOS_RUNNER" '{"system":"macos","ext":"app","archivo":"desktop-macos.dmg"}'; fi
           echo "include=$include" >> "$GITHUB_OUTPUT"
 
   # Not run yet on macOS: check it the first time a repository publishes there.
@@ -96,7 +102,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -152,7 +159,7 @@ jobs:
   mobile:
     needs: artifact
     if: vars.RELEASE_PIEZA_ANDROID == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_MOBILE) }}
     permissions:
       contents: write
     defaults:
@@ -211,7 +218,7 @@ jobs:
   mobile-ios:
     needs: artifact
     if: vars.RELEASE_PIEZA_IOS == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_MOBILE_IOS) }}
     defaults:
       run:
         working-directory: PIEZA
@@ -244,7 +251,7 @@ jobs:
   android:
     needs: artifact
     if: vars.RELEASE_MOBILE_ANDROID == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_ANDROID) }}
     permissions:
       contents: write
     defaults:
@@ -296,7 +303,7 @@ jobs:
   flet-mobile:
     needs: artifact
     if: vars.RELEASE_PIEZA_ANDROID == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_FLET_MOBILE) }}
     permissions:
       contents: write
     defaults:
@@ -306,7 +313,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -354,13 +362,14 @@ jobs:
   flet-ios:
     needs: artifact
     if: vars.RELEASE_PIEZA_IOS == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_FLET_IOS) }}
     defaults:
       run:
         working-directory: PIEZA
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -415,7 +424,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v10.4.0
@@ -478,7 +488,7 @@ jobs:
   checksums:
     needs: [artifact, desktop, mobile, mobile-ios, android, flet-mobile, flet-ios, flet-desktop]
     if: ${{ !failure() && !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNNER_CHECKSUMS) }}
     permissions:
       contents: write
     env:

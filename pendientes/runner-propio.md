@@ -23,7 +23,7 @@ Una tarea es un job de `ci.yml` o de `release.yml` de un repositorio.
 | Cómo se elige | Estado |
 | :--- | :--- |
 | Desde Consola, por repositorio y por tarea | Decidido |
-| Cada job lee su `runs-on` de una variable del repositorio, `runs-on: ${{ fromJSON(vars.RUNNER_<TAREA>) }}`, que vale `"ubuntu-latest"`, `"windows-latest"` o `"macos-latest"` para GitHub, o `["self-hosted", "linux"]`, `["self-hosted", "windows"]` o `["self-hosted", "macos"]` para un runner propio. En la matriz de `desktop` y `flet-desktop`, `systems` lee `RUNNER_DESKTOP_<SISTEMA>`. Consola la cambia con `gh variable set` | Decidido |
+| Cada job lee su `runs-on` de una variable del repositorio, `runs-on: ${{ fromJSON(vars.RUNNER_<JOB>) }}`, una por nombre de job (dos jobs con el mismo nombre en `ci.yml` y `release.yml` la comparten), que vale `"ubuntu-latest"`, `"windows-latest"` o `"macos-latest"` para GitHub, o `["self-hosted", "linux"]`, `["self-hosted", "windows"]` o `["self-hosted", "macos"]` para un runner propio. En la matriz de `desktop` y `flet-desktop`, `systems` lee `RUNNER_DESKTOP_<SISTEMA>`. Consola la cambia con `gh variable set` | Decidido |
 | Sin valor por defecto: una variable que falta hace fallar el job, y `verificar.py --variables` comprueba que cada job tenga la suya, con un valor de su sistema, como ya hace con las `RELEASE_` | Decidido |
 | Un repositorio público solo elige GitHub: en él, un pull request de cualquiera correría en la máquina. `verificar.py` lo rechaza | Decidido |
 
@@ -62,7 +62,7 @@ abiertos, dominio, proxy ni IPv6.
 | :--- | :--- |
 | PostgreSQL y Valkey del job `server` | Sin Docker. La máquina tiene los paquetes de Debian que instala producción (`postgresql`, `postgresql-17-postgis-3`, `valkey-server`), y cada job levanta su propia instancia de cada uno en una carpeta temporal y un puerto libre (`initdb` y `pg_ctl`; `valkey-server --port`), y la borra al terminar. Lo hace un script de Canone que reemplaza los `services:` de la plantilla y sirve igual en GitHub, donde antes instala los paquetes |
 | Sistema | Debian 13, como producción y la distro `Testing` |
-| Python | Lo da uv, con `astral-sh/setup-uv` y su `python-version`, en vez de `actions/setup-python`, que no tiene Python para Debian 13. Al construir se revisan los pasos que llaman `python3` directo, que en GitHub dejarían de tomar el Python de `setup-python` |
+| Python | El `python3` de Debian 13, el de producción: `python.md` pide `python-preference = "only-system"`, y uv no usa el Python que instala `setup-uv`. `actions/setup-python` corre solo en GitHub |
 | Permisos | El usuario del runner no tiene `sudo`. La base trae los paquetes que los jobs instalan con `apt` (`libegl1`, `xvfb`, los de Playwright y los de Flet), y esos pasos corren solo en GitHub, con `if: runner.environment == 'github-hosted'` |
 | Disco | El runner es persistente, para conservar sus cachés, y un timer de systemd borra cada semana las versiones y cachés viejas |
 
@@ -72,7 +72,7 @@ abiertos, dominio, proxy ni IPv6.
 | :--- | :--- |
 | Cuenta | La que pone el runner, `NETWORK SERVICE`. Puede leer y cambiar `E:\Git`, que da permiso de modificar a «Usuarios autenticados»; se acepta, porque el código del CI es del usuario |
 | `bash` | Los jobs usan `shell: bash`, y en la PC de desarrollo el runner toma el `bash` de WSL (`C:\Windows\system32\bash.exe`). El programa escribe en el `.env` del runner un `PATH` con `C:\Program Files\Git\bin` primero |
-| Python | Lo da uv, como en Linux: `actions/setup-python` no instala sin permisos de administrador |
+| Python | 3.13 del sistema, que `runner.ps1` instala si falta: `actions/setup-python` no instala sin permisos de administrador |
 | Build Tools | Las piden solo los `.exe` de los releases (`dumpbin` de `pyside6-deploy` y el compilador de Nuitka), y esas tareas van por defecto en GitHub, que las trae. El programa no las instala: comprueba que estén en la máquina que tome tareas de release. La PC de desarrollo tiene Visual Studio Build Tools 2022 con MSVC x64 |
 | Cuándo está prendido | En la PC de desarrollo, solo cuando Consola lo arranca; en una PC dedicada, como servicio siempre prendido |
 | Windows Update | Las horas activas cubren las horas en que se hace push, para que un reinicio no corte un job |
@@ -111,14 +111,13 @@ abiertos, dominio, proxy ni IPv6.
 | Los pasos con `sudo` (`apt`, `playwright install-deps`, KVM), solo en GitHub | `ci.yml` y `release.yml` de la plantilla |
 | La comprobación de los dos puntos anteriores y de la copia de `services.py` | `verificar.py`, en cada repositorio y con `--canone` en la plantilla |
 | El programa de la máquina Linux: base, cuenta `runner`, registro por repositorio, servicio, limpieza semanal y WSL | `plantilla/runner/runner.py`, con su prueba `scripts/infra/runner.sh` |
+| El `runs-on` de cada job desde `RUNNER_<JOB>`, la matriz de escritorio desde `RUNNER_DESKTOP_<SISTEMA>` y `setup-python` solo en GitHub | `ci.yml` y `release.yml` de la plantilla; `verificar.py` comprueba el `runs-on`, y con `--variables` cada `RUNNER_`, y solo GitHub en un repositorio público |
 | Las convenciones | `plataformas/runner.md`, «CI» de `repositorio.md` y el bloque «Runner» de `stack.md` |
 
 ## Por decidir
 
 | Qué | Propuesta |
 | :--- | :--- |
-| El nombre de la variable de cada tarea, porque `ci.yml` y `release.yml` pueden tener un job con el mismo nombre | Abierta: por workflow (`RUNNER_CI_<JOB>`, `RUNNER_RELEASE_<JOB>`), una por nombre de job, o nombres únicos |
-| De dónde sale Python | `python.md` pide `python-preference = "only-system"`, y con él uv no usa el Python que instala `setup-uv` con `python-version`: `uv run` falla con «the Python preference is set to 'only system'» (corrida 49064707547 de canone-pruebas). Propuesta: `setup-python` solo en GitHub; en un runner Linux, el `python3` de Debian 13, el de producción; en uno Windows, el programa instala Python 3.13 |
 | Las versiones del job `server` en GitHub | Con los paquetes, GitHub (Ubuntu 26.04) da PostGIS 3.7.0 y Valkey 9.0.6, y producción, 3.5.2 y 8.1.1, contra «Versiones» de `stack.md` |
 
 ## Estado (verificado 2026-12-12)

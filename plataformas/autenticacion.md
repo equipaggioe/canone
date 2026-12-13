@@ -61,7 +61,7 @@ Las reglas del código para entrar valen si el producto lo usa; las demás, para
 - El código para entrar sigue las reglas del de [Recuperación](#recuperación).
 - El código para entrar se pide en `POST /api/auth/sms/code` con el teléfono, y abre la sesión por `POST /api/auth/sms/cookie` o `/token` con el teléfono y el código.
 - Los 404 de la solicitud del código para entrar cuentan con los de la solicitud del código de recuperación para bloquear la IP.
-- El teléfono es el autenticador del código para entrar: sus fallos viven en la tabla `phone`, una fila por cuenta con teléfono, que la base exige con un trigger diferido al commit.
+- El teléfono es el autenticador del código para entrar: sus fallos viven en la tabla `phone`, una fila por cuenta con teléfono, que escribe con el número, en su transacción, quien lo pone: el registro, el administrador o el cambio de teléfono. Una cuenta con número sin su fila responde 500, no 404.
 - Con el teléfono deshabilitado, pedir el código para entrar responde 403 de tipo `authenticator-disabled`, y antes de su espera, 429: el SMS sale a un teléfono habilitado y fuera de su espera.
 - El teléfono se vuelve a habilitar por `POST /api/account/phone/enable`, que responde 409 si la cuenta no tiene.
 - Si el producto usa la passkey, el [superadministrador](#superadministrador) que pide el código para entrar o para volver a autenticarse recibe 403. Un código equivocado cuenta su fallo como en cualquier cuenta, y uno correcto responde 403.
@@ -476,7 +476,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Volver a autenticarse con el código del teléfono renueva la sesión, y una cuenta sin teléfono que lo pide recibe 409 | `test_reauth_with_sms_renews_the_session` |
 | Una cuenta con teléfono se registra sin autenticador si el producto usa el código por SMS; con correo, o sin el código, responde 422 | `test_registration_by_phone_takes_no_authenticator` |
 | Cambiar el teléfono pone en cero sus fallos y lo vuelve a habilitar | `test_new_phone_resets_its_failures` |
-| La base rechaza una cuenta con número sin su fila en `phone`, y borrar la fila de una cuenta con número | `test_the_database_refuses_a_phone_without_its_row` |
+| Una cuenta con número sin su fila en `phone` es un error, no un teléfono desconocido | `test_a_phone_without_its_row_is_an_error` |
 | El código para recuperar va, a elección, al correo o al teléfono, con el `Host` en la última línea del SMS | `test_recovery_code_goes_to_the_email_or_the_phone` |
 | Los 404 de la solicitud del código para recuperar y del código para entrar bloquean juntos la IP al décimo | `test_unknown_address_is_a_404_counted_with_the_sms_code` |
 | Sin passkey, el código del correo restablece la contraseña en el momento, habilitada, con las sesiones abiertas como estaban; avisa a todas las direcciones, y el código vale una sola vez | `test_password_recovery_resets_it_and_keeps_the_sessions` |

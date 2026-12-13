@@ -19,37 +19,6 @@ depends_on: Union[str, Sequence[str], None] = None
 
 # The role of the server, named as the app.
 ROLE = "PRODUCTO"
-# autenticacion.md, «Código por SMS»: an account with a number has its
-# row in phone, checked at the commit, when the registration or the
-# change has written both.
-PHONE_BOUND = (
-    """
-CREATE FUNCTION phone_bound() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE
-    owner uuid;
-BEGIN
-    IF TG_TABLE_NAME = 'account' THEN
-        owner := NEW.id;
-    ELSE
-        owner := OLD.account_id;
-    END IF;
-    IF EXISTS (
-        SELECT FROM account
-        WHERE id = owner AND phone IS NOT NULL
-          AND NOT EXISTS (SELECT FROM phone WHERE phone.account_id = owner)
-    ) THEN
-        RAISE EXCEPTION 'account % has a phone without its row in phone', owner
-            USING ERRCODE = 'integrity_constraint_violation';
-    END IF;
-    RETURN NULL;
-END
-$$
-""",
-    "CREATE CONSTRAINT TRIGGER account_phone_bound AFTER INSERT OR UPDATE OF phone ON account"
-    " DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION phone_bound()",
-    "CREATE CONSTRAINT TRIGGER phone_phone_bound AFTER DELETE ON phone"
-    " DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION phone_bound()",
-)
 
 
 def upgrade() -> None:
@@ -212,16 +181,11 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("session_id", name=op.f("pk_push_subscription")),
         sa.UniqueConstraint("endpoint", name=op.f("uq_push_subscription_endpoint")),
     )
-    for statement in PHONE_BOUND:
-        op.execute(statement)
     op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON account, account_session, passkey, password, phone, push_fid, push_subscription, recovery, recovery_address, recovery_code TO {ROLE}")
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.execute("DROP TRIGGER phone_phone_bound ON phone")
-    op.execute("DROP TRIGGER account_phone_bound ON account")
-    op.execute("DROP FUNCTION phone_bound()")
     op.drop_table("push_subscription")
     op.drop_table("push_fid")
     op.drop_table("recovery_code")

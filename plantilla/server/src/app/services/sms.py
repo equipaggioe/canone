@@ -43,14 +43,15 @@ def event(
 
 
 async def find(session: AsyncSession, phone: str) -> tuple[Account, Phone] | None:
-    """Find the account of a phone and lock its failures."""
-    query = (
-        sa.select(Account, Phone)
-        .join(Phone, Phone.account_id == Account.id)
-        .where(Account.phone == phone)
-        .with_for_update(of=Phone)
-    )
-    return (await session.execute(query)).one_or_none()
+    """Find the account of a phone and lock its failures.
+
+    Every writer of a number binds it: an account without its row in
+    phone is an error of the server, not an unknown phone.
+    """
+    account = await session.scalar(sa.select(Account).where(Account.phone == phone))
+    if account is None:
+        return None
+    return account, await session.get_one(Phone, account.id, with_for_update=True)
 
 
 async def send_code(

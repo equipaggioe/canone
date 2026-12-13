@@ -1,6 +1,6 @@
 # ADR-0297 · El producto completa lo que pasa al cerrarse una sesión, y un disparador solo hace cumplir la integridad
 
-- **Estado:** Aceptada el 2026-12-12 por el desarrollador
+- **Estado:** Aceptada el 2026-12-12 por el desarrollador. El punto 4, en lo que toca al disparador, lo reemplaza el [ADR-0298](0298-la-base-no-lleva-disparadores-y-la-fila-de-phone-la-escribe-el-servicio.md)
 - **Fecha:** 2026-12-12
 - **Alcance:** «Sesión» de `autenticacion.md`, «Restricciones» de `postgres.md`, la plantilla de
   `server/` y `tests/test_conventions.py`

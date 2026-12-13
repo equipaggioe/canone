@@ -97,8 +97,7 @@ Estándar: [*Data Definition*](../fuentes/postgresql/ddl.sgml) de PostgreSQL.
 
 - Toda clave foránea declara su `ON DELETE`, y nunca `SET NULL` ni `SET DEFAULT`: borrar el padre no cambia en silencio una fila que no le pertenece.
 - Un texto que se compara sin distinguir mayúsculas se guarda en minúsculas, con un `CHECK` `x = lower(x)`.
-- Lo que el producto hace al escribir o borrar una fila va en `services/` del servidor, nunca en un disparador: ahí se lee y se prueba con el resto de sus reglas, y puede avisar o llamar a otro servicio. Si lo provoca código canónico que el repositorio no edita, la plantilla ofrece un gancho en `services/cleanup.py` ([ADR-0288](../adr/0288-el-producto-completa-lo-que-pasa-al-borrar-o-deshabilitar-una-cuenta.md) y [ADR-0297](../adr/0297-el-producto-completa-lo-que-pasa-al-cerrarse-una-sesion.md)).
-- Un disparador solo hace cumplir una regla de integridad entre filas que un `CHECK`, una clave foránea o un `UNIQUE` no expresan, y es un `CONSTRAINT TRIGGER` que rechaza la escritura sin cambiar nada, como `phone_bound` de la migración de las cuentas. [PostgreSQL 17](https://www.postgresql.org/docs/17/sql-createtrigger.html)
+- La base no lleva disparadores. Lo que el producto hace al escribir o borrar una fila va en `services/` del servidor: ahí se lee y se prueba con el resto de sus reglas, y puede avisar o llamar a otro servicio. Una regla entre filas que un `CHECK`, una clave foránea o un `UNIQUE` no expresan la cumple el servicio que escribe esas filas, en su transacción, como `sms.bind` la fila de `phone` de una cuenta con número ([ADR-0298](../adr/0298-la-base-no-lleva-disparadores-y-la-fila-de-phone-la-escribe-el-servicio.md)). Si lo provoca código canónico que el repositorio no edita, la plantilla ofrece un gancho en `services/cleanup.py` ([ADR-0288](../adr/0288-el-producto-completa-lo-que-pasa-al-borrar-o-deshabilitar-una-cuenta.md) y [ADR-0297](../adr/0297-el-producto-completa-lo-que-pasa-al-cerrarse-una-sesion.md)).
 - Un `UNIQUE` sobre columnas que admiten `NULL` lleva `NULLS NOT DISTINCT` si dos filas con `NULL` en ellas son duplicadas ([Data Definition, *Unique Constraints*](../fuentes/postgresql/ddl.sgml)).
 - `ON DELETE` es `CASCADE` si el hijo es parte del padre y no existe sin él, y `RESTRICT` si son objetos independientes ([Data Definition, *Foreign Keys*](../fuentes/postgresql/ddl.sgml)).
 - Una columna admite `NULL` solo si su dato puede faltar ([Data Definition, *Not-Null Constraints*](../fuentes/postgresql/ddl.sgml)).
@@ -145,7 +144,7 @@ Las pruebas son las de `tests/test_conventions.py` de [fastapi.md](fastapi.md).
 | Una clave primaria o un `UNIQUE` no llevan otro índice sobre sus mismas columnas | `test_keys_have_no_twin_index` |
 | Un documento JSON es `jsonb` | `test_json_is_jsonb` |
 | `ON DELETE` `CASCADE` o `RESTRICT` en toda clave foránea | `test_foreign_keys_declare_on_delete` |
-| Ningún disparador salvo un `CONSTRAINT TRIGGER` | `test_migrations_create_no_triggers` |
+| La base migrada no tiene disparadores | `test_database_has_no_triggers` |
 | Fechas con hora en `timestamptz`, no en `timestamp` | `test_datetimes_are_aware` |
 | Duraciones sin `interval` | `test_durations_are_seconds` |
 | Enumerados como `text` con `CHECK`, también en un array | `test_enums_are_checked_text` |

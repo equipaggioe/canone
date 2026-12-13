@@ -1,6 +1,6 @@
 # ADR-0232 · El código por SMS se pide aparte, vuelve a autenticar y cuenta sus fallos en `phone`
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 8 lo reemplaza el [ADR-0298](0298-la-base-no-lleva-disparadores-y-la-fila-de-phone-la-escribe-el-servicio.md)
 - **Fecha:** 2026-11-24
 - **Alcance:** `autenticacion.md`, `fastapi.md` y `plantilla/server/`
 

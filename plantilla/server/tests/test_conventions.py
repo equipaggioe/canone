@@ -59,10 +59,6 @@ APP_MODULES = import_all(app)
 TABLES = list(Base.metadata.tables.values())
 COLUMNS = [column for table in TABLES for column in table.columns]
 MODEL_FILES = sorted(Path(app.models.__path__[0]).glob("*/*.py"))
-MIGRATIONS = sorted((Path(app.__path__[0]).parents[1] / "alembic" / "versions").glob("*.py"))
-# postgres.md, «Restricciones»: what the product does on a write goes
-# in services/; only a CONSTRAINT TRIGGER enforces integrity.
-TRIGGER = re.compile(r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:EVENT\s+)?TRIGGER\b", re.I)
 
 
 def is_checked(column: sa.Column[Any]) -> bool:
@@ -253,11 +249,16 @@ def test_foreign_key_type_mismatch() -> None:
     assert type_mismatches([table]) == ["membership.account_id"]
 
 
-def test_migrations_create_no_triggers() -> None:
-    """No migration creates a trigger but a CONSTRAINT TRIGGER."""
-    assert MIGRATIONS
-    offenders = [path.name for path in MIGRATIONS if TRIGGER.search(path.read_text("utf-8"))]
-    assert not offenders
+async def test_database_has_no_triggers(session: AsyncSession) -> None:
+    """The migrated database has no trigger, nor an event trigger.
+
+    postgres.md, «Restricciones»: what a write implies, and the
+    integrity between rows, go in services/.
+    """
+    query = "SELECT tgname FROM pg_trigger WHERE NOT tgisinternal"
+    triggers = list(await session.scalars(sa.text(query)))
+    triggers += await session.scalars(sa.text("SELECT evtname FROM pg_event_trigger"))
+    assert triggers == []
 
 
 def test_foreign_keys_declare_on_delete() -> None:

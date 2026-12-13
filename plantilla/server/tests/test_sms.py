@@ -12,7 +12,7 @@ import httpx
 import pytest
 import sqlalchemy as sa
 from httpx import AsyncClient, Response
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import NoResultFound
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import errors, methods
@@ -345,28 +345,13 @@ async def test_new_phone_resets_its_failures(session: AsyncSession, account: Acc
     assert row.changed_at > before
 
 
-async def check_now(session: AsyncSession, change: sa.Executable | Account) -> None:
-    """Write a change in a savepoint, and run the deferred checks."""
-    async with session.begin_nested():
-        if isinstance(change, Account):
-            session.add(change)
-            await session.flush()
-        else:
-            await session.execute(change)
-        await session.execute(sa.text("SET CONSTRAINTS ALL IMMEDIATE"))
+async def test_a_phone_without_its_row_is_an_error(
+    session: AsyncSession, account: Account
+) -> None:
+    """A number without its row in phone fails, and is not unknown.
 
-
-async def test_the_database_refuses_a_phone_without_its_row(session: AsyncSession) -> None:
-    """A number without its row in phone fails when the constraints run.
-
-    The trigger is deferred to the commit: the registration writes the
-    account first and then its phone.
+    Every writer of a number binds it, in its transaction.
     """
-    unbound = Account(phone=PHONE, role=Role.USER, language="es")
-    with pytest.raises(IntegrityError):
-        await check_now(session, unbound)
-    await session.execute(sa.text("SET CONSTRAINTS ALL DEFERRED"))
-    await holder(session)
-    await session.execute(sa.text("SET CONSTRAINTS ALL IMMEDIATE"))
-    with pytest.raises(IntegrityError):
-        await check_now(session, sa.delete(Phone))
+    await session.execute(sa.delete(Phone))
+    with pytest.raises(NoResultFound):
+        await sms.find(session, PHONE)

@@ -16,7 +16,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `.github/workflows/release.yml` | Raíz | Punto de partida: se quitan los jobs y los pasos de las piezas que no hay, `PIEZA` toma el nombre de la carpeta, `PAQUETE`, el identificador de la app en Play, y `PIEZA_JAVA` y `CLASE`, la carpeta de una pieza en Java y su clase con `main` | [despliegue.md](../plataformas/despliegue.md) |
 | `infra/` | El servidor | Se instala: `authorize.py`, `packages.py`, `swap.py`, `uv.py`, `proxies.py`, `install.py`, `credentials.py`, `deploy.py`, `database.py` y `uninstall.py` corren en el servidor e instalan las unidades, los sitios y la configuración de la carpeta, con los datos de cada app. Qué hace y qué recibe cada uno está en [despliegue.md](../plataformas/despliegue.md) | [despliegue.md](../plataformas/despliegue.md), [java.md](../plataformas/java.md), [nat.md](../plataformas/nat.md) |
 | `receiver/` | La receptora de los respaldos | De la receptora: `backup.ps1` en Windows y `backup.sh` en Linux | [despliegue.md](../plataformas/despliegue.md#respaldos) |
-| `runner/` | Un runner propio | Del runner: `runner.py` en Linux | [runner.md](../plataformas/runner.md) |
+| `runner/` | Un runner propio | Del runner: `runner.py` en Linux y `runner.ps1` en Windows | [runner.md](../plataformas/runner.md) |
 | `scripts/play.py` | `scripts/` | Canónico, con una app de `mobile/` | [despliegue.md](../plataformas/despliegue.md) |
 | `scripts/apple.py` | `scripts/` | Canónico, con una versión de iOS o de macOS | [despliegue.md](../plataformas/despliegue.md) |
 | `scripts/java.py` | `scripts/` | Canónico, con una pieza en Java | [java.md](../plataformas/java.md) |

@@ -6,9 +6,10 @@ Una máquina propia que corre los jobs de GitHub Actions de los repositorios pri
 
 - Una máquina tiene un runner por repositorio, registrado solo en él: la cuenta de GitHub es personal, y un runner de una cuenta personal sirve a un solo repositorio.
 - Un job pide el runner por las etiquetas que el runner trae, `self-hosted` y su sistema, y no por la máquina: dos máquinas del mismo sistema se reparten los jobs, y una cambia por otra sin tocar los repositorios.
-- El runner se llama `<máquina>-linux` en Linux: una PC tiene un runner de Linux en WSL y uno de Windows en el mismo repositorio, y con el mismo nombre uno reemplazaría al otro.
-- El runner es el de GitHub, `actions/runner`, registrado en la versión que fija `runner.py`, y se actualiza solo.
+- El runner se llama `<máquina>-linux` o `<máquina>-windows`: una PC tiene un runner de Linux en WSL y uno de Windows en el mismo repositorio, y con el mismo nombre uno reemplazaría al otro.
+- El runner es el de GitHub, `actions/runner`, registrado en la versión que fijan `runner.py` y `runner.ps1`, y se actualiza solo.
 - `sudo python3 runner.py install <dueño> <repositorio>...` prepara la máquina y registra un runner en cada repositorio que todavía no lo tiene en ella, y `sudo python3 runner.py remove <dueño> <repositorio>...` da de baja el de cada repositorio y borra su servicio y su carpeta. Los tokens de registro o de baja de GitHub llegan por la entrada estándar, uno por línea y en el orden de los repositorios.
+- En Windows, `.\runner.ps1 install -Owner <dueño> -Repositories <repositorio>,... -ActiveStart <hora> -ActiveEnd <hora>` y `.\runner.ps1 remove -Owner <dueño> -Repositories <repositorio>,...` hacen lo mismo, en una consola de administrador, y cada runner va en `%ProgramData%\runner\<repositorio>\`.
 - Una máquina Linux queda así:
 
 ```
@@ -27,12 +28,12 @@ Una máquina propia que corre los jobs de GitHub Actions de los repositorios pri
 └── <repositorio>/                  el runner, con su .env y su _work/
 ```
 
-Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepara la máquina Linux y registra y da de baja sus runners.
+Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepara la máquina Linux y registra y da de baja sus runners, y `runner.ps1`, que hace lo mismo en Windows.
 
 ## Disco
 
 - El runner es persistente: conserva entre jobs la caché de herramientas de las acciones `setup-*`.
-- `runner-cleanup.timer` borra cada semana, en cada herramienta de esa caché, las versiones que no son la más nueva y no cambiaron en 30 días.
+- Cada semana se borran, en cada herramienta de esa caché, las versiones que no son la más nueva y no cambiaron en 30 días: en Linux con `runner-cleanup.timer`, y en Windows con la tarea programada `runner-cleanup`.
 
 ## Máquina
 
@@ -43,6 +44,15 @@ Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepa
 - Node, Java, uv, pnpm y Flutter los instala en cada job su acción `setup-*`, en la versión de [stack.md](../stack.md).
 - Las instancias de PostgreSQL y de Valkey que dejan sus paquetes quedan apagadas: cada job levanta las suyas con `services.py`.
 - `vm.overcommit_memory = 1`, como en producción ([despliegue.md](despliegue.md#valkey)).
+
+## Windows
+
+- El runner corre como servicio de `NETWORK SERVICE`, la cuenta que pone el runner.
+- Los jobs corren sus pasos con `bash`, el de Git for Windows: el `.env` de cada runner pone primero en el `PATH` `C:\Program Files\Git\bin`, porque el `bash.exe` de `System32` es el de WSL. `runner.ps1` instala Git for Windows si la PC no lo tiene.
+- Python es el 3.13 del sistema, en `C:\Program Files\Python313`, en el `PATH` del `.env`: uv usa solo el Python del sistema ([python.md](python.md#proyecto)), y `actions/setup-python` no instala sin permisos de administrador. `runner.ps1` lo instala si la PC no lo tiene.
+- Las Build Tools con MSVC x64 están en la PC que toma jobs de un release: las piden `pyside6-deploy` y Nuitka para el `.exe`. `runner.ps1` no las instala; con `-Release` falla si no están.
+- En la PC de desarrollo, el servicio corre solo cuando Consola lo arranca: con `-Manual` no arranca con Windows, y la cuenta que corre `runner.ps1` lo arranca y lo detiene sin ser administradora. En una PC dedicada arranca con Windows.
+- Las horas activas de Windows Update cubren las horas en que se hace push, para que un reinicio no corte un job.
 
 ## WSL
 

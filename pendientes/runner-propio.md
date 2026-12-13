@@ -112,6 +112,7 @@ abiertos, dominio, proxy ni IPv6.
 | La comprobación de los dos puntos anteriores y de la copia de `services.py` | `verificar.py`, en cada repositorio y con `--canone` en la plantilla |
 | El programa de la máquina Linux: base, cuenta `runner`, registro por repositorio, servicio, limpieza semanal y WSL | `plantilla/runner/runner.py`, con su prueba `scripts/infra/runner.sh` |
 | El `runs-on` de cada job desde `RUNNER_<JOB>`, la matriz de escritorio desde `RUNNER_DESKTOP_<SISTEMA>` y `setup-python` solo en GitHub | `ci.yml` y `release.yml` de la plantilla; `verificar.py` comprueba el `runs-on`, y con `--variables` cada `RUNNER_`, y solo GitHub en un repositorio público |
+| El programa de la PC Windows: Git for Windows, Python 3.13, registro por repositorio como servicio de `NETWORK SERVICE`, `-Manual`, `-Release`, horas activas y limpieza semanal | `plantilla/runner/runner.ps1`, sin probar en una consola de administrador |
 | Las convenciones | `plataformas/runner.md`, «CI» de `repositorio.md` y el bloque «Runner» de `stack.md` |
 
 ## Por decidir

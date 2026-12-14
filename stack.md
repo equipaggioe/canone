@@ -290,6 +290,7 @@ Página: [runner.md](plataformas/runner.md).
 | :--- | :--- | :--- |
 | Debian | 13 | [Máquina](plataformas/runner.md#máquina) |
 | `actions/runner`, la que registra `runner.py` | 2.339.0 | [Proyecto](plataformas/runner.md#proyecto) |
+| `actions/runner` en Windows, la que registra `runner.ps1` | 2.338.2, porque el paquete de Windows de la 2.339.0 no crea el servicio ([actions/runner#4929](https://github.com/actions/runner/issues/4929)) | [Windows](plataformas/runner.md#windows) |
 | Las herramientas de línea de comandos de Android | 16111833 | [Máquina](plataformas/runner.md#máquina) |
 | Git for Windows, en un runner Windows | 2.56.1.2 | [Windows](plataformas/runner.md#windows) |
 | Python, en un runner Windows, en lugar del de [Python](#python) | 3.13.17, la última 3.13 con instalador para Windows | [Windows](plataformas/runner.md#windows) |

@@ -1104,7 +1104,7 @@ PROGRAMAS = [
     ("plantilla/runner/runner.py", r"of Playwright ([\d.]+) for", STACK["FastAPI"]["Playwright"]),
     ("plantilla/runner/runner.py", r"of Flet ([\d.]+)\.", STACK["Flet"]["Flet"]),
     ("plantilla/runner/runner.py", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
-    ("plantilla/runner/runner.ps1", r'^\$version = "([^"]+)"', STACK["Runner"]["actions/runner"]),
+    ("plantilla/runner/runner.ps1", r'^\$version = "([^"]+)"', STACK["Runner"]["actions/runner en Windows"]),
     ("plantilla/runner/runner.ps1", r"Git-([\d.]+)-64-bit\.exe", STACK["Runner"]["Git for Windows"]),
     ("plantilla/runner/runner.ps1", r"python-([\d.]+)-amd64\.exe", STACK["Runner"]["Python"]),
     ("plantilla/scripts/services.py", r"/usr/lib/postgresql/(\d+)/bin", STACK["PostgreSQL"]["PostgreSQL"]),

@@ -32,9 +32,11 @@ $ProgressPreference = "SilentlyContinue"
 # With -File, a list arrives as one text: a,b is two repositories either way.
 $Repositories = @($Repositories -split "," | Where-Object { $_ })
 
-# runner.md, «Runner»: the version that registers; it updates itself after.
-$version = "2.339.0"
-$runnerSha = "49e22434985b55afba13e17301bdb2a67eee043f5528f65f261a6e7dda2bfded"
+# runner.md, «Runner»: the version that registers; it updates itself after. Not 2.339.0: its
+# package for Windows brings the stub of ServiceController, and config.cmd registers the runner
+# but does not create its service (actions/runner#4929).
+$version = "2.338.2"
+$runnerSha = "a1f17aa987fc8158bc7521d284912267a0d01b7c2c4684b33c86783b5e8221cc"
 # runner.md, «Windows»: the jobs run their steps with bash.
 $gitUrl = "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe"
 $gitSha = "4666c08263a3d9e2b2631cc27a4b4b4fac67ce9815470b8fe10219dc09bd8b1f"
@@ -147,20 +149,25 @@ try {
     for ($i = 0; $i -lt $Repositories.Count; $i++) {
         $repository = $Repositories[$i]
         $folder = Join-Path $root $repository
-        if (Test-Path (Join-Path $folder ".runner")) {
+        $name = "$env:COMPUTERNAME-windows"
+        $service = "actions.runner.$Owner-$repository.$name"
+        # A runner registered without its service never comes online: it registers again.
+        if ((Test-Path (Join-Path $folder ".runner")) -and (Get-Service -Name $service -ErrorAction SilentlyContinue)) {
             Write-Output "$repository already has its runner here."
             continue
         }
         if (Test-Path $folder) { Remove-Item -Recurse -Force -LiteralPath $folder }
         Expand-Archive -LiteralPath $archive -DestinationPath $folder
         Set-Content -LiteralPath (Join-Path $folder ".env") -Value $path -Encoding ASCII
-        $name = "$env:COMPUTERNAME-windows"
         Invoke-Config $folder @(
             "--unattended", "--replace", "--url", "https://github.com/$Owner/$repository", "--token", $tokens[$i],
             "--name", $name, "--work", "_work", "--runasservice"
         )
+        # config.cmd ends with 0 when it registers the runner and then fails to create the service.
+        if (-not (Get-Service -Name $service -ErrorAction SilentlyContinue)) {
+            throw "config.cmd registered $repository but did not create the service $service."
+        }
         if ($Manual) {
-            $service = "actions.runner.$Owner-$repository.$name"
             Stop-Service -Name $service
             Set-Service -Name $service -StartupType Manual
             # Start, stop and query the service, for the user who runs this.

@@ -9,7 +9,7 @@ Una máquina propia que corre los jobs de GitHub Actions de los repositorios pri
 - El runner se llama `<máquina>-linux` o `<máquina>-windows`: una PC tiene un runner de Linux en WSL y uno de Windows en el mismo repositorio, y con el mismo nombre uno reemplazaría al otro.
 - El runner es el de GitHub, `actions/runner`, registrado en la versión que fijan `runner.py` y `runner.ps1`, y se actualiza solo.
 - `sudo python3 runner.py install <dueño> <repositorio>... [--jobs <n>]` prepara la máquina y registra un runner en cada repositorio que todavía no lo tiene en ella, y `sudo python3 runner.py remove <dueño> <repositorio>...` da de baja el de cada repositorio y borra su servicio y su carpeta. Los tokens de registro o de baja de GitHub llegan por la entrada estándar, uno por línea y en el orden de los repositorios.
-- En Windows, `.\runner.ps1 install -Owner <dueño> -Repositories <repositorio>,... -ActiveStart <hora> -ActiveEnd <hora>` y `.\runner.ps1 remove -Owner <dueño> -Repositories <repositorio>,...` hacen lo mismo, en una consola de administrador, y cada runner va en `%ProgramData%\runner\<repositorio>\`.
+- En Windows, `.\runner.ps1 install -Owner <dueño> -Repositories <repositorio>,...` y `.\runner.ps1 remove -Owner <dueño> -Repositories <repositorio>,...` hacen lo mismo, en una consola de administrador, y cada runner va en `%ProgramData%\runner\<repositorio>\`.
 - Una máquina Linux queda así:
 
 ```
@@ -67,7 +67,6 @@ Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepa
 - Python es el 3.13 del sistema, en `C:\Program Files\Python313`, en el `PATH` del `.env`: uv usa solo el Python del sistema ([python.md](python.md#proyecto)), y `actions/setup-python` no instala sin permisos de administrador. `runner.ps1` lo instala si la PC no lo tiene.
 - Las Build Tools con MSVC x64 están en la PC que toma jobs de un release: las piden `pyside6-deploy` y Nuitka para el `.exe`. `runner.ps1` no las instala; con `-Release` falla si no están.
 - En la PC de desarrollo, el servicio corre solo cuando Consola lo arranca: con `-Manual` no arranca con Windows, y la cuenta que corre `runner.ps1` lo arranca y lo detiene sin ser administradora. En una PC dedicada arranca con Windows.
-- Las horas activas de Windows Update cubren las horas en que se hace push, para que un reinicio no corte un job.
 
 ## WSL
 

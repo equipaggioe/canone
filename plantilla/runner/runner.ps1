@@ -1,18 +1,18 @@
 <#
 runner.md: install or remove the runners of GitHub Actions of a Windows PC, one per repository.
 
-    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... -ActiveStart <hour> -ActiveEnd <hour> [-Manual] [-Release] < tokens
+    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Manual] [-Release] < tokens
     .\runner.ps1 remove -Owner <owner> -Repositories <repository>,... < tokens
 
 It runs in a console of an administrator. tokens has one line per repository, in the same order:
 its registration token for install, its removal token for remove. GitHub gives them for an hour.
 
-install installs Git for Windows and Python 3.13 if the PC has neither, sets the active hours of
-Windows Update, and registers in each repository a runner named <PC>-windows, which runs as a
-service of NETWORK SERVICE and updates itself. Run again, it registers only the repositories that
-have no runner here. With -Manual the service does not start with Windows, and the user who runs
-this can start and stop it. With -Release it fails if the PC has no Build Tools with MSVC x64. A
-scheduled task deletes every week what the runners no longer use.
+install installs Git for Windows and Python 3.13 if the PC has neither, and registers in each
+repository a runner named <PC>-windows, which runs as a service of NETWORK SERVICE and updates
+itself. Run again, it registers only the repositories that have no runner here. With -Manual the
+service does not start with Windows, and the user who runs this can start and stop it. With
+-Release it fails if the PC has no Build Tools with MSVC x64. A scheduled task deletes every week
+what the runners no longer use.
 
 remove unregisters the runner of each repository, which deletes its service, and its folder.
 
@@ -22,8 +22,6 @@ param(
     [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "remove")] [string] $Action,
     [Parameter(Mandatory)] [string] $Owner,
     [Parameter(Mandatory)] [string[]] $Repositories,
-    [ValidateRange(0, 23)] [int] $ActiveStart = -1,
-    [ValidateRange(0, 23)] [int] $ActiveEnd = -1,
     [switch] $Manual,
     [switch] $Release
 )
@@ -109,9 +107,6 @@ if ($Action -eq "remove") {
     exit 0
 }
 
-if ($ActiveStart -lt 0 -or $ActiveEnd -lt 0) { throw "install needs -ActiveStart and -ActiveEnd." }
-# Windows Update takes at most 18 active hours.
-if ((($ActiveEnd - $ActiveStart + 24) % 24) -gt 18) { throw "The active hours span more than 18 hours." }
 if ($Release) {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     $tools = if (Test-Path $vswhere) {
@@ -125,13 +120,6 @@ if (-not (Test-Path "$git\bin\bash.exe")) {
 if (-not (Test-Path "$python\python.exe")) {
     Install-Program $pythonUrl $pythonSha @("/quiet", "InstallAllUsers=1", "PrependPath=0", "Include_test=0", "TargetDir=`"$python`"")
 }
-# runner.md, «Windows»: a reboot of Windows Update does not cut a job.
-$update = "HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings"
-New-Item -Path $update -Force | Out-Null
-Set-ItemProperty -Path $update -Name ActiveHoursStart -Value $ActiveStart -Type DWord
-Set-ItemProperty -Path $update -Name ActiveHoursEnd -Value $ActiveEnd -Type DWord
-Set-ItemProperty -Path $update -Name SmartActiveHoursState -Value 0 -Type DWord
-
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 Set-Content -LiteralPath $cleanup -Value $cleanupScript -Encoding UTF8
 $task = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$cleanup`""

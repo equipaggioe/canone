@@ -1,9 +1,11 @@
 #!/bin/sh
 # Runs runner.py install on a Debian 13 with a token that GitHub rejects: the registration fails,
 # and the machine is ready all the same, with the account runner without sudo, the packages of the
-# jobs, PostgreSQL and Valkey off, vm.overcommit_memory = 1, the tools of Android and the timer of
-# the cleanup. The cleanup deletes, in each tool, the versions that are not its newest and did
-# not change in 30 days.
+# jobs, PostgreSQL and Valkey off, vm.overcommit_memory = 1, the tools of Android, the hooks of
+# the jobs and the timer of the cleanup. The cleanup deletes, in each tool, the versions that are
+# not its newest and did not change in 30 days. The hook of the start lets run at a time as many
+# jobs as --jobs says, and the one of the end leaves the folder of the job empty. In a container
+# the machine gets no swap.
 #
 #     sh runner.sh <canone>
 set -eu
@@ -41,20 +43,74 @@ systemctl is-enabled --quiet runner-cleanup.timer
 test -x /var/lib/runner/android-sdk/cmdline-tools/latest/bin/android
 test "$(stat -c %U /var/lib/runner/android-sdk)" = runner
 grep -qx "ANDROID_HOME=/var/lib/runner/android-sdk" /var/lib/runner/canone-pruebas/.env
+grep -qx "RUNNER_TOOL_CACHE=/var/lib/runner/_tool" /var/lib/runner/canone-pruebas/.env
+grep -qx "ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/lib/runner/job-started.sh" /var/lib/runner/canone-pruebas/.env
+grep -qx "ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/usr/local/lib/runner/job-completed.sh" /var/lib/runner/canone-pruebas/.env
+test "$(stat -c %U /var/lib/runner/_tool)" = runner
+grep -q "slot.py 1$" /usr/local/lib/runner/job-started.sh
+test ! -e /swapfile
 
 step "the cleanup keeps the newest version of each tool and those of the last 30 days"
-tools=/var/lib/runner/probe/_work/_tool
+tools=/var/lib/runner/_tool
 mkdir -p "$tools/node/20.0.0/x64" "$tools/node/24.0.0/x64" "$tools/node/26.0.0/x64" "$tools/Java/21.0.0/x64"
 touch -d "40 days ago" "$tools/node/20.0.0" "$tools/Java/21.0.0"
 touch -d "10 days ago" "$tools/node/24.0.0"
-chown -R runner:runner /var/lib/runner/probe
+chown -R runner:runner "$tools"
 systemctl start runner-cleanup.service
 test ! -e "$tools/node/20.0.0"
 test -d "$tools/node/24.0.0"
 test -d "$tools/node/26.0.0"
 test -d "$tools/Java/21.0.0"
-rm -rf /var/lib/runner/probe
+rm -rf "$tools/node" "$tools/Java"
 
-step "run again it fails the same, without installing twice"
-echo rejected | fails python3 "$program" install equipaggioe canone-pruebas
+# A job: a process named Runner.Worker, of the account runner, that runs the hook of the start
+# with the RUNNER_TRACKING_ID of the runner, and then waits. It writes its pid in <name>.pid, and
+# <name>.ready when the hook ends.
+cp /bin/bash "$work/Runner.Worker"
+chown runner "$work"
+job() {
+    runuser -u runner -- env RUNNER_TRACKING_ID=github_probe "$work/Runner.Worker" -c \
+        "echo \$\$ > $work/$1.pid; bash /usr/local/lib/runner/job-started.sh > $work/$1.out; touch $work/$1.ready; sleep 600" &
+    for attempt in $(seq 50); do [ -s "$work/$1.pid" ] && break; sleep 0.1; done
+}
+ready() { for attempt in $(seq "$2"); do [ -e "$work/$1.ready" ] && return 0; sleep 1; done; return 1; }
+end() { kill "$(cat "$work/$1.pid")"; }
+
+step "with --jobs 1 a job waits for the one before"
+job first
+ready first 20
+job second
+if ready second 8; then exit 1; fi
+grep -q "busy" "$work/second.out"
+holder=$(pgrep -f "slot.py hold $(cat "$work/first.pid")")
+if tr '\0' '\n' < "/proc/$holder/environ" | grep -q RUNNER_TRACKING_ID; then exit 1; fi
+end first
+ready second 10
+end second
+
+step "the hook of the end leaves the folder of the job empty"
+workspace=$work/workspace
+mkdir -p "$workspace/.git" "$workspace/read-only"
+touch "$workspace/file" "$workspace/read-only/file"
+chmod 555 "$workspace/read-only"
+chown -R runner:runner "$workspace"
+runuser -u runner -- env GITHUB_WORKSPACE="$workspace" bash /usr/local/lib/runner/job-completed.sh
+test -d "$workspace"
+test -z "$(ls -A "$workspace")"
+
+step "run again it fails the same, without installing twice, and with --jobs 2"
+echo rejected | fails python3 "$program" install equipaggioe canone-pruebas --jobs 2
 test "$(find /var/lib/runner/android-sdk -maxdepth 1 -name cmdline-tools | wc -l)" = 1
+
+step "with --jobs 2 two jobs run, and a third waits"
+rm -f "$work"/*.pid "$work"/*.ready
+job first
+job second
+ready first 20
+ready second 20
+job third
+if ready third 8; then exit 1; fi
+end second
+ready third 10
+end first
+end third

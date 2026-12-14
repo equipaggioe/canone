@@ -1,6 +1,6 @@
 r"""Install or remove the runners of GitHub Actions of a Debian 13 machine, one per repository.
 
-    sudo python3 runner.py install <owner> <repository>... < tokens
+    sudo python3 runner.py install <owner> <repository>... [--jobs <n>] < tokens
     sudo python3 runner.py remove <owner> <repository>... < tokens
 
 `tokens` has one line per repository, in the same order: its registration token for install, its
@@ -9,8 +9,10 @@ removal token for remove. GitHub gives them for an hour.
 install installs what the machines of GitHub bring and the jobs use, creates the account runner,
 without sudo, and registers in each repository a runner named <host>-linux, which runs as a
 service of that account and updates itself. Run again, it registers only the repositories that
-have no runner here. A timer deletes every week what the runners no longer use. In WSL, the
-disks of Windows are not mounted.
+have no runner here, and sets --jobs again. The machine runs at most --jobs jobs at a time, 1 if
+it is not given: the others wait. The runners share one cache of tools, and each job leaves its
+folder empty. A timer deletes every week what the runners no longer use. Out of a container and
+of WSL, a machine without swap gets a swap file. In WSL, the disks of Windows are not mounted.
 
 remove unregisters the runner of each repository and deletes its service and its folder.
 
@@ -49,6 +51,12 @@ ANDROID = (
 ACCOUNT = "runner"
 HOME = Path("/var/lib/runner")
 SDK = HOME / "android-sdk"
+# runner.md, «Disco»: the cache of tools of the setup-* actions, one for every runner.
+TOOLS = HOME / "_tool"
+# runner.md, «Jobs a la vez»: a lock file per job that can run at a time.
+SLOTS = HOME / "_slots"
+SWAP = Path("/swapfile")
+SWAP_SIZE = "4G"
 # runner.md, «Máquina»: what the jobs of the template use and the machines of GitHub bring.
 PACKAGES = [
     # The runner, the steps and the actions.
@@ -79,13 +87,18 @@ PACKAGES = [
 SERVICES = ["postgresql.service", "valkey-server.service"]
 SYSCTL = Path("/etc/sysctl.d/runner.conf")
 WSL = Path("/etc/wsl.conf")
-CLEANUP = Path("/usr/local/lib/runner/cleanup")
+LIB = Path("/usr/local/lib/runner")
+CLEANUP = LIB / "cleanup"
+STARTED = LIB / "job-started.sh"
+COMPLETED = LIB / "job-completed.sh"
+SLOT = LIB / "slot.py"
+FSTAB = Path("/etc/fstab")
 UNITS = Path("/etc/systemd/system")
 # runner.md, «Disco»: every week, each version of a tool that is not its newest and did not change
 # in 30 days.
 CLEANUP_SCRIPT = """#!/bin/sh
 set -eu
-for tool in /var/lib/runner/*/_work/_tool/*/; do
+for tool in /var/lib/runner/_tool/*/; do
     [ -d "$tool" ] || continue
     ls -dt "$tool"*/ | tail -n +2 | while read -r old; do
         if [ -n "$(find "$old" -maxdepth 0 -mtime +30)" ]; then rm -rf "$old"; fi
@@ -110,6 +123,98 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 """
+# runner.md, «Jobs a la vez»: the runner runs it before each job.
+STARTED_SCRIPT = """#!/bin/sh
+exec python3 /usr/local/lib/runner/slot.py {jobs}
+"""
+# runner.md, «Disco»: the runner runs it after each job. The next job gets its commit again.
+COMPLETED_SCRIPT = """#!/bin/sh
+set -eu
+if [ -d "${GITHUB_WORKSPACE:-}" ]; then
+    chmod -R u+w "$GITHUB_WORKSPACE"
+    find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+fi
+"""
+SLOT_SCRIPT = '''"""runner.md, «Jobs a la vez»: wait for a free slot of the machine and hold it for the job.
+
+    python3 slot.py <jobs>                        job-started.sh, in the Runner.Worker of the job
+    python3 slot.py hold <worker> <start>         the holder it leaves, with the lock open
+
+The holder keeps the lock of the slot until the Runner.Worker of the job ends, finished or
+killed. It runs without RUNNER_TRACKING_ID: the runner kills the processes that a job leaves,
+and it would free the slot before the job ends.
+"""
+
+import fcntl
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SLOTS = Path("/var/lib/runner/_slots")
+
+
+def stat(pid: int) -> list[str]:
+    """Return the fields of /proc/<pid>/stat after the name: the state is the first."""
+    return Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rsplit(")", 1)[1].split()
+
+
+def started(pid: int) -> str:
+    return stat(pid)[19]
+
+
+def worker() -> int:
+    pid = os.getppid()
+    while pid > 1:
+        if Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip() == "Runner.Worker":
+            return pid
+        pid = int(stat(pid)[1])
+    raise SystemExit("slot.py runs in the job of a runner.")
+
+
+def hold(pid: int, start: str) -> None:
+    while True:
+        try:
+            if started(pid) != start:
+                return
+        except OSError:
+            return
+        time.sleep(2)
+
+
+def wait(jobs: int) -> None:
+    pid = worker()
+    start = started(pid)
+    told = False
+    while True:
+        for slot in range(1, jobs + 1):
+            fd = os.open(SLOTS / str(slot), os.O_RDWR | os.O_CREAT, 0o600)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                os.close(fd)
+                continue
+            env = {name: value for name, value in os.environ.items() if name != "RUNNER_TRACKING_ID"}
+            subprocess.Popen(
+                [sys.executable, __file__, "hold", str(pid), start],
+                env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, pass_fds=(fd,), start_new_session=True,
+            )
+            print(f"The job takes the slot {slot} of {jobs} of the machine.")
+            return
+        if not told:
+            print(f"The {jobs} slots of the machine are busy: the job waits for one.", flush=True)
+            told = True
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "hold":
+        hold(int(sys.argv[2]), sys.argv[3])
+    else:
+        wait(int(sys.argv[1]))
+'''
 
 
 def run(*command: str | Path, cwd: Path | None = None) -> None:
@@ -142,7 +247,30 @@ def wsl() -> bool:
     return "microsoft" in Path("/proc/version").read_text(encoding="utf-8").lower()
 
 
-def base() -> None:
+def container() -> bool:
+    return subprocess.run(["systemd-detect-virt", "--container", "--quiet"], check=False).returncode == 0
+
+
+def swap() -> None:
+    """runner.md, «Máquina»: a peak of memory of a job goes to swap and does not kill it.
+
+    In a container and in WSL the swap is of the host.
+    """
+    if wsl() or container():
+        return
+    if subprocess.run(["swapon", "--show", "--noheadings"], check=True, capture_output=True, text=True).stdout:
+        return
+    run("fallocate", "--length", SWAP_SIZE, SWAP)
+    SWAP.chmod(0o600)
+    run("mkswap", SWAP)
+    run("swapon", SWAP)
+    entry = f"{SWAP} none swap sw 0 0"
+    if entry not in FSTAB.read_text(encoding="utf-8").splitlines():
+        with FSTAB.open("a", encoding="utf-8") as file:
+            file.write(entry + "\n")
+
+
+def base(jobs: int) -> None:
     """Install the packages, the account and the settings that every runner of the machine uses."""
     env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
     subprocess.run(["apt-get", "update"], check=True, env=env)
@@ -174,21 +302,46 @@ def base() -> None:
         for binary in (SDK / "cmdline-tools/latest/bin").iterdir():
             binary.chmod(0o755)
         run("chown", "-R", f"{ACCOUNT}:{ACCOUNT}", SDK)
-    CLEANUP.parent.mkdir(parents=True, exist_ok=True)
-    CLEANUP.write_text(CLEANUP_SCRIPT, encoding="utf-8")
-    CLEANUP.chmod(0o755)
+    for folder in (TOOLS, SLOTS):
+        folder.mkdir(exist_ok=True)
+        run("chown", f"{ACCOUNT}:{ACCOUNT}", folder)
+    LIB.mkdir(parents=True, exist_ok=True)
+    scripts = {
+        CLEANUP: CLEANUP_SCRIPT,
+        STARTED: STARTED_SCRIPT.format(jobs=jobs),
+        COMPLETED: COMPLETED_SCRIPT,
+        SLOT: SLOT_SCRIPT,
+    }
+    for path, text in scripts.items():
+        path.write_text(text, encoding="utf-8")
+        path.chmod(0o755)
+    swap()
     (UNITS / "runner-cleanup.service").write_text(CLEANUP_SERVICE, encoding="utf-8")
     (UNITS / "runner-cleanup.timer").write_text(CLEANUP_TIMER, encoding="utf-8")
     run("systemctl", "daemon-reload")
     run("systemctl", "enable", "--now", "runner-cleanup.timer")
 
 
-def install(owner: str, repositories: list[str]) -> None:
+def environment(runner: Path) -> bool:
+    """Write the .env of the runner, and return whether it changed: the runner reads it when it starts."""
+    text = (
+        f"LANG=C.UTF-8\nANDROID_HOME={SDK}\nRUNNER_TOOL_CACHE={TOOLS}\n"
+        f"ACTIONS_RUNNER_HOOK_JOB_STARTED={STARTED}\nACTIONS_RUNNER_HOOK_JOB_COMPLETED={COMPLETED}\n"
+    )
+    path = runner / ".env"
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return False
+    path.write_text(text, encoding="utf-8")
+    run("chown", f"{ACCOUNT}:{ACCOUNT}", path)
+    return True
+
+
+def install(owner: str, repositories: list[str], jobs: int) -> None:
     machine = platform.machine()
     if machine not in CHECKSUMS:
         raise SystemExit(f"The runner {VERSION} has no archive for {machine}.")
     secrets = tokens(repositories)
-    base()
+    base(jobs)
     architecture, checksum = CHECKSUMS[machine]
     name = f"actions-runner-linux-{architecture}-{VERSION}.tar.gz"
     with tempfile.TemporaryDirectory() as folder:
@@ -198,13 +351,16 @@ def install(owner: str, repositories: list[str]) -> None:
             runner = HOME / repository
             if (runner / ".runner").exists():
                 print(f"{repository} already has its runner here.")
+                if environment(runner):
+                    run("./svc.sh", "stop", cwd=runner)
+                    run("./svc.sh", "start", cwd=runner)
                 continue
             shutil.rmtree(runner, ignore_errors=True)
             runner.mkdir()
             with tarfile.open(archive) as tar:
                 tar.extractall(runner, filter="tar")
-            (runner / ".env").write_text(f"LANG=C.UTF-8\nANDROID_HOME={SDK}\n", encoding="utf-8")
             run("chown", "-R", f"{ACCOUNT}:{ACCOUNT}", runner)
+            environment(runner)
             as_runner(
                 "./config.sh", "--unattended", "--replace", "--url", f"https://github.com/{owner}/{repository}",
                 "--token", token, "--name", f"{socket.gethostname()}-linux", "--work", "_work",
@@ -231,11 +387,14 @@ def main() -> None:
     parser.add_argument("action", choices=["install", "remove"])
     parser.add_argument("owner")
     parser.add_argument("repositories", nargs="+")
+    parser.add_argument("--jobs", type=int, default=1, help="jobs that the machine runs at a time")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit("runner.py runs as root.")
+    if args.jobs < 1:
+        raise SystemExit("--jobs is 1 or more.")
     if args.action == "install":
-        install(args.owner, args.repositories)
+        install(args.owner, args.repositories, args.jobs)
     else:
         remove(args.repositories)
 

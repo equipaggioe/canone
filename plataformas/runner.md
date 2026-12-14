@@ -8,7 +8,7 @@ Una máquina propia que corre los jobs de GitHub Actions de los repositorios pri
 - Un job pide el runner por las etiquetas que el runner trae, `self-hosted` y su sistema, y no por la máquina: dos máquinas del mismo sistema se reparten los jobs, y una cambia por otra sin tocar los repositorios.
 - El runner se llama `<máquina>-linux` o `<máquina>-windows`: una PC tiene un runner de Linux en WSL y uno de Windows en el mismo repositorio, y con el mismo nombre uno reemplazaría al otro.
 - El runner es el de GitHub, `actions/runner`, registrado en la versión que fijan `runner.py` y `runner.ps1`, y se actualiza solo.
-- `sudo python3 runner.py install <dueño> <repositorio>...` prepara la máquina y registra un runner en cada repositorio que todavía no lo tiene en ella, y `sudo python3 runner.py remove <dueño> <repositorio>...` da de baja el de cada repositorio y borra su servicio y su carpeta. Los tokens de registro o de baja de GitHub llegan por la entrada estándar, uno por línea y en el orden de los repositorios.
+- `sudo python3 runner.py install <dueño> <repositorio>... [--jobs <n>]` prepara la máquina y registra un runner en cada repositorio que todavía no lo tiene en ella, y `sudo python3 runner.py remove <dueño> <repositorio>...` da de baja el de cada repositorio y borra su servicio y su carpeta. Los tokens de registro o de baja de GitHub llegan por la entrada estándar, uno por línea y en el orden de los repositorios.
 - En Windows, `.\runner.ps1 install -Owner <dueño> -Repositories <repositorio>,... -ActiveStart <hora> -ActiveEnd <hora>` y `.\runner.ps1 remove -Owner <dueño> -Repositories <repositorio>,...` hacen lo mismo, en una consola de administrador, y cada runner va en `%ProgramData%\runner\<repositorio>\`.
 - Una máquina Linux queda así:
 
@@ -16,24 +16,38 @@ Una máquina propia que corre los jobs de GitHub Actions de los repositorios pri
 /etc/
 ├── sysctl.d/
 │   └── runner.conf                 vm.overcommit_memory = 1
+├── fstab                           con la swap, fuera de un contenedor y de WSL
 ├── systemd/system/
 │   ├── actions.runner.<dueño>-<repositorio>.<máquina>-linux.service
 │   ├── runner-cleanup.service
 │   └── runner-cleanup.timer
 └── wsl.conf                        solo en WSL
+/swapfile                           fuera de un contenedor y de WSL
 /usr/local/lib/runner/
-└── cleanup
+├── cleanup
+├── job-started.sh                  espera un lugar libre
+├── job-completed.sh                vacía la carpeta del job
+└── slot.py
 /var/lib/runner/                    la cuenta runner
+├── _slots/                         un archivo por job a la vez
+├── _tool/                          la caché de herramientas de todos los runners
 ├── android-sdk/
 └── <repositorio>/                  el runner, con su .env y su _work/
 ```
 
 Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepara la máquina Linux y registra y da de baja sus runners, y `runner.ps1`, que hace lo mismo en Windows.
 
+## Jobs a la vez
+
+- Una máquina Linux corre a la vez, sumando todos sus runners, los jobs que dice `--jobs`, 1 si no se da. Un job que encuentra los lugares ocupados espera en el paso «Set up job», y cuenta para su `timeout-minutes`.
+- `ACTIONS_RUNNER_HOOK_JOB_STARTED`, en el `.env` de cada runner, corre `job-started.sh` antes de cada job: toma con `flock` uno de los archivos de `_slots/` y lo deja tomado hasta que termina el `Runner.Worker` del job, termine bien o muera. El proceso que lo guarda corre sin `RUNNER_TRACKING_ID`, porque el runner mata al terminar el job los procesos que llevan esa variable.
+- Volver a correr `install` con otro `--jobs` lo cambia desde el siguiente job, sin reiniciar los runners.
+
 ## Disco
 
-- El runner es persistente: conserva entre jobs la caché de herramientas de las acciones `setup-*`.
-- Cada semana se borran, en cada herramienta de esa caché, las versiones que no son la más nueva y no cambiaron en 30 días: en Linux con `runner-cleanup.timer`, y en Windows con la tarea programada `runner-cleanup`.
+- Los runners de una máquina Linux comparten una sola caché de herramientas de las acciones `setup-*`, `/var/lib/runner/_tool/`, con `RUNNER_TOOL_CACHE` en el `.env` de cada runner. En Windows, cada runner tiene la suya.
+- En Linux, `ACTIONS_RUNNER_HOOK_JOB_COMPLETED` corre `job-completed.sh` al terminar cada job y vacía su carpeta de trabajo: el siguiente job baja su commit de nuevo con `actions/checkout`, que igual borra lo que dejó el anterior, y las cachés de uv, pnpm, Gradle y pub quedan en la carpeta de la cuenta `runner`.
+- Cada semana se borran, en cada herramienta de la caché, las versiones que no son la más nueva y no cambiaron en 30 días: en Linux con `runner-cleanup.timer`, y en Windows con la tarea programada `runner-cleanup`.
 
 ## Máquina
 
@@ -44,6 +58,7 @@ Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepa
 - Node, Java, uv, pnpm y Flutter los instala en cada job su acción `setup-*`, en la versión de [stack.md](../stack.md).
 - Las instancias de PostgreSQL y de Valkey que dejan sus paquetes quedan apagadas: cada job levanta las suyas con `services.py`.
 - `vm.overcommit_memory = 1`, como en producción ([despliegue.md](despliegue.md#valkey)).
+- Una máquina sin swap recibe un archivo de swap de 4 GB, `/swapfile`, para que un pico de memoria de un job, como el de Gradle, no lo corte. En un contenedor y en WSL la swap es del anfitrión, y `runner.py` no la crea.
 
 ## Windows
 
@@ -62,4 +77,4 @@ Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepa
 
 | Convención | Herramienta |
 | :--- | :--- |
-| Que `runner.py install` deja la cuenta `runner` sin `sudo`, los paquetes de la máquina con PostgreSQL y Valkey apagados, `vm.overcommit_memory = 1`, las herramientas de Android y el timer de la limpieza, y que la limpieza borra, en cada herramienta, las versiones que no son la más nueva y no cambiaron en 30 días | `runner.py` en un Debian 13 con systemd, arrancado con `systemd-nspawn`, con [scripts/infra/runner.sh](../scripts/infra/runner.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
+| Que `runner.py install` deja la cuenta `runner` sin `sudo`, los paquetes de la máquina con PostgreSQL y Valkey apagados, `vm.overcommit_memory = 1`, las herramientas de Android, la caché de herramientas compartida, los hooks de los jobs y el timer de la limpieza, y en un contenedor no crea swap; que la limpieza borra, en cada herramienta, las versiones que no son la más nueva y no cambiaron en 30 días; que con `--jobs 1` un job espera al anterior y con `--jobs 2` corren dos y el tercero espera, que el proceso que guarda el lugar no lleva `RUNNER_TRACKING_ID`, y que `job-completed.sh` deja vacía la carpeta del job | `runner.py` en un Debian 13 con systemd, arrancado con `systemd-nspawn`, con [scripts/infra/runner.sh](../scripts/infra/runner.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |

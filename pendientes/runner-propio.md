@@ -36,7 +36,7 @@ abiertos, dominio, proxy ni IPv6.
 | :--- | :--- | :--- |
 | PC de desarrollo | Linux, en una distro WSL propia (no `Testing`, que se rehace desde `clean.tar.gz`), y Windows | La tiene: 8 núcleos, 16 hilos y 16 GB, compartidos con el trabajo |
 | Otra PC de la red | Linux, en WSL, y Windows | Windows 10 u 11 de 64 bits, virtualización en la BIOS, 4 núcleos, 16 GB (8 como mínimo), SSD de 150 GB, cable y siempre prendida |
-| VPS con IPv4 propia | Linux | 4 núcleos, 8 GB y 100 GB; aparte de los de producción |
+| VPS con IPv4 propia | Linux | Con `--jobs 1`, 2 núcleos, 4 GB y 50 GB; con `--jobs 2`, 8 GB, porque dos builds de Gradle juntos usan 6 a 8. Aparte de los de producción. Estimado, sin medir: la base, 4 GB; los 10 runners, 2.5 (medido en Windows, 246 MB cada uno); la caché de herramientas, 4; las de uv, pnpm, Gradle, pub y Chromium, 8 a 12; la carpeta del job, 1 a 3; el SDK de Android, 3 |
 | VPS detrás de NAT, como TierHive | Linux | El mismo, en una KVM. Solo usa el puerto de SSH que reenvía el proveedor, para que Consola lo instale: ni el proxy del 80 y el 443, ni dominio, ni IPv6 |
 | Mac | macOS | No hay |
 
@@ -64,7 +64,9 @@ abiertos, dominio, proxy ni IPv6.
 | Sistema | Debian 13, como producción y la distro `Testing` |
 | Python | El `python3` de Debian 13, el de producción: `python.md` pide `python-preference = "only-system"`, y uv no usa el Python que instala `setup-uv`. `actions/setup-python` corre solo en GitHub |
 | Permisos | El usuario del runner no tiene `sudo`. La base trae los paquetes que los jobs instalan con `apt` (`libegl1`, `xvfb`, los de Playwright y los de Flet), y esos pasos corren solo en GitHub, con `if: runner.environment == 'github-hosted'` |
-| Disco | El runner es persistente, para conservar sus cachés, y un timer de systemd borra cada semana las versiones y cachés viejas |
+| Disco | Los runners comparten la caché de herramientas, cada job deja vacía su carpeta de trabajo, y un timer de systemd borra cada semana las versiones viejas de la caché |
+| Jobs a la vez | Los que elige «Instalar runner» de Consola, `runner.py --jobs`, 1 si no se cambia (decidido el 2026-12-13). Un job que no encuentra lugar espera |
+| Swap | 4 GB en un archivo, si la máquina no tiene |
 
 ### La máquina Windows
 
@@ -112,10 +114,11 @@ abiertos, dominio, proxy ni IPv6.
 | La comprobación de los dos puntos anteriores y de la copia de `services.py` | `verificar.py`, en cada repositorio y con `--canone` en la plantilla |
 | El programa de la máquina Linux: base, cuenta `runner`, registro por repositorio, servicio, limpieza semanal y WSL | `plantilla/runner/runner.py`, con su prueba `scripts/infra/runner.sh`. El 2026-12-13, en un Debian 13 nuevo de systemd-nspawn, registró `machine-linux` en un repositorio privado de prueba, corrió el job `server` de la plantilla (488 pruebas, Python 3.13.5 de Debian, cuenta sin `sudo`) y lo dio de baja |
 | El `runs-on` de cada job desde `RUNNER_<JOB>`, la matriz de escritorio desde `RUNNER_DESKTOP_<SISTEMA>` y `setup-python` solo en GitHub | `ci.yml` y `release.yml` de la plantilla; `verificar.py` comprueba el `runs-on`, y con `--variables` cada `RUNNER_`, y solo GitHub en un repositorio público |
-| El programa de la PC Windows: Git for Windows, Python 3.13, registro por repositorio como servicio de `NETWORK SERVICE`, `-Manual`, `-Release`, horas activas y limpieza semanal | `plantilla/runner/runner.ps1`, sin probar en una consola de administrador |
+| El programa de la PC Windows: Git for Windows, Python 3.13, registro por repositorio como servicio de `NETWORK SERVICE`, `-Manual`, `-Release`, horas activas y limpieza semanal | `plantilla/runner/runner.ps1`. El 2026-12-13, desde Consola, la 2.339.0 registró el runner pero no creó su servicio ([actions/runner#4929](https://github.com/actions/runner/issues/4929)); ahora registra la 2.338.2 y falla si el servicio no existe. Ese mismo día, desde Consola, registró `DESKTOP-1-windows` en un repositorio privado de prueba con su servicio, quedó conectado en GitHub, y `remove` lo dio de baja y borró su servicio y su carpeta |
 | En GitHub, el job `server` corre en `debian:trixie`, con PostGIS 3.5.2, Valkey 8.1.1 y Python 3.13 de Debian, como producción: sin él, Ubuntu 26.04 daba PostGIS 3.7.0 y Valkey 9.0.6 (decidido el 2026-12-13) | `ci.yml` de la plantilla, `services.py` como root, y `verificar.py` |
 | Las convenciones | `plataformas/runner.md`, «CI» de `repositorio.md` y el bloque «Runner» de `stack.md` |
 | La migración de banditore, cadenza, concordia, equipaggio, percorso, posta, presenze, raccolta, servizio y consola, y sus variables `RUNNER_` en GitHub: Linux al runner propio, Windows y macOS en GitHub, y consola, pública, todo en GitHub (2026-12-13). Los jobs de Linux de los privados esperan en la cola hasta que el VPS tenga su runner | Cada repositorio; `verificar.py --variables` no da ningún incumplimiento de los runners. El job `canone` de servizio sigue con `OWNER/canone` y sin `--variables` |
+| Los jobs a la vez de la máquina (`--jobs`), la caché de herramientas compartida, la carpeta del job vacía al terminar y la swap (2026-12-13). `scripts/infra/runner.sh` prueba los hooks con un `Runner.Worker` simulado. Con GitHub, en un Debian 13 de `systemd-nspawn` con `--jobs 1` y dos repositorios privados de prueba, ya borrados: los dos jobs se lanzaron juntos, uno esperó («The 1 slots of the machine are busy») y arrancó 2 s después de que terminó el otro; los dos usaron Node de `/var/lib/runner/_tool/`, bajado una sola vez, y sus carpetas quedaron vacías. La swap no se probó: en `systemd-nspawn` y en WSL no se crea | `plantilla/runner/runner.py`; «Jobs a la vez en la máquina» de «Instalar runner», en Consola |
 | «Instalar runner», «Quitar runner», «Runners de esta PC» (mantiene viva la distro de WSL siguiendo su journal), «Dónde corre» y el aviso de «Publicar versión» | Consola, `services/tasks/runners.py`; sin probar el registro contra GitHub |
 
 ## Estado (verificado 2026-12-12)

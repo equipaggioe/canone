@@ -5,7 +5,8 @@
 # the jobs and the timer of the cleanup. The cleanup deletes, in each tool, the versions that are
 # not its newest and did not change in 30 days. The hook of the start lets run at a time as many
 # jobs as --jobs says, and the one of the end leaves the folder of the job empty. In a container
-# the machine gets no swap.
+# the machine gets no swap. list names the repositories with a runner here, and remove --uninstall
+# fails while another keeps its runner, and else takes the runners off the machine.
 #
 #     sh runner.sh <canone>
 set -eu
@@ -114,3 +115,26 @@ end second
 ready third 10
 end first
 end third
+
+step "list names the repositories that have their runner here"
+test -z "$(python3 "$program" list)"
+mkdir /var/lib/runner/otro
+touch /var/lib/runner/otro/.runner
+test "$(python3 "$program" list)" = otro
+
+step "remove --uninstall fails, and removes nothing, while another repository keeps its runner"
+fails python3 "$program" remove equipaggioe --uninstall < /dev/null
+grep -q "otro keep their runner here" "$work/error"
+id runner > /dev/null
+systemctl is-enabled --quiet runner-cleanup.timer
+rm -rf /var/lib/runner/otro
+
+step "remove --uninstall takes the runners off the machine, and leaves the packages"
+python3 "$program" remove equipaggioe --uninstall < /dev/null
+if id runner 2> /dev/null; then exit 1; fi
+test ! -e /var/lib/runner
+test ! -e /usr/local/lib/runner
+test ! -e /etc/sysctl.d/runner.conf
+test ! -e /etc/systemd/system/runner-cleanup.timer
+test ! -e /etc/systemd/system/runner-cleanup.service
+dpkg -s git postgresql valkey-server > /dev/null

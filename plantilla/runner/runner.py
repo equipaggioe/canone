@@ -1,7 +1,8 @@
 r"""Install or remove the runners of GitHub Actions of a Debian 13 machine, one per repository.
 
     sudo python3 runner.py install <owner> <repository>... [--jobs <n>] < tokens
-    sudo python3 runner.py remove <owner> <repository>... < tokens
+    sudo python3 runner.py remove <owner> [<repository>...] [--uninstall] < tokens
+    sudo python3 runner.py list
 
 `tokens` has one line per repository, in the same order: its registration token for install, its
 removal token for remove. GitHub gives them for an hour.
@@ -14,7 +15,14 @@ it is not given: the others wait. The runners share one cache of tools, and each
 folder empty. A timer deletes every week what the runners no longer use. Out of a container and
 of WSL, a machine without swap gets a swap file. In WSL, the disks of Windows are not mounted.
 
-remove unregisters the runner of each repository and deletes its service and its folder.
+remove unregisters the runner of each repository and deletes its service and its folder. With
+--uninstall it then takes off the machine what install left for the runners: the account runner
+with its folder, the scripts of the jobs, the timer of the cleanup, the setting of the memory and,
+in WSL, the disks of Windows unmounted. It fails, and removes nothing, if another repository keeps
+its runner here. The packages and the swap stay: install does not know whether they were there
+before.
+
+list prints the repositories that have their runner here, one per line.
 
 From canone: plataformas/runner.md.
 """
@@ -370,8 +378,16 @@ def install(owner: str, repositories: list[str], jobs: int) -> None:
             run("./svc.sh", "start", cwd=runner)
 
 
-def remove(repositories: list[str]) -> None:
-    secrets = tokens(repositories)
+def here() -> list[str]:
+    """Return the repositories that have their runner on this machine."""
+    return sorted(path.parent.name for path in HOME.glob("*/.runner"))
+
+
+def remove(repositories: list[str], uninstall: bool) -> None:
+    others = sorted(set(here()) - set(repositories))
+    if uninstall and others:
+        raise SystemExit(f"{', '.join(others)} keep their runner here, and nothing was removed.")
+    secrets = tokens(repositories) if repositories else []
     for repository, token in zip(repositories, secrets, strict=True):
         runner = HOME / repository
         if not (runner / ".runner").exists():
@@ -380,23 +396,57 @@ def remove(repositories: list[str]) -> None:
         run("./svc.sh", "uninstall", cwd=runner)
         as_runner("./config.sh", "remove", "--token", token, cwd=runner)
         shutil.rmtree(runner)
+    if uninstall:
+        machine()
+
+
+def machine() -> None:
+    """Take off what install left for the runners, but the packages and the swap."""
+    subprocess.run(["systemctl", "disable", "--now", "runner-cleanup.timer"], check=False)
+    for unit in ("runner-cleanup.service", "runner-cleanup.timer"):
+        (UNITS / unit).unlink(missing_ok=True)
+    run("systemctl", "daemon-reload")
+    shutil.rmtree(LIB, ignore_errors=True)
+    SYSCTL.unlink(missing_ok=True)
+    try:
+        pwd.getpwnam(ACCOUNT)
+    except KeyError:
+        pass
+    else:
+        # What a job left running, like the holder of a slot, would keep the account in use.
+        subprocess.run(["pkill", "--uid", ACCOUNT], check=False)
+        run("userdel", "--force", ACCOUNT)
+    shutil.rmtree(HOME, ignore_errors=True)
+    if wsl() and WSL.is_file():
+        settings = configparser.ConfigParser()
+        settings.read(WSL, encoding="utf-8")
+        if settings.has_option("automount", "enabled"):
+            settings.remove_option("automount", "enabled")
+            with WSL.open("w", encoding="utf-8") as file:
+                settings.write(file)
+    print("The machine has no runner left. The packages and the swap stay.")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["install", "remove"])
-    parser.add_argument("owner")
-    parser.add_argument("repositories", nargs="+")
+    parser.add_argument("action", choices=["install", "remove", "list"])
+    parser.add_argument("owner", nargs="?")
+    parser.add_argument("repositories", nargs="*")
     parser.add_argument("--jobs", type=int, default=1, help="jobs that the machine runs at a time")
+    parser.add_argument("--uninstall", action="store_true", help="then take the runners off the machine")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit("runner.py runs as root.")
     if args.jobs < 1:
         raise SystemExit("--jobs is 1 or more.")
-    if args.action == "install":
+    if args.action == "list":
+        print("\n".join(here()))
+    elif args.owner is None or not (args.repositories or (args.action == "remove" and args.uninstall)):
+        raise SystemExit(f"{args.action} needs the owner and the repositories.")
+    elif args.action == "install":
         install(args.owner, args.repositories, args.jobs)
     else:
-        remove(args.repositories)
+        remove(args.repositories, args.uninstall)
 
 
 if __name__ == "__main__":

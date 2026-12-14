@@ -2,7 +2,8 @@
 runner.md: install or remove the runners of GitHub Actions of a Windows PC, one per repository.
 
     .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Manual] [-Release] < tokens
-    .\runner.ps1 remove -Owner <owner> -Repositories <repository>,... < tokens
+    .\runner.ps1 remove -Owner <owner> [-Repositories <repository>,...] [-Uninstall] < tokens
+    .\runner.ps1 list
 
 It runs in a console of an administrator. tokens has one line per repository, in the same order:
 its registration token for install, its removal token for remove. GitHub gives them for an hour.
@@ -14,16 +15,23 @@ service does not start with Windows, and the user who runs this can start and st
 -Release it fails if the PC has no Build Tools with MSVC x64. A scheduled task deletes every week
 what the runners no longer use.
 
-remove unregisters the runner of each repository, which deletes its service, and its folder.
+remove unregisters the runner of each repository, which deletes its service, and its folder. With
+-Uninstall it then takes off the PC what install left for the runners: the scheduled task of the
+cleanup and the folder of the runners. It fails, and removes nothing, if another repository keeps
+its runner here. Git for Windows and Python stay: install does not know whether they were there
+before.
+
+list prints the repositories that have their runner here, one per line.
 
 From canone: plataformas/runner.md.
 #>
 param(
-    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "remove")] [string] $Action,
-    [Parameter(Mandatory)] [string] $Owner,
-    [Parameter(Mandatory)] [string[]] $Repositories,
+    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "remove", "list")] [string] $Action,
+    [string] $Owner,
+    [string[]] $Repositories = @(),
     [switch] $Manual,
-    [switch] $Release
+    [switch] $Release,
+    [switch] $Uninstall
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -94,8 +102,25 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") {
     throw "runner.ps1 installs only on x64."
 }
+function Get-Here {
+    if (-not (Test-Path $root)) { return @() }
+    return @(Get-ChildItem -Directory -Path $root | Where-Object { Test-Path (Join-Path $_.FullName ".runner") } |
+        ForEach-Object Name | Sort-Object)
+}
+
+if ($Action -eq "list") {
+    Get-Here
+    exit 0
+}
+if (-not $Owner -or -not ($Repositories.Count -or ($Action -eq "remove" -and $Uninstall))) {
+    throw "$Action needs -Owner and -Repositories."
+}
+if ($Action -eq "remove" -and $Uninstall) {
+    $others = @(Get-Here | Where-Object { $Repositories -notcontains $_ })
+    if ($others.Count) { throw "$($others -join ', ') keep their runner here, and nothing was removed." }
+}
 # @(): a function returns one token as a text, and $tokens[0] would be its first letter.
-$tokens = @(Read-Tokens)
+$tokens = if ($Repositories.Count) { @(Read-Tokens) } else { @() }
 
 if ($Action -eq "remove") {
     for ($i = 0; $i -lt $Repositories.Count; $i++) {
@@ -103,6 +128,13 @@ if ($Action -eq "remove") {
         if (-not (Test-Path (Join-Path $folder ".runner"))) { throw "$($Repositories[$i]) has no runner here." }
         Invoke-Config $folder @("remove", "--token", $tokens[$i])
         Remove-Item -Recurse -Force -LiteralPath $folder
+    }
+    if ($Uninstall) {
+        if (Get-ScheduledTask -TaskName "runner-cleanup" -ErrorAction SilentlyContinue) {
+            Unregister-ScheduledTask -TaskName "runner-cleanup" -Confirm:$false
+        }
+        if (Test-Path $root) { Remove-Item -Recurse -Force -LiteralPath $root }
+        Write-Output "The PC has no runner left. Git for Windows and Python stay."
     }
     exit 0
 }

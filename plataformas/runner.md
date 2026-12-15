@@ -71,7 +71,14 @@ Plantilla: [plantilla/runner/](../plantilla/runner/), con `runner.py`, que prepa
 
 ## WSL
 
+- La distro es solo de los runners: `install` le apaga el `automount`, deja apagados PostgreSQL y Valkey y cambia `vm.overcommit_memory`.
 - La distro no monta los discos de Windows: un job no lee ni cambia los archivos de la PC.
+- WSL apaga una distro cuando no le queda una sesión abierta, aunque el runner corra como servicio: quien despliega mantiene una abierta mientras los runners deben correr.
+
+## Contenedor
+
+- En una PC con Linux, la máquina de los runners es un contenedor de `systemd-nspawn` con Debian 13, solo de los runners, por lo mismo que la distro de WSL: `install` no toca la máquina del desarrollador.
+- El contenedor arranca con systemd, sin usuarios propios, con la red y el nombre de la PC, como la distro de WSL, y con `/proc/sys` escribible para el `sysctl` de `install`. `vm.overcommit_memory` no es de un namespace: queda puesto también en la PC.
 
 ## Cumplimiento
 

@@ -4,16 +4,20 @@ runner.md: install or remove the runners of GitHub Actions of a Windows PC, one 
     .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Manual] [-Release] < tokens
     .\runner.ps1 remove -Owner <owner> [-Repositories <repository>,...] [-Uninstall] < tokens
     .\runner.ps1 list
+    .\runner.ps1 mode [-Manual]
 
 It runs in a console of an administrator. tokens has one line per repository, in the same order:
 its registration token for install, its removal token for remove. GitHub gives them for an hour.
 
 install installs Git for Windows and Python 3.13 if the PC has neither, and registers in each
 repository a runner named <PC>-windows, which runs as a service of NETWORK SERVICE and updates
-itself. Run again, it registers only the repositories that have no runner here. With -Manual the
-service does not start with Windows, and the user who runs this can start and stop it. With
--Release it fails if the PC has no Build Tools with MSVC x64. A scheduled task deletes every week
-what the runners no longer use.
+itself. Run again, it registers only the repositories that have no runner here, and sets the start
+of the others. With -Manual the service does not start with Windows, and the user who runs this
+can start and stop it; without it, it starts with Windows. With -Release it fails if the PC has no
+Build Tools with MSVC x64. A scheduled task deletes every week what the runners no longer use.
+
+mode sets the start of every runner of the PC, as -Manual of install. Without -Manual it also
+starts them; with it, it leaves them as they are.
 
 remove unregisters the runner of each repository, which deletes its service, and its folder. With
 -Uninstall it then takes off the PC what install left for the runners: the scheduled task of the
@@ -26,7 +30,7 @@ list prints the repositories that have their runner here, one per line.
 From canone: plataformas/runner.md.
 #>
 param(
-    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "remove", "list")] [string] $Action,
+    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "remove", "list", "mode")] [string] $Action,
     [string] $Owner,
     [string[]] $Repositories = @(),
     [switch] $Manual,
@@ -95,6 +99,24 @@ function Invoke-Config([string] $Folder, [string[]] $Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "config.cmd ended with $LASTEXITCODE" }
 }
 
+# runner.md, «Windows»: with -Manual the service does not start with Windows, and the user who runs
+# this starts, stops and queries it; without it, it starts with Windows.
+function Set-Start([string] $Service) {
+    if (-not $Manual) {
+        Set-Service -Name $Service -StartupType Automatic
+        Start-Service -Name $Service
+        return
+    }
+    Set-Service -Name $Service -StartupType Manual
+    $user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $ace = "(A;;RPWPLCRC;;;$user)"
+    $sddl = (& sc.exe sdshow $Service | Where-Object { $_ }) -join ""
+    if ($sddl.Contains($ace)) { return }
+    $sddl = $sddl -replace "^(D:(?:\([^)]*\))*)", "`$1$ace"
+    & sc.exe sdset $Service $sddl | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "sc.exe sdset ended with $LASTEXITCODE" }
+}
+
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw "runner.ps1 runs in a console of an administrator."
@@ -110,6 +132,12 @@ function Get-Here {
 
 if ($Action -eq "list") {
     Get-Here
+    exit 0
+}
+if ($Action -eq "mode") {
+    $services = @(Get-Service -Name "actions.runner.*" -ErrorAction SilentlyContinue | ForEach-Object Name)
+    if (-not $services.Count) { throw "The PC has no runner." }
+    foreach ($service in $services) { Set-Start $service }
     exit 0
 }
 if (-not $Owner -or -not ($Repositories.Count -or ($Action -eq "remove" -and $Uninstall))) {
@@ -164,7 +192,6 @@ Get-Verified "https://github.com/actions/runner/releases/download/v$version/acti
 # runner.md, «Windows»: bash is the one of Git, not the one of WSL in System32.
 $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
 $path = "PATH=$git\bin;$python;$python\Scripts;$machinePath"
-$user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 try {
     for ($i = 0; $i -lt $Repositories.Count; $i++) {
         $repository = $Repositories[$i]
@@ -173,6 +200,7 @@ try {
         $service = "actions.runner.$Owner-$repository.$name"
         # A runner registered without its service never comes online: it registers again.
         if ((Test-Path (Join-Path $folder ".runner")) -and (Get-Service -Name $service -ErrorAction SilentlyContinue)) {
+            Set-Start $service
             Write-Output "$repository already has its runner here."
             continue
         }
@@ -187,15 +215,8 @@ try {
         if (-not (Get-Service -Name $service -ErrorAction SilentlyContinue)) {
             throw "config.cmd registered $repository but did not create the service $service."
         }
-        if ($Manual) {
-            Stop-Service -Name $service
-            Set-Service -Name $service -StartupType Manual
-            # Start, stop and query the service, for the user who runs this.
-            $sddl = (& sc.exe sdshow $service | Where-Object { $_ }) -join ""
-            $sddl = $sddl -replace "^(D:(?:\([^)]*\))*)", "`$1(A;;RPWPLCRC;;;$user)"
-            & sc.exe sdset $service $sddl | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "sc.exe sdset ended with $LASTEXITCODE" }
-        }
+        if ($Manual) { Stop-Service -Name $service }
+        Set-Start $service
     }
 }
 finally {

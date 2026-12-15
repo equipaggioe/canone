@@ -9,7 +9,7 @@ La máquina donde el desarrollador y el asistente prueban en Linux lo que el CI 
 - La máquina arranca con systemd y entra como root. En WSL, `setup.sh` lo escribe en `/etc/wsl.conf`, y quita el PATH de Windows: una prueba no corre por error un programa de Windows.
 - PostgreSQL usa la cuenta `postgres` con la contraseña `postgres`, como el servicio de PostgreSQL del CI.
 - Cada prueba trabaja en `/testing/<repositorio>-<tema>/` y la borra al terminar: dos pruebas no se pisan, y lo que queda no ocupa el disco.
-- Una copia limpia, la máquina recién preparada en un `tar.gz`, la devuelve a cero cuando una prueba la deja rota. Se vuelve a exportar después de cada cambio de `setup.sh`.
+- Una copia para restauración, la máquina recién preparada en un `tar.gz`, la devuelve a cero cuando una prueba la deja rota. Se vuelve a exportar después de cada cambio de `setup.sh`.
 
 Plantilla: [plantilla/pruebas/](../plantilla/pruebas/), con `setup.sh`.
 

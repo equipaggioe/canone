@@ -67,8 +67,10 @@ SWAP = Path("/swapfile")
 SWAP_SIZE = "4G"
 # runner.md, «Máquina»: what the jobs of the template use and the machines of GitHub bring.
 PACKAGES = [
-    # The runner, the steps and the actions.
-    "ca-certificates", "curl", "git", "jq", "unzip", "xz-utils", "zip", "libicu76",
+    # The runner, the steps and the actions; release.yml publishes with gh.
+    "ca-certificates", "curl", "gh", "git", "jq", "unzip", "xz-utils", "zip", "libicu76",
+    # sdkmanager, which installs platform-tools of Android.
+    "openjdk-25-jre-headless",
     # python.md, «Proyecto»: uv uses only the Python of the system; Nuitka compiles with its headers.
     "python3", "python3-dev",
     # services.py.
@@ -310,6 +312,9 @@ def base(jobs: int) -> None:
         for binary in (SDK / "cmdline-tools/latest/bin").iterdir():
             binary.chmod(0o755)
         run("chown", "-R", f"{ACCOUNT}:{ACCOUNT}", SDK)
+    # runner.md, «Máquina»: without platform-tools, which the machines of GitHub bring, Flutter
+    # finds no SDK; installing it leaves the licenses accepted.
+    as_runner(SDK / "cmdline-tools/latest/bin/sdkmanager", "platform-tools", cwd=HOME)
     for folder in (TOOLS, SLOTS):
         folder.mkdir(exist_ok=True)
         run("chown", f"{ACCOUNT}:{ACCOUNT}", folder)

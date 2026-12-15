@@ -1111,6 +1111,21 @@ PROGRAMAS = [
     ("plantilla/.github/workflows/ci.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
     (".github/workflows/infra.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
     ("scripts/infra/browser.sh", r"playwright==([\d.]+)", STACK["FastAPI"]["Playwright"]),
+    # pruebas.md: la máquina de pruebas lleva lo de stack.md, y el Flutter de Flet.
+    ("plantilla/pruebas/setup.sh", r"UV_VERSION:-([^}]+)\}", UV),
+    ("plantilla/pruebas/setup.sh", r'^CADDY_SERIES="([^"]+)"', DESPLIEGUE["Caddy"]),
+    ("plantilla/pruebas/setup.sh", r'^FLUTTER_VERSION="([^"]+)"', STACK["Flet"]["Flutter"]),
+    ("plantilla/pruebas/setup.sh", r'^TEMURIN_VERSION="([\d.]+)\+', ANDROID["JDK"]),
+    ("plantilla/pruebas/setup.sh", r'^NODE_VERSION="([^"]+)"', SVELTEKIT["Node"]),
+    ("plantilla/pruebas/setup.sh", r'^PNPM_VERSION="([^"]+)"', SVELTEKIT["pnpm"]),
+    ("plantilla/pruebas/setup.sh", r'^PLAYWRIGHT_VERSION="([^"]+)"', STACK["FastAPI"]["Playwright"]),
+    (
+        "plantilla/pruebas/setup.sh",
+        r'^ANDROID_TOOLS="(\d+)"',
+        STACK["Runner"]["Las herramientas de línea de comandos de Android"],
+    ),
+    ("plantilla/pruebas/setup.sh", r"platforms/android-([\d.]+)", ANDROID["La API de Android, en compileSdk"]),
+    ("plantilla/pruebas/setup.sh", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
 ]
 METASPACE = "-XX:MaxMetaspaceSize=2g"
 

@@ -30,6 +30,7 @@ Canone distingue entre convenciones generales y convenciones específicas de cad
 | Documentar una aplicación | [documentacion.md](documentacion.md) |
 | Instalar o cambiar la máquina de una aplicación | [despliegue.md](plataformas/despliegue.md) |
 | Instalar o cambiar un runner propio | [runner.md](plataformas/runner.md) |
+| Preparar o cambiar la máquina de pruebas | [pruebas.md](plataformas/pruebas.md) |
 | Trabajar en Canone | [principios.md](principios.md), salvo lo que dice que es de una aplicación, este README, [plataformas/README.md](plataformas/README.md), [fuentes/README.md](fuentes/README.md), [plantilla/README.md](plantilla/README.md), [adr/README.md](adr/README.md) y [pendientes/](pendientes/) |
 
 [repositorio.md](repositorio.md), [documentacion.md](documentacion.md), [stack.md](stack.md) y las páginas de `plataformas/` son solo de las aplicaciones, y de las páginas, cada aplicación lee las de las tecnologías que usa.

@@ -1,0 +1,8 @@
+swagger_parser:
+  schema_path: ../server/openapi.json
+  output_directory: lib/data/services/api
+  generation:
+    serializer: freezed
+    http_client: http
+    response_mode: all_statuses
+    page_width: 99

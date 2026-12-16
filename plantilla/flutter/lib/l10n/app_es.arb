@@ -1,0 +1,12 @@
+{
+  "@@locale": "es",
+  "notFound": "No existe la página {path}.",
+  "@notFound": {
+    "description": "What a route that does not exist shows.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  }
+}

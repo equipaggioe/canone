@@ -51,6 +51,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `sveltekit/.prettierignore`<br>`eslint.config.js`<br>`vite.config.ts`<br>`playwright.config.ts`<br>`uno.config.ts`<br>`src/lib/theme.ts` | Cada superficie SvelteKit | Punto de partida | [sveltekit.md](../plataformas/sveltekit.md) |
 | `flutter/analysis_options.yaml` | Cada app Flutter | Canónico | [flutter.md](../plataformas/flutter.md) |
 | `flutter/.gitignore` | Cada app Flutter | Punto de partida | [repositorio.md](../repositorio.md), [flutter.md](../plataformas/flutter.md) |
+| `flutter/pubspec.yaml`<br>`l10n.yaml`<br>`swagger_parser.yaml`<br>`android/settings.gradle.kts`<br>`lib/main.dart`<br>`lib/routing/router.dart`<br>`lib/l10n/app_es.arb`<br>`lib/ui/home/widgets/home_screen.dart`<br>`lib/ui/not_found/widgets/not_found_screen.dart`<br>`test/app_test.dart` | Cada app Flutter, encima de lo que deja `flutter create` | Punto de partida: `PIEZA` toma el nombre del paquete, y `PRODUCTO`, el del repositorio. La app abre una pantalla vacía | [flutter.md](../plataformas/flutter.md) |
 | `android/.editorconfig` | `mobile/` | Canónico | [android.md](../plataformas/android.md) |
 | `android/gradle/wrapper/gradle-wrapper.properties` | `mobile/gradle/wrapper/` y `android/gradle/wrapper/` de cada app Flutter | Canónico | [android.md](../plataformas/android.md), [flutter.md](../plataformas/flutter.md) |
 | `android/.gitignore` | `mobile/` | Punto de partida | [repositorio.md](../repositorio.md), [android.md](../plataformas/android.md) |

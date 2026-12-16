@@ -64,7 +64,7 @@ Una app en Flutter.
     Runner.xcodeproj/
 ```
 
-Plantilla: [plantilla/flutter/](../plantilla/flutter/): `analysis_options.yaml`, con el analizador, sus reglas y el ancho de `dart format`, que se copia sin editar, y `.gitignore`.
+Plantilla: [plantilla/flutter/](../plantilla/flutter/): `analysis_options.yaml`, con el analizador, sus reglas y el ancho de `dart format`, que se copia sin editar, y `.gitignore`. Encima de lo que deja `flutter create` para Android e iOS van, como punto de partida, `pubspec.yaml`, `l10n.yaml`, `swagger_parser.yaml`, `android/settings.gradle.kts`, `lib/main.dart`, el `GoRouter` de `lib/routing/router.dart`, `lib/l10n/app_es.arb`, la pantalla de inicio y la de una ruta que no existe, y `test/app_test.dart`, con el `gradle-wrapper.properties` de [plantilla/android/](../plantilla/android/): la app abre una pantalla vacía y pasa sus pruebas.
 
 ## Estilo
 

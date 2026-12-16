@@ -44,6 +44,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `flet/theme.py` | `src/` de la pieza | Punto de partida | [flet.md](../plataformas/flet.md) |
 | `flet/src/main.py`<br>`views/home.py`<br>`views/not_found.py`<br>`locales/es/LC_MESSAGES/PIEZA.po`<br>cada `__init__.py` de `api/`, `services/` y `views/` | `src/` de la pieza | Punto de partida: `PRODUCTO` toma el nombre del repositorio, y `PIEZA`, el de la carpeta. La app abre una vista vacía, y `assets/icon.png` lo pone el producto | [flet.md](../plataformas/flet.md) |
 | `flet/tests/test_theme.py` | `tests/` de la pieza | Canónico | [flet.md](../plataformas/flet.md) |
+| `flet/tests/test_main.py` | `tests/` de la pieza | Punto de partida: la prueba de integración que abre la primera vista | [flet.md](../plataformas/flet.md) |
 | `packages/sms/` | `packages/sms/`, si una app de Flet lee el código por SMS | Canónico | [flet.md](../plataformas/flet.md#código-por-sms) |
 | `packages/passkey/` | `packages/passkey/`, si una app de Flutter o de Flet usa la passkey en el teléfono, en Windows o en macOS | Canónico | [autenticacion.md](../plataformas/autenticacion.md#passkeys), [flutter.md](../plataformas/flutter.md#passkeys), [flet.md](../plataformas/flet.md#passkeys) |
 | `sveltekit/.prettierrc`<br>`knip.json`<br>`pnpm-workspace.yaml`<br>`static/theme.js`<br>`src/lib/version.ts` | Cada superficie SvelteKit | Canónico | [sveltekit.md](../plataformas/sveltekit.md) |

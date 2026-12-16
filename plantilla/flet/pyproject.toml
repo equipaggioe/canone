@@ -98,7 +98,16 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = ["--import-mode=importlib"]
 strict = true
-filterwarnings = ["error", "ignore::EncodingWarning:lazy_loader"]
+filterwarnings = [
+  "error",
+  "ignore::EncodingWarning:lazy_loader",
+  # flet.md, «Pruebas»: flet.testing leaves open the socket with which it looks for a free port,
+  # unconnected on 0.0.0.0, and the connection of the app it tests.
+  "ignore:unclosed <socket\\.socket [^>]*laddr=\\('0\\.0\\.0\\.0', \\d+\\)>:ResourceWarning",
+  "ignore:Exception ignored in. <socket\\.socket [^>]*laddr=\\('0\\.0\\.0\\.0', \\d+\\)>:pytest.PytestUnraisableExceptionWarning",
+  "ignore:unclosed <StreamWriter :ResourceWarning",
+  "ignore:Exception ignored in. <function StreamWriter\\.__del__:pytest.PytestUnraisableExceptionWarning",
+]
 pythonpath = ["src"]
 testpaths = ["tests"]
 

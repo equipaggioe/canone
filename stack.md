@@ -180,6 +180,7 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | json_annotation | 4.12.0 | [Arquitectura](plataformas/flutter.md#arquitectura) |
 | json_serializable | 6.15.2 | — |
 | build_runner | 2.17.1 | [Proyecto](plataformas/flutter.md#proyecto) |
+| analyzer, en `dependency_overrides` | 14.7.0 | [Proyecto](plataformas/flutter.md#proyecto) |
 | dependency_validator | 5.1.0 | [Proyecto](plataformas/flutter.md#proyecto) |
 | swagger_parser | 2.4.0 | [OpenAPI y clientes](plataformas/flutter.md#openapi-y-clientes) |
 | shared_preferences | 2.5.6 | [Almacenamiento](plataformas/flutter.md#almacenamiento) |

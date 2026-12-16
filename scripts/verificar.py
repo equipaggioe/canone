@@ -10,6 +10,11 @@ Con --canone comprueba las páginas, la plantilla y los workflows de canone.
 Cada incumplimiento nombra el documento que escribe su regla. Falla con código 1 y la lista de
 incumplimientos. Un incumplimiento que un ADR aceptado del repositorio nombra en «Se aparta de» se
 informa aparte y no cuenta (documentacion.md, «Formato»).
+
+Cada comprobación es una función que devuelve la lista de sus incumplimientos. Las de un
+repositorio se llaman desde revisar(), y las de canone y las de las variables de GitHub, desde
+main(). El texto de un incumplimiento es el que un ADR cita en «Se aparta de»: si cambia, el ADR
+que lo citaba falla hasta que se actualice.
 """
 from __future__ import annotations
 

@@ -36,6 +36,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `qt/pyproject.toml`<br>`pysidedeploy.spec` | `desktop/` | Punto de partida | [python.md](../plataformas/python.md), [qt.md](../plataformas/qt.md) |
 | `qt/src/app/api/ruff.toml`<br>`services/ruff.toml`<br>`services/language.py` | `desktop/src/app/` | Canónico | [qt.md](../plataformas/qt.md) |
 | `qt/theme.py` | `desktop/src/app/` | Punto de partida | [qt.md](../plataformas/qt.md) |
+| `qt/src/app/__init__.py`<br>`main.py`<br>`resources.qrc`<br>`translations/es.ts`<br>`windows/main_window.py`<br>cada `__init__.py` de `api/`, `services/`, `windows/`, `dialogs/`, `widgets/` y `models/` | `desktop/src/app/` | Punto de partida: `PRODUCTO` toma el nombre del repositorio. La ventana abre vacía, y `icon.png` lo pone el producto | [qt.md](../plataformas/qt.md) |
 | `qt/tests/test_theme.py`<br>`test_accessibility.py` | `desktop/tests/` | Canónico | [qt.md](../plataformas/qt.md) |
 | `qt/tests/conftest.py` | `desktop/tests/` | Punto de partida: el fixture `screen` con la ventana y las bandas de la app | [qt.md](../plataformas/qt.md) |
 | `flet/pyproject.toml`<br>`installer.iss`<br>`build-appimage.sh` | La pieza Flet | Punto de partida | [python.md](../plataformas/python.md), [flet.md](../plataformas/flet.md) |

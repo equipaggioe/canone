@@ -53,7 +53,7 @@ desktop/
     test_theme.py
 ```
 
-Plantilla: [plantilla/qt/](../plantilla/qt/), el job `desktop` de [plantilla/.github/workflows/ci.yml](../plantilla/.github/workflows/ci.yml) y el job `desktop` de [plantilla/.github/workflows/release.yml](../plantilla/.github/workflows/release.yml). `tests/test_theme.py` y `tests/test_accessibility.py` son canónicos y se copian sin editar, y `tests/conftest.py` es un punto de partida; `theme.py` es un punto de partida para los dos modos, y con uno se le quita la elección del modo. `src/app/api/ruff.toml`, `src/app/services/ruff.toml` y `src/app/services/language.py` se copian sin editar.
+Plantilla: [plantilla/qt/](../plantilla/qt/), el job `desktop` de [plantilla/.github/workflows/ci.yml](../plantilla/.github/workflows/ci.yml) y el job `desktop` de [plantilla/.github/workflows/release.yml](../plantilla/.github/workflows/release.yml). `tests/test_theme.py` y `tests/test_accessibility.py` son canónicos y se copian sin editar, y `tests/conftest.py` es un punto de partida; `theme.py` es un punto de partida para los dos modos, y con uno se le quita la elección del modo. `src/app/api/ruff.toml`, `src/app/services/ruff.toml` y `src/app/services/language.py` se copian sin editar. `src/app/main.py`, `src/app/windows/main_window.py`, `src/app/resources.qrc`, `src/app/translations/es.ts` y los `__init__.py` de cada carpeta son un punto de partida: con ellos, `theme.py`, el `colors.py` de `scripts/tokens.py` y un `icon.png`, la app abre su ventana y pasa sus pruebas.
 
 ## PySide6
 

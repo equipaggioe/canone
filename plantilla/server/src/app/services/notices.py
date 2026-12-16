@@ -123,8 +123,8 @@ TEXTS = {
     Notice.ACCOUNT_CREATED: (
         "An account was created for you",
         "An administrator created an account for you with this address. To sign in the first "
-        "time, recover it in the app with a code sent here. If you did not expect it, write to "
-        "{contact}.",
+        "time, ask on the sign-in screen for a code for this address. If you did not expect it, "
+        "write to {contact}.",
     ),
     Notice.ROLE_CHANGED: (
         "The role of your account changed",

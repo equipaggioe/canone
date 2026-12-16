@@ -71,7 +71,7 @@ Estándar: [*Project structure*](../fuentes/sveltekit/project-structure.md) de S
   tests/
 ```
 
-Plantilla: [plantilla/sveltekit/](../plantilla/sveltekit/): `.prettierrc`, `knip.json`, `pnpm-workspace.yaml`, `static/theme.js` y `src/lib/version.ts`, que se copian sin editar, y `vite.config.ts`, `playwright.config.ts`, `uno.config.ts`, `eslint.config.js`, `.gitignore`, `.prettierignore` y `src/lib/theme.ts`, puntos de partida.
+Plantilla: [plantilla/sveltekit/](../plantilla/sveltekit/): `.prettierrc`, `knip.json`, `pnpm-workspace.yaml`, `static/theme.js` y `src/lib/version.ts`, que se copian sin editar, y `vite.config.ts`, `playwright.config.ts`, `uno.config.ts`, `eslint.config.js`, `.gitignore`, `.prettierignore` y `src/lib/theme.ts`, puntos de partida. También lo son `package.json`, con las versiones de [stack.md](../stack.md#sveltekit), `tsconfig.json`, `project.inlang/settings.json`, `messages/es.json`, `src/app.html`, `src/app.d.ts`, `src/hooks.ts`, `src/hooks.server.ts`, el layout raíz y la primera página de `src/routes/`, y sus pruebas, `src/lib/theme.test.ts` y `tests/pages.spec.ts`: con ellos, `PIEZA` en el nombre de la carpeta, `PRODUCTO` en el del producto y el `colors.ts` de `scripts/tokens.py`, una web o un panel pasa el job `web` de CI. `package.json` no declara openapi-fetch: entra con la primera llamada a la API.
 
 ## Estilo
 

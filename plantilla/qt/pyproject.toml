@@ -3,7 +3,6 @@ name = "PRODUCTO-desktop"
 version = "0.1.0"
 requires-python = "==3.13.*"
 dependencies = [
-  "keyring==25.7.0",
   "pydantic==2.14.4",
   "pyside6==6.12.0",
 ]

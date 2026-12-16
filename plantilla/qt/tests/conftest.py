@@ -13,6 +13,9 @@ from PySide6.QtCore import QCoreApplication, QLocale, QSettings, QTranslator
 from PySide6.QtWidgets import QApplication, QWidget
 from pytestqt.qtbot import QtBot
 
+# Registers resources.qrc, as main.py does: the translations that
+# language.install() loads are in it.
+import app.rc_resources  # noqa: F401
 from app import theme
 from app.services import language
 from app.windows.main_window import MainWindow
@@ -24,8 +27,10 @@ class AppScreen:
     def __init__(self, window: MainWindow) -> None:
         """Keep the window, its bands and its changes of state."""
         self.window: QWidget = window
+        content = window.centralWidget()
+        assert content is not None
         # Top to bottom, and left to right: the order Tab goes in.
-        self.bands: Sequence[QWidget] = [window.centralWidget()]
+        self.bands: Sequence[QWidget] = [content]
         # What changes a state while the focus is elsewhere, by name.
         self.status_changes: Sequence[tuple[str, Callable[[], None]]] = []
 

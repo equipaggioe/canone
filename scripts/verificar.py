@@ -1116,10 +1116,11 @@ PROGRAMAS = [
     ("plantilla/.github/workflows/ci.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
     (".github/workflows/infra.yml", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
     ("scripts/infra/browser.sh", r"playwright==([\d.]+)", STACK["FastAPI"]["Playwright"]),
-    # pruebas.md: la máquina de pruebas lleva lo de stack.md, y el Flutter de Flet.
+    # pruebas.md: la máquina de pruebas lleva lo de stack.md, con los dos Flutter.
     ("plantilla/pruebas/setup.sh", r"UV_VERSION:-([^}]+)\}", UV),
     ("plantilla/pruebas/setup.sh", r'^CADDY_SERIES="([^"]+)"', DESPLIEGUE["Caddy"]),
     ("plantilla/pruebas/setup.sh", r'^FLUTTER_VERSION="([^"]+)"', STACK["Flet"]["Flutter"]),
+    ("plantilla/pruebas/setup.sh", r'^FLUTTER_APP_VERSION="([^"]+)"', STACK["Flutter"]["Flutter"]),
     ("plantilla/pruebas/setup.sh", r'^TEMURIN_VERSION="([\d.]+)\+', ANDROID["JDK"]),
     ("plantilla/pruebas/setup.sh", r'^NODE_VERSION="([^"]+)"', SVELTEKIT["Node"]),
     ("plantilla/pruebas/setup.sh", r'^PNPM_VERSION="([^"]+)"', SVELTEKIT["pnpm"]),

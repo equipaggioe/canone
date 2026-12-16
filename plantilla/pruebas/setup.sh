@@ -64,20 +64,28 @@ systemctl disable --now caddy >/dev/null 2>&1 || true
 systemctl disable --now ssh ssh.socket >/dev/null 2>&1 || true
 apt-get clean
 
-# Flutter, el de stack.md y el que pide Flet, en /opt/flutter-<versión>.
+# Los dos Flutter de stack.md, cada uno en /opt/flutter-<versión>: el de Flet y el de las apps de
+# Flutter, que es otro.
 FLUTTER_VERSION="3.47.9"
 FLUTTER_SHA256=25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a
-if [ "$(uname -m)" = x86_64 ] && [ ! -x "/opt/flutter-$FLUTTER_VERSION/bin/flutter" ]; then
+FLUTTER_APP_VERSION="3.50.1"
+FLUTTER_APP_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+install_flutter() {
+  if [ "$(uname -m)" != x86_64 ] || [ -x "/opt/flutter-$1/bin/flutter" ]; then
+    return
+  fi
   flutter=$(mktemp)
   curl -fLsS -o "$flutter" \
-    "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$FLUTTER_VERSION-stable.tar.xz"
-  echo "$FLUTTER_SHA256  $flutter" | sha256sum -c --quiet
-  rm -rf "/opt/flutter-$FLUTTER_VERSION"
-  mkdir "/opt/flutter-$FLUTTER_VERSION"
-  tar -xJf "$flutter" -C "/opt/flutter-$FLUTTER_VERSION" --strip-components=1
+    "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$1-stable.tar.xz"
+  echo "$2  $flutter" | sha256sum -c --quiet
+  rm -rf "/opt/flutter-$1"
+  mkdir "/opt/flutter-$1"
+  tar -xJf "$flutter" -C "/opt/flutter-$1" --strip-components=1
   rm "$flutter"
-  git config --system --add safe.directory "/opt/flutter-$FLUTTER_VERSION"
-fi
+  git config --system --add safe.directory "/opt/flutter-$1"
+}
+install_flutter "$FLUTTER_VERSION" "$FLUTTER_SHA256"
+install_flutter "$FLUTTER_APP_VERSION" "$FLUTTER_APP_SHA256"
 
 # El JDK que instala actions/setup-java en el CI, en /opt/temurin-25: el JRE de Debian corre lo
 # que compila.

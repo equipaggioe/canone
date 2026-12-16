@@ -1,6 +1,6 @@
-# Esqueletos de SvelteKit, del servidor y de Android
+# Esqueletos del servidor, de Android y de la landing
 
-Tema pendiente: que la plantilla traiga el esqueleto de cada pieza. «Crear esqueleto» de Consola crea con él una pieza que abre, pasa sus pruebas y cumple [scripts/verificar.py](../scripts/verificar.py), sin código propio de un producto: lo que solo usa una parte de los productos, como la sesión, el push o el mapa, entra después.
+Tema pendiente: que la plantilla traiga el esqueleto de cada pieza que todavía no lo tiene. «Crear esqueleto» de Consola crea con él una pieza que abre, pasa sus pruebas y cumple [scripts/verificar.py](../scripts/verificar.py), sin código propio de un producto: lo que solo usa una parte de los productos, como la sesión, el push o el mapa, entra después.
 
 ## Estado (verificado 2026-12-16)
 
@@ -9,25 +9,16 @@ Tema pendiente: que la plantilla traiga el esqueleto de cada pieza. «Crear esqu
 | Qt | El esqueleto de [plantilla/qt/](../plantilla/qt/) | — |
 | Flet | El esqueleto de [plantilla/flet/](../plantilla/flet/), con su prueba de integración | — |
 | Flutter | El esqueleto de [plantilla/flutter/](../plantilla/flutter/), encima de lo que deja `flutter create` | `backup_rules.xml` y `data_extraction_rules.xml` entran con la sesión, y `App.kt` con el push: no son de toda app |
-| SvelteKit | Solo la configuración: `vite.config.ts`, `uno.config.ts`, `eslint.config.js`, `playwright.config.ts`, los canónicos y `src/lib/theme.ts` | El resto del árbol de [sveltekit.md](../plataformas/sveltekit.md#proyecto). Una web que Consola crea con `sv create` y esos archivos tiene 25 incumplimientos de `verificar.py --repo`: las versiones con `^` y no las de [stack.md](../stack.md#sveltekit), los scripts `api`, `dev` y `check`, cuatro archivos canónicos y `reloadOnNewVersion()` en `+layout.svelte` |
+| SvelteKit | El esqueleto de una web o un panel en [plantilla/sveltekit/](../plantilla/sveltekit/), que pasa el job `web` de CI y `verificar.py --repo` | La landing: el aviso de privacidad, la baja de la cuenta y el `fallback` `404.html` de una pieza toda prerenderizada |
 | Servidor | [plantilla/server/](../plantilla/server/) es un servidor con cuentas: 89 de sus 129 archivos tocan cuentas o sesiones, y `main.py` incluye siempre sus rutas | Un servidor base, sin cuentas, que [fastapi.md](../plataformas/fastapi.md#proyecto) ya distingue del que tiene `models/account/` |
 | Android | `.editorconfig`, el wrapper de Gradle y `.gitignore` | Todo el árbol de [android.md](../plataformas/android.md#proyecto) |
 
 ## Plan
 
-### 1. SvelteKit
+### 1. La landing
 
-- `plantilla/sveltekit/` suma, como punto de partida, el resto del árbol de [sveltekit.md](../plataformas/sveltekit.md#proyecto) que sirve a toda web:
-  - `package.json`, con las versiones exactas de [stack.md](../stack.md#sveltekit), `packageManager`, `imports` con `#lib/*` y los scripts `api`, `dev` y `check` que empiezan por `pnpm api &&`;
-  - `tsconfig.json`, que extiende `$app/tsconfig`;
-  - `src/app.html`, con `%sveltekit.body%` dentro de un `<div>` y `static/theme.js` antes de pintar;
-  - `src/hooks.ts`, `src/hooks.server.ts`, `project.inlang/` y `messages/es.json`, de los idiomas;
-  - `src/lib/api/`, con el cliente de openapi-fetch;
-  - `src/routes/+layout.ts`, `+layout.svelte`, que llama a `reloadOnNewVersion()`, y `+page.svelte`;
-  - `tests/`, con una prueba de Playwright que abre la primera página.
-- La landing suma lo suyo, el aviso de privacidad y la baja de la cuenta, en un paso aparte: no es de toda web.
-- Consola deja `sv create`, que trae otras versiones, y copia la plantilla, corre `pnpm install`, `scripts/tokens.py` y Prettier.
-- Se comprueba con lo que corre el job `web` de [ci.yml](../plantilla/.github/workflows/ci.yml) y con `verificar.py --repo` sobre la web creada, en la distro de pruebas.
+- `plantilla/sveltekit/` suma lo de la landing de [sveltekit.md](../plataformas/sveltekit.md#proyecto): `src/lib/content/legal/es/Privacy.svelte`, `src/routes/privacy/+page.svelte` y `src/routes/delete-account/+page.svelte`, que llama a `DELETE /api/account`, y el `fallback` `404.html`.
+- Consola vuelve a ofrecer `landing` en «Crear esqueleto» para SvelteKit.
 
 ### 2. Servidor base
 
@@ -51,4 +42,4 @@ Tema pendiente: que la plantilla traiga el esqueleto de cada pieza. «Crear esqu
 
 ## Cuándo se retoma
 
-En ese orden: SvelteKit primero, porque Consola ya crea webs que no cumplen; después el servidor base y Android.
+En ese orden: la landing, que completa SvelteKit; después el servidor base y Android.

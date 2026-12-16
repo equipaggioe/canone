@@ -1,13 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:PIEZA/data/repositories/theme_repository.dart';
 import 'package:PIEZA/main.dart';
 import 'package:PIEZA/routing/router.dart';
 import 'package:PIEZA/ui/home/widgets/home_screen.dart';
 import 'package:PIEZA/ui/not_found/widgets/not_found_screen.dart';
 
+import 'fake_theme_repository.dart';
+
 void main() {
   Future<ProviderContainer> pumpApp(WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(retry: noRetry, child: App()));
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: noRetry,
+        overrides: [themeRepositoryProvider.overrideWithValue(FakeThemeRepository())],
+        child: const App(),
+      ),
+    );
     await tester.pumpAndSettle();
     return ProviderScope.containerOf(tester.element(find.byType(App)));
   }

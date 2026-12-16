@@ -4,9 +4,6 @@ version = "0.1.0"
 requires-python = "==3.13.*"
 dependencies = [
   "flet==1.1.3",
-  "flet-secure-storage==1.1.3",
-  "httpx==0.28.1",
-  "httpx-ws==0.10.0",
   "pydantic==2.14.3",
 ]
 

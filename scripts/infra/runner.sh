@@ -6,8 +6,9 @@
 # deletes, in each tool, the versions that are not its newest and did not change in 30 days. The
 # hook of the start lets run at a time as many jobs as --jobs says, and the one of the end leaves
 # the folder of the job empty. In a container the machine gets no swap. list names the
-# repositories with a runner here, and remove --uninstall fails while another keeps its runner,
-# and else takes the runners off the machine.
+# repositories with a runner here, and status how the machine is set. remove --uninstall fails
+# while another keeps its runner, and else takes the runners off the machine. prepare readies it
+# again and registers no runner.
 #
 #     sh runner.sh <canone>
 set -eu
@@ -114,6 +115,10 @@ ready first 20
 ready second 20
 job third
 if ready third 8; then exit 1; fi
+python3 "$program" status > "$work/status"
+grep -qx "jobs 2" "$work/status"
+grep -qx "busy 2" "$work/status"
+grep -qx "waiting 1" "$work/status"
 end second
 ready third 10
 end first
@@ -124,6 +129,7 @@ test -z "$(python3 "$program" list)"
 mkdir /var/lib/runner/otro
 touch /var/lib/runner/otro/.runner
 test "$(python3 "$program" list)" = otro
+python3 "$program" status | grep -qx "runner otro unknown"
 
 step "remove --uninstall fails, and removes nothing, while another repository keeps its runner"
 fails python3 "$program" remove equipaggioe --uninstall < /dev/null
@@ -141,3 +147,12 @@ test ! -e /etc/sysctl.d/runner.conf
 test ! -e /etc/systemd/system/runner-cleanup.timer
 test ! -e /etc/systemd/system/runner-cleanup.service
 dpkg -s git postgresql valkey-server > /dev/null
+
+step "prepare readies the machine and registers no runner"
+python3 "$program" prepare --jobs 3
+id runner > /dev/null
+systemctl is-enabled --quiet runner-cleanup.timer
+grep -q "slot.py 3$" /usr/local/lib/runner/job-started.sh
+test -z "$(python3 "$program" list)"
+python3 "$program" status | grep -qx "jobs 3"
+python3 "$program" remove equipaggioe --uninstall < /dev/null

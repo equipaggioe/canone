@@ -1,8 +1,10 @@
 r"""Install or remove the runners of GitHub Actions of a Debian 13 machine, one per repository.
 
     sudo python3 runner.py install <owner> <repository>... [--jobs <n>] < tokens
+    sudo python3 runner.py prepare [--jobs <n>]
     sudo python3 runner.py remove <owner> [<repository>...] [--uninstall] < tokens
     sudo python3 runner.py list
+    sudo python3 runner.py status
 
 `tokens` has one line per repository, in the same order: its registration token for install, its
 removal token for remove. GitHub gives them for an hour.
@@ -15,6 +17,9 @@ it is not given: the others wait. The runners share one cache of tools, and each
 folder empty. A timer deletes every week what the runners no longer use. Out of a container and
 of WSL, a machine without swap gets a swap file. In WSL, the disks of Windows are not mounted.
 
+prepare does what install does on the machine, and registers no runner: the machine is ready for
+the first, and up to date with the packages of this runner.py.
+
 remove unregisters the runner of each repository and deletes its service and its folder. With
 --uninstall it then takes off the machine what install left for the runners: the account runner
 with its folder, the scripts of the jobs, the timer of the cleanup, the setting of the memory and,
@@ -23,6 +28,11 @@ its runner here. The packages and the swap stay: install does not know whether t
 before.
 
 list prints the repositories that have their runner here, one per line.
+
+status prints how the machine is set, one fact per line: `jobs <n>`, the jobs it runs at a time;
+`busy <n>`, the slots that jobs hold now; `waiting <n>`, the jobs that wait for one, and
+`runner <repository> <state>` for each runner, with the state of its service (systemctl
+is-active). Without install, it prints `jobs 0`.
 
 From canone: plataformas/runner.md.
 """
@@ -388,6 +398,36 @@ def here() -> list[str]:
     return sorted(path.parent.name for path in HOME.glob("*/.runner"))
 
 
+def status() -> None:
+    """Print the jobs at a time, the slots busy and waited for, and the state of each runner."""
+    words = STARTED.read_text(encoding="utf-8").split() if STARTED.is_file() else []
+    print(f"jobs {words[-1] if words and words[-1].isdigit() else 0}")
+    # runner.md, «Jobs a la vez»: a job that holds a slot leaves `slot.py hold`, and one that waits
+    # for one runs `slot.py <jobs>`.
+    busy = waiting = 0
+    for cmdline in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            command = cmdline.read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if len(command) > 2 and command[1] == str(SLOT).encode():
+            if command[2] == b"hold":
+                busy += 1
+            else:
+                waiting += 1
+    print(f"busy {busy}")
+    print(f"waiting {waiting}")
+    for repository in here():
+        # svc.sh install leaves the name of the service of the runner in .service.
+        unit = HOME / repository / ".service"
+        name = unit.read_text(encoding="utf-8").strip() if unit.is_file() else ""
+        state = "unknown"
+        if name:
+            answer = subprocess.run(["systemctl", "is-active", name], capture_output=True, text=True, check=False)
+            state = answer.stdout.strip() or state
+        print(f"runner {repository} {state}")
+
+
 def remove(repositories: list[str], uninstall: bool) -> None:
     others = sorted(set(here()) - set(repositories))
     if uninstall and others:
@@ -434,7 +474,7 @@ def machine() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["install", "remove", "list"])
+    parser.add_argument("action", choices=["install", "prepare", "remove", "list", "status"])
     parser.add_argument("owner", nargs="?")
     parser.add_argument("repositories", nargs="*")
     parser.add_argument("--jobs", type=int, default=1, help="jobs that the machine runs at a time")
@@ -446,6 +486,10 @@ def main() -> None:
         raise SystemExit("--jobs is 1 or more.")
     if args.action == "list":
         print("\n".join(here()))
+    elif args.action == "status":
+        status()
+    elif args.action == "prepare":
+        base(args.jobs)
     elif args.owner is None or not (args.repositories or (args.action == "remove" and args.uninstall)):
         raise SystemExit(f"{args.action} needs the owner and the repositories.")
     elif args.action == "install":

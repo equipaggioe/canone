@@ -2,8 +2,10 @@
 runner.md: install or remove the runners of GitHub Actions of a Windows PC, one per repository.
 
     .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Manual] [-Release] < tokens
+    .\runner.ps1 prepare [-Release]
     .\runner.ps1 remove -Owner <owner> [-Repositories <repository>,...] [-Uninstall] < tokens
     .\runner.ps1 list
+    .\runner.ps1 status
     .\runner.ps1 mode [-Manual]
 
 It runs in a console of an administrator. tokens has one line per repository, in the same order:
@@ -16,6 +18,8 @@ of the others. With -Manual the service does not start with Windows, and the use
 can start and stop it; without it, it starts with Windows. With -Release it fails if the PC has no
 Build Tools with MSVC x64. A scheduled task deletes every week what the runners no longer use.
 
+prepare does what install does on the PC, and registers no runner: the PC is ready for the first.
+
 mode sets the start of every runner of the PC, as -Manual of install. Without -Manual it also
 starts them; with it, it leaves them as they are.
 
@@ -27,10 +31,13 @@ before.
 
 list prints the repositories that have their runner here, one per line.
 
+status prints `runner <repository> <state>` for each runner, with the state of its service in
+lowercase: running, stopped.
+
 From canone: plataformas/runner.md.
 #>
 param(
-    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "remove", "list", "mode")] [string] $Action,
+    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "prepare", "remove", "list", "status", "mode")] [string] $Action,
     [string] $Owner,
     [string[]] $Repositories = @(),
     [switch] $Manual,
@@ -134,13 +141,22 @@ if ($Action -eq "list") {
     Get-Here
     exit 0
 }
+if ($Action -eq "status") {
+    foreach ($repository in Get-Here) {
+        $service = Get-Service -Name "actions.runner.*-$repository.$env:COMPUTERNAME-windows" -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        $state = if ($service) { "$($service.Status)".ToLowerInvariant() } else { "unknown" }
+        Write-Output "runner $repository $state"
+    }
+    exit 0
+}
 if ($Action -eq "mode") {
     $services = @(Get-Service -Name "actions.runner.*" -ErrorAction SilentlyContinue | ForEach-Object Name)
     if (-not $services.Count) { throw "The PC has no runner." }
     foreach ($service in $services) { Set-Start $service }
     exit 0
 }
-if (-not $Owner -or -not ($Repositories.Count -or ($Action -eq "remove" -and $Uninstall))) {
+if ($Action -ne "prepare" -and (-not $Owner -or -not ($Repositories.Count -or ($Action -eq "remove" -and $Uninstall)))) {
     throw "$Action needs -Owner and -Repositories."
 }
 if ($Action -eq "remove" -and $Uninstall) {
@@ -186,6 +202,10 @@ $task = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile 
 $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
 $system = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 Register-ScheduledTask -TaskName "runner-cleanup" -Action $task -Trigger $weekly -Principal $system -Force | Out-Null
+if ($Action -eq "prepare") {
+    Write-Output "The PC is ready for its runners."
+    exit 0
+}
 
 $archive = Join-Path $env:TEMP "actions-runner-win-x64-$version.zip"
 Get-Verified "https://github.com/actions/runner/releases/download/v$version/actions-runner-win-x64-$version.zip" $runnerSha $archive

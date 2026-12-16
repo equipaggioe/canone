@@ -52,7 +52,7 @@ Estándar: [*Publishing a Flet app*](../fuentes/flet/publish.md) de Flet.
     test_<módulo>.py
 ```
 
-Plantilla: [plantilla/flet/](../plantilla/flet/), el job `flet` de [plantilla/.github/workflows/ci.yml](../plantilla/.github/workflows/ci.yml) y los jobs `flet-mobile` y `flet-desktop` de [plantilla/.github/workflows/release.yml](../plantilla/.github/workflows/release.yml). `src/api/ruff.toml` se copia sin editar; `pyproject.toml`, `installer.iss` y `build-appimage.sh` son un punto de partida.
+Plantilla: [plantilla/flet/](../plantilla/flet/), el job `flet` de [plantilla/.github/workflows/ci.yml](../plantilla/.github/workflows/ci.yml) y los jobs `flet-mobile` y `flet-desktop` de [plantilla/.github/workflows/release.yml](../plantilla/.github/workflows/release.yml). `src/api/ruff.toml` se copia sin editar; `pyproject.toml`, `installer.iss` y `build-appimage.sh` son un punto de partida. También lo son `src/main.py`, con el `Router` y el idioma base; `src/views/home.py` y `src/views/not_found.py`; el catálogo `src/locales/es/LC_MESSAGES/PIEZA.po`, y los `__init__.py` de `api/`, `services/` y `views/`: con ellos, `theme.py`, el `colors.py` de `scripts/tokens.py` y un `assets/icon.png`, la app abre su primera vista y pasa sus pruebas.
 
 ## Componentes
 

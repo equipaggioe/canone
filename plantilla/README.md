@@ -42,6 +42,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `flet/pyproject.toml`<br>`installer.iss`<br>`build-appimage.sh` | La pieza Flet | Punto de partida | [python.md](../plataformas/python.md), [flet.md](../plataformas/flet.md) |
 | `flet/src/api/ruff.toml` | `src/` de la pieza | Canónico | [flet.md](../plataformas/flet.md) |
 | `flet/theme.py` | `src/` de la pieza | Punto de partida | [flet.md](../plataformas/flet.md) |
+| `flet/src/main.py`<br>`views/home.py`<br>`views/not_found.py`<br>`locales/es/LC_MESSAGES/PIEZA.po`<br>cada `__init__.py` de `api/`, `services/` y `views/` | `src/` de la pieza | Punto de partida: `PRODUCTO` toma el nombre del repositorio, y `PIEZA`, el de la carpeta. La app abre una vista vacía, y `assets/icon.png` lo pone el producto | [flet.md](../plataformas/flet.md) |
 | `flet/tests/test_theme.py` | `tests/` de la pieza | Canónico | [flet.md](../plataformas/flet.md) |
 | `packages/sms/` | `packages/sms/`, si una app de Flet lee el código por SMS | Canónico | [flet.md](../plataformas/flet.md#código-por-sms) |
 | `packages/passkey/` | `packages/passkey/`, si una app de Flutter o de Flet usa la passkey en el teléfono, en Windows o en macOS | Canónico | [autenticacion.md](../plataformas/autenticacion.md#passkeys), [flutter.md](../plataformas/flutter.md#passkeys), [flet.md](../plataformas/flet.md#passkeys) |

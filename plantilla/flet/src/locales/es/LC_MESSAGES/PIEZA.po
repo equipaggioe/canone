@@ -1,0 +1,15 @@
+# The texts of PIEZA in Spanish, the base language: each msgstr stays empty,
+# and gettext shows the msgid.
+msgid ""
+msgstr ""
+"Language: es
+"
+"MIME-Version: 1.0
+"
+"Content-Type: text/plain; charset=UTF-8
+"
+"Content-Transfer-Encoding: 8bit
+"
+
+msgid "No existe la página {0}."
+msgstr ""

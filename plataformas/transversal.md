@@ -279,6 +279,8 @@ Plantilla: `scripts/tokens.py` es canónico y se copia sin editar; `brand/tokens
 
 ## Textos
 
+Estándar: de ASVS 5.0, el capítulo [V6 *Authentication*](../fuentes/owasp/ASVS_V6_Authentication.md).
+
 - Un texto de la interfaz nombra la acción, el campo o el dato. No explica cómo funciona el producto, de dónde sale un valor ni qué programa lo dio: lo que el usuario no necesita para actuar en esa pantalla va en `docs/`.
 - Un error dice qué puede hacer el usuario, no qué pasó por dentro.
 - Un texto que se ve sin sesión no nombra roles, cuentas ni el estado del servidor, ni de dónde sale un código. Va más allá de ASVS, que solo pide que no se puedan deducir los usuarios válidos ([ASVS 5.0 §6.3.8](../fuentes/owasp/ASVS_V6_Authentication.md)).

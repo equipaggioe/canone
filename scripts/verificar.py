@@ -1857,6 +1857,61 @@ def revisar(repo: Path) -> list[str]:
     return fallas
 
 
+# despliegue.md, «Versiones»: la versión del repositorio vive en el manifiesto de cada pieza, todas
+# declaran la misma, y el tag que se publica es esa versión. packages/ queda fuera: un paquete
+# canónico se copia sin editar, con la versión de la plantilla.
+NO_PIEZAS = {"brand", "docs", "packages", "scripts"}
+
+
+def versiones_piezas(repo: Path) -> dict[str, str]:
+    """Devuelve la versión que declara cada manifiesto de una pieza, vacía si no declara ninguna."""
+    versiones: dict[str, str] = {}
+    for ruta in sorted(listar(repo)):
+        partes = Path(ruta).parts
+        manifiestos = {("pyproject.toml",), ("package.json",), ("pubspec.yaml",), ("app", "build.gradle.kts")}
+        if (
+            partes[0].startswith(".")
+            or partes[0] in NO_PIEZAS
+            or partes[1:] not in manifiestos
+            or not (repo / ruta).is_file()
+        ):
+            continue
+        texto = (repo / ruta).read_text(encoding="utf-8")
+        if partes[1:] == ("pyproject.toml",):
+            versiones[ruta] = str(tomllib.loads(texto).get("project", {}).get("version", ""))
+        elif partes[1:] == ("package.json",):
+            versiones[ruta] = str(json.loads(texto).get("version", ""))
+        elif partes[1:] == ("pubspec.yaml",):
+            # El número de build, después del +, es de cada app (transversal.md, «Distribución»).
+            coincide = re.search(r"^version:\s*([^\s+#]+)", texto, re.M)
+            versiones[ruta] = coincide[1] if coincide else ""
+        elif partes[1:] == ("app", "build.gradle.kts"):
+            # Una app de Flutter toma versionName de su pubspec.yaml, y no lo escribe aquí.
+            coincide = re.search(r'^\s*versionName\s*=\s*"([^"]+)"', texto, re.M)
+            if coincide:
+                versiones[ruta] = coincide[1]
+    return versiones
+
+
+def version_del_repositorio(repo: Path, tag: str | None) -> list[str]:
+    versiones = versiones_piezas(repo)
+    fallas = [
+        f"despliegue.md: {ruta} no declara su versión" for ruta, version in versiones.items() if not version
+    ]
+    declaradas = {version for version in versiones.values() if version}
+    if len(declaradas) > 1:
+        fallas.append(
+            "despliegue.md: las piezas no declaran la misma versión: "
+            + ", ".join(f"{ruta} {version}" for ruta, version in versiones.items() if version)
+        )
+    if tag and declaradas and declaradas != {tag.removeprefix("v")}:
+        fallas.append(
+            f"despliegue.md: el tag {tag} no es la versión de las piezas, "
+            + ", ".join(sorted(declaradas))
+        )
+    return fallas
+
+
 # transversal.md, «Distribución»: cada pieza que se publica declara una variable por plataforma,
 # RELEASE_<PIEZA>_<PLATAFORMA>, con true o false. Una que falta, que vale otra cosa o que no es de
 # ninguna pieza falla: con un valor por defecto, una plataforma dejaría de publicarse sin aviso.
@@ -2144,6 +2199,7 @@ def main() -> int:
     parser.add_argument("--canone", action="store_true", help="comprueba las páginas, la plantilla y los workflows de canone")
     parser.add_argument("--variables", help="las variables de GitHub Actions del repositorio, en JSON")
     parser.add_argument("--publico", action="store_true", help="con --variables: el repositorio es público")
+    parser.add_argument("--tag", help="el tag que se publica, vMAJOR.MINOR.PATCH: las piezas declaran su versión")
     args = parser.parse_args()
 
     # La consola de Windows no es UTF-8 y los nombres de archivo llevan acentos.
@@ -2188,6 +2244,7 @@ def main() -> int:
     total = 0
     for repo in repos:
         fallas = revisar(repo)
+        fallas += version_del_repositorio(repo, args.tag)
         if args.variables is not None:
             variables = json.loads(args.variables)
             fallas += variables_release(repo, variables)

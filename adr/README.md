@@ -308,3 +308,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0301](0301-las-comprobaciones-de-los-adr-se-pasan-todas-al-registro.md) | Las comprobaciones que guardan los ADR se pasan todas a `comprobaciones/` | Canone |
 | [0302](0302-instalar-registra-de-nuevo-y-desinstalar-borra-lo-que-github-olvido.md) | `install` registra de nuevo el runner que ya está, y `remove --uninstall` borra el que GitHub olvidó | `runner.md`, `runner.py` y `runner.ps1` |
 | [0303](0303-una-pc-con-windows-tambien-limita-sus-jobs-a-la-vez.md) | Una PC con Windows también limita sus jobs a la vez | `runner.md` y `runner.ps1` |
+| [0304](0304-instalar-solo-registra-y-preparar-es-aparte.md) | `install` solo registra, y preparar es aparte | `runner.md`, `runner.py` y `runner.ps1` |

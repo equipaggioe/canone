@@ -1,6 +1,6 @@
 r"""Install or remove the runners of GitHub Actions of a Debian 13 machine, one per repository.
 
-    sudo python3 runner.py install <owner> <repository>... [--jobs <n>] < tokens
+    sudo python3 runner.py install <owner> <repository>... [--prepare] [--jobs <n>] < tokens
     sudo python3 runner.py prepare [--jobs <n>]
     sudo python3 runner.py remove <owner> [<repository>...] [--uninstall] < tokens
     sudo python3 runner.py list
@@ -9,17 +9,19 @@ r"""Install or remove the runners of GitHub Actions of a Debian 13 machine, one 
 `tokens` has one line per repository, in the same order: its registration token for install, its
 removal token for remove. GitHub gives them for an hour.
 
-install installs what the machines of GitHub bring and the jobs use, creates the account runner,
-without sudo, and registers in each repository a runner named <host>-linux, which runs as a
-service of that account and updates itself. A repository given that has a runner here gets it
-anew: its service and its folder go first, so one that GitHub no longer has registers again. Each
-run sets --jobs again, and the environment of the runners already here. The machine runs at most --jobs jobs at a time, 1 if
-it is not given: the others wait. The runners share one cache of tools, and each job leaves its
-folder empty. A timer deletes every week what the runners no longer use. Out of a container and
-of WSL, a machine without swap gets a swap file. In WSL, the disks of Windows are not mounted.
+install registers in each repository a runner named <host>-linux, which runs as a service of the
+account runner and updates itself, and touches nothing else of the machine: it has to be
+prepared. A repository given that has a runner here gets it anew: its service and its folder go
+first, so one that GitHub no longer has registers again. With --prepare it prepares the machine
+first.
 
-prepare does what install does on the machine, and registers no runner: the machine is ready for
-the first, and up to date with the packages and the environment of this runner.py.
+prepare installs what the machines of GitHub bring and the jobs use, creates the account runner,
+without sudo, and sets the machine for its runners; it registers none. Each run brings the
+machine up to date with this runner.py: the packages, --jobs and the environment of the runners
+already here. The machine runs at most --jobs jobs at a time, 1 if it is not given: the others
+wait. The runners share one cache of tools, and each job leaves its folder empty. A timer deletes
+every week what the runners no longer use. Out of a container and of WSL, a machine without swap
+gets a swap file. In WSL, the disks of Windows are not mounted.
 
 remove unregisters the runner of each repository and deletes its service and its folder. With
 --uninstall it then takes off the machine what install left for the runners: the account runner
@@ -367,12 +369,15 @@ def environment(runner: Path) -> bool:
     return True
 
 
-def install(owner: str, repositories: list[str], jobs: int) -> None:
+def install(owner: str, repositories: list[str], jobs: int, prepare: bool) -> None:
     machine = platform.machine()
     if machine not in CHECKSUMS:
         raise SystemExit(f"The runner {VERSION} has no archive for {machine}.")
     secrets = tokens(repositories)
-    base(jobs)
+    if prepare:
+        base(jobs)
+    elif not STARTED.is_file():
+        raise SystemExit("The machine is not prepared: run prepare, or install with --prepare.")
     architecture, checksum = CHECKSUMS[machine]
     name = f"actions-runner-linux-{architecture}-{VERSION}.tar.gz"
     with tempfile.TemporaryDirectory() as folder:
@@ -495,6 +500,7 @@ def main() -> None:
     parser.add_argument("repositories", nargs="*")
     parser.add_argument("--jobs", type=int, default=1, help="jobs that the machine runs at a time")
     parser.add_argument("--uninstall", action="store_true", help="then take the runners off the machine")
+    parser.add_argument("--prepare", action="store_true", help="prepare the machine before installing")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit("runner.py runs as root.")
@@ -509,7 +515,7 @@ def main() -> None:
     elif args.owner is None or not (args.repositories or (args.action == "remove" and args.uninstall)):
         raise SystemExit(f"{args.action} needs the owner and the repositories.")
     elif args.action == "install":
-        install(args.owner, args.repositories, args.jobs)
+        install(args.owner, args.repositories, args.jobs, args.prepare)
     else:
         remove(args.repositories, args.uninstall)
 

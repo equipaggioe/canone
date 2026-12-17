@@ -1,7 +1,7 @@
 <#
 runner.md: install or remove the runners of GitHub Actions of a Windows PC, one per repository.
 
-    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Jobs <n>] [-Manual] [-Release] < tokens
+    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Prepare] [-Jobs <n>] [-Manual] [-Release] < tokens
     .\runner.ps1 prepare [-Jobs <n>] [-Release]
     .\runner.ps1 remove -Owner <owner> [-Repositories <repository>,...] [-Uninstall] < tokens
     .\runner.ps1 list
@@ -11,16 +11,18 @@ runner.md: install or remove the runners of GitHub Actions of a Windows PC, one 
 It runs in a console of an administrator. tokens has one line per repository, in the same order:
 its registration token for install, its removal token for remove. GitHub gives them for an hour.
 
-install installs Git for Windows and Python 3.13 if the PC has neither, and registers in each
-repository a runner named <PC>-windows, which runs as a service of NETWORK SERVICE and updates
-itself. A repository given that has a runner here gets it anew: its service and its folder go
-first, so one that GitHub no longer has registers again. The PC runs at most -Jobs jobs at a
-time, 1 if it is not given, adding all its runners: the others wait; each run sets it again, and
-the environment of the runners already here. With -Manual the service does not start with
-Windows, and the user who runs this can start and stop it; without it, it starts with Windows. With -Release it fails if the PC has no
-Build Tools with MSVC x64. A scheduled task deletes every week what the runners no longer use.
+install registers in each repository a runner named <PC>-windows, which runs as a service of
+NETWORK SERVICE and updates itself, and touches nothing else of the PC: it has to be prepared. A
+repository given that has a runner here gets it anew: its service and its folder go first, so one
+that GitHub no longer has registers again. With -Manual the service does not start with Windows,
+and the user who runs this can start and stop it; without it, it starts with Windows. With
+-Prepare it prepares the PC first.
 
-prepare does what install does on the PC, and registers no runner: the PC is ready for the first.
+prepare installs Git for Windows and Python 3.13 if the PC has neither, and sets the PC for its
+runners; it registers none. The PC runs at most -Jobs jobs at a time, 1 if it is not given, adding
+all its runners: the others wait; each run sets it again, and the environment of the runners
+already here. With -Release it fails if the PC has no Build Tools with MSVC x64. A scheduled task
+deletes every week what the runners no longer use.
 
 mode sets the start of every runner of the PC, as -Manual of install. Without -Manual it also
 starts them; with it, it leaves them as they are.
@@ -47,6 +49,7 @@ param(
     [string[]] $Repositories = @(),
     [int] $Jobs = 1,
     [switch] $Manual,
+    [switch] $Prepare,
     [switch] $Release,
     [switch] $Uninstall
 )
@@ -273,41 +276,47 @@ if ($Action -eq "remove") {
     exit 0
 }
 
-if ($Release) {
-    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    $tools = if (Test-Path $vswhere) {
-        & $vswhere -latest -products "*" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    }
-    if (-not $tools) { throw "The PC has no Build Tools with MSVC x64, which the .exe of a release needs." }
-}
-if (-not (Test-Path "$git\bin\bash.exe")) {
-    Install-Program $gitUrl $gitSha @("/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-", "/SUPPRESSMSGBOXES")
-}
-if (-not (Test-Path "$python\python.exe")) {
-    Install-Program $pythonUrl $pythonSha @("/quiet", "InstallAllUsers=1", "PrependPath=0", "Include_test=0", "TargetDir=`"$python`"")
-}
-New-Item -ItemType Directory -Force -Path $root | Out-Null
-Set-Content -LiteralPath $cleanup -Value $cleanupScript -Encoding UTF8
-$task = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$cleanup`""
-$weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
-$system = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-Register-ScheduledTask -TaskName "runner-cleanup" -Action $task -Trigger $weekly -Principal $system -Force | Out-Null
-New-Item -ItemType Directory -Force -Path $slots | Out-Null
-# The runners run as NETWORK SERVICE (S-1-5-20): they open the slots and say there what they took.
-& icacls.exe $slots /grant "*S-1-5-20:(OI)(CI)M" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "icacls.exe ended with $LASTEXITCODE" }
-Set-Content -LiteralPath $started -Value ($startedScript -replace "\{jobs\}", $Jobs) -Encoding UTF8
-Set-Content -LiteralPath $holder -Value $holderScript -Encoding UTF8
-# runner.md, «Windows»: bash is the one of Git, not the one of WSL in System32.
+# runner.md, «Windows»: bash is the one of Git, not the one of WSL in System32, and the
+# PowerShell of the runner runs job-started.ps1 whatever the policy of the PC is.
 $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-$environment = "PATH=$git\bin;$python;$python\Scripts;$machinePath`r`nACTIONS_RUNNER_HOOK_JOB_STARTED=$started"
-# A runner reads its .env when it starts: one already here takes this one's.
-foreach ($repository in Get-Here) {
-    $file = Join-Path (Join-Path $root $repository) ".env"
-    if ((Get-Content -LiteralPath $file -Raw -ErrorAction Ignore).TrimEnd() -ne $environment) {
-        Set-Content -LiteralPath $file -Value $environment -Encoding ASCII
-        Get-Service -Name "actions.runner.*-$repository.$env:COMPUTERNAME-windows" -ErrorAction SilentlyContinue |
-            Where-Object Status -eq "Running" | Restart-Service
+$environment = "PATH=$git\bin;$python;$python\Scripts;$machinePath`r`nACTIONS_RUNNER_HOOK_JOB_STARTED=$started`r`nPSExecutionPolicyPreference=Bypass"
+if ($Action -eq "install" -and -not $Prepare -and -not (Test-Path $started)) {
+    throw "The PC is not prepared: run prepare, or install with -Prepare."
+}
+if ($Action -eq "prepare" -or $Prepare) {
+    if ($Release) {
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $tools = if (Test-Path $vswhere) {
+            & $vswhere -latest -products "*" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        }
+        if (-not $tools) { throw "The PC has no Build Tools with MSVC x64, which the .exe of a release needs." }
+    }
+    if (-not (Test-Path "$git\bin\bash.exe")) {
+        Install-Program $gitUrl $gitSha @("/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-", "/SUPPRESSMSGBOXES")
+    }
+    if (-not (Test-Path "$python\python.exe")) {
+        Install-Program $pythonUrl $pythonSha @("/quiet", "InstallAllUsers=1", "PrependPath=0", "Include_test=0", "TargetDir=`"$python`"")
+    }
+    New-Item -ItemType Directory -Force -Path $root | Out-Null
+    Set-Content -LiteralPath $cleanup -Value $cleanupScript -Encoding UTF8
+    $task = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$cleanup`""
+    $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
+    $system = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName "runner-cleanup" -Action $task -Trigger $weekly -Principal $system -Force | Out-Null
+    New-Item -ItemType Directory -Force -Path $slots | Out-Null
+    # The runners run as NETWORK SERVICE (S-1-5-20): they open the slots and say there what they took.
+    & icacls.exe $slots /grant "*S-1-5-20:(OI)(CI)M" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "icacls.exe ended with $LASTEXITCODE" }
+    Set-Content -LiteralPath $started -Value ($startedScript -replace "\{jobs\}", $Jobs) -Encoding UTF8
+    Set-Content -LiteralPath $holder -Value $holderScript -Encoding UTF8
+    # A runner reads its .env when it starts: one already here takes this one's.
+    foreach ($repository in Get-Here) {
+        $file = Join-Path (Join-Path $root $repository) ".env"
+        if ((Get-Content -LiteralPath $file -Raw -ErrorAction Ignore).TrimEnd() -ne $environment) {
+            Set-Content -LiteralPath $file -Value $environment -Encoding ASCII
+            Get-Service -Name "actions.runner.*-$repository.$env:COMPUTERNAME-windows" -ErrorAction SilentlyContinue |
+                Where-Object Status -eq "Running" | Restart-Service
+        }
     }
 }
 if ($Action -eq "prepare") {

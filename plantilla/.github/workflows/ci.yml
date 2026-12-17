@@ -266,11 +266,12 @@ jobs:
           channel: stable
           flutter-version: 3.50.1
       - run: flutter pub get
-      - run: dart run dependency_validator
       # plataformas/flutter.md: generated code is not committed, and riverpod_generator ignores page_width.
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: dart run swagger_parser
       - run: dart run build_runner build --delete-conflicting-outputs
+      # plataformas/flutter.md: after the generated code, the only one that uses some dependencies.
+      - run: dart run dependency_validator
       - run: dart analyze --fatal-infos
       - run: flutter test
 

@@ -1,0 +1,7 @@
+.venv/
+.pytest_cache/
+node_modules/
+.casos/
+.dart_tool/
+build/
+.flutter-plugins-dependencies

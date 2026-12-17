@@ -70,6 +70,14 @@ Matiz: no se empaqueta una migración de gran radio junto a un arreglo que hay q
 
 Si al implementar no se puede nombrar el síntoma concreto que el cambio elimina, el cambio no va todavía. Optimizar una escala que no existe es sobre-ingeniería aunque el código sea correcto.
 
+## Antes de comprobar
+
+Antes de probar cómo se comporta un software de terceros (un paquete, un servicio, un sistema operativo o una herramienta), se busca en [comprobaciones/](comprobaciones/) y en las pruebas de CI de Canone. Si ya está comprobado con las versiones que se usan, se toma su resultado y no se repite.
+
+Lo que se prueba se registra en [comprobaciones/](comprobaciones/README.md), desde Canone o desde una aplicación, aunque no encuentre una trampa.
+
+Las comprobaciones anteriores a ese registro siguen en el «Contexto» de los ADR de Canone hasta que se pasan: se busca también ahí, y la que se usa se pasa al registro.
+
 ## Antes de cerrar un paso
 
 1. **Un cambio va en todas las apps**, y se pasa a las demás cuando el usuario lo indica.

@@ -85,13 +85,14 @@ El repositorio organiza sus convenciones, fuentes, decisiones, plantillas y herr
 | [plataformas/](plataformas/) | Metodología y catálogo de convenciones específicas de cada tecnología o ámbito, con las fuentes que adoptan. |
 | [fuentes/](fuentes/) | Copias de las fuentes normativas adoptadas por Canone y de las listas de las que sus programas toman valores. |
 | [adr/](adr/) | Registro de las decisiones de Canone, con su alcance y estado. |
+| [comprobaciones/](comprobaciones/README.md) | Lo que se comprobó del software de terceros, con su resultado y sus versiones, y las pruebas que lo repiten. |
 | [pendientes/](pendientes/) | Temas de Canone documentados para retomarlos después, con su estado verificado; cada uno se borra cuando se cierra. |
 | [plantilla/](plantilla/) | Plantillas que se copian a los repositorios o se instalan desde Canone: qué es cada tipo y cómo se mantiene. |
 | [scripts/bloqueo.py](scripts/bloqueo.py) | Escribe la lista de bloqueo de contraseñas de la plantilla del servidor desde la lista del NCSC de `fuentes/`. |
 | [scripts/copiar.py](scripts/copiar.py) | Copia a un repositorio los archivos de la plantilla que se copian sin editar y que le faltan o se separaron. |
 | [scripts/infra/](scripts/infra/) | Las pruebas de los programas de `plantilla/infra/`, de `plantilla/receiver/` y de `plantilla/scripts/java.py`. |
-| [scripts/verificar.py](scripts/verificar.py) | Comprueba que los repositorios cumplan las convenciones verificables, y las páginas, la plantilla y los workflows de Canone. |
-| [.github/workflows/](.github/workflows/) | El CI de Canone: `fuentes.yml` corre `verificar.py --canone`, e `infra.yml`, las pruebas de `scripts/infra/` y las del servidor de la plantilla. |
+| [scripts/verificar.py](scripts/verificar.py) | Comprueba que los repositorios cumplan las convenciones verificables, y las páginas, la plantilla, los workflows y las comprobaciones de Canone. |
+| [.github/workflows/](.github/workflows/) | El CI de Canone: `fuentes.yml` corre `verificar.py --canone`; `infra.yml`, las pruebas de `scripts/infra/` y las del servidor de la plantilla, y `comprobaciones.yml`, las de `comprobaciones/`. |
 
 ## Verificación
 
@@ -116,6 +117,7 @@ Con `--canone` comprueba Canone:
 - Que la lista de bloqueo de la plantilla salga de la del NCSC, y sus colores, de `plantilla/brand/tokens/`.
 - Que cada archivo de `plantilla/server/` esté en una lista de `verificar.py`, y que cada archivo de sus listas exista.
 - Que los workflows de Canone usen las acciones, los contenedores y las versiones de `stack.md`, y que sus scripts de `sh` no nieguen con `!` bajo `set -e`.
+- Que los proyectos de `comprobaciones/` declaren las versiones de `stack.md`. Lista aparte, sin contarlas, las filas de `comprobaciones/` que se comprobaron con otra versión.
 
 ```bash
 python scripts/verificar.py --canone

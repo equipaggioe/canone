@@ -1,0 +1,62 @@
+name: Comprobaciones
+
+on:
+  push:
+    branches: [main]
+    paths: ["comprobaciones/**", "stack.md", ".github/workflows/comprobaciones.yml"]
+  pull_request:
+    paths: ["comprobaciones/**", "stack.md", ".github/workflows/comprobaciones.yml"]
+
+jobs:
+  fastapi:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: comprobaciones/fastapi
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version-file: comprobaciones/fastapi/pyproject.toml
+      - run: uv sync --locked
+      - run: uv run pytest
+
+  # comprobaciones/sveltekit.md: the icons of UnoCSS behave differently on Linux and on Windows.
+  sveltekit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: comprobaciones/sveltekit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: comprobaciones/sveltekit/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.13.1"
+          cache: pnpm
+          cache-dependency-path: comprobaciones/sveltekit/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: comprobaciones/flutter
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test
+      - run: sh registrant.sh "$RUNNER_TEMP"

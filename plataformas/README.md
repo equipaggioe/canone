@@ -73,7 +73,7 @@ Una convención entra solo si cumple las dos condiciones:
 
 Una preferencia cumple la segunda condición por la estructura: sin la convención, cada sesión o cada repositorio elegiría distinto. En una regla de estilo se pregunta qué empeora si no hubiera regla, no si otro valor sería peor.
 
-Lo que tiene una sola forma correcta se escribe solo si ya se hizo mal y está comprobado ([Evidencia](#evidencia)). Va como convención propia.
+Lo que tiene una sola forma correcta se escribe solo si ya se hizo mal y está comprobado ([Evidencia](#evidencia)). Va como convención propia, y si es el comportamiento de un software de terceros, enlaza su fila de [comprobaciones/](../comprobaciones/README.md).
 
 No justifica una convención que una fuente la establezca, que una herramienta pueda comprobarla ni que complete una lista.
 
@@ -245,7 +245,7 @@ Ningún elemento queda fuera de la revisión sin que conste que no fue evaluado.
 
 ### Evidencia
 
-- **Comprobado:** se verificó mediante una herramienta o un comando reproducible. Si se comprobó en la revisión, se indica cómo repetir la comprobación; si ya estaba comprobado, dónde consta: la prueba de CI o el ADR.
+- **Comprobado:** se verificó mediante una herramienta o un comando reproducible. Si se comprobó en la revisión, se indica cómo repetir la comprobación; si ya estaba comprobado, dónde consta: su fila de [comprobaciones/](../comprobaciones/README.md) o la prueba de CI.
 - **Leído:** se verificó directamente en una fuente. Se indica la sección o el fragmento que lo respalda.
 - **Sin confirmar:** no fue posible verificarlo. Se identifica expresamente como tal; no se presenta como un hecho.
 
@@ -253,7 +253,7 @@ Un «Se queda» de una convención propia nombra lo que empeora sin ella, según
 
 Las herramientas que hacen cumplir las convenciones se comprueban mediante experimentos, no de memoria ni por lo que aparentan hacer según su documentación.
 
-Antes de comprobar algo, se busca si ya está comprobado en las pruebas de CI de Canone o en un ADR. Si lo está, se usa su resultado, con sus versiones, y no se repite, salvo que haya cambiado una versión de la que depende. La decisión del ADR no es argumento: solo cuenta el resultado.
+Antes de comprobar algo, se busca si ya está comprobado ([principios.md](../principios.md#antes-de-comprobar)). La decisión de un ADR no es argumento: solo cuenta el resultado.
 
 ### Revisión de stack.md
 

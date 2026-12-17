@@ -5,7 +5,8 @@
     python scripts/verificar.py --todos ..
     python scripts/verificar.py --canone
 
-Con --canone comprueba las páginas, la plantilla y los workflows de canone.
+Con --canone comprueba las páginas, la plantilla, los workflows y las comprobaciones de canone, y
+lista aparte, sin contarlas, las filas de comprobaciones/ que están por volver a comprobarse.
 
 Cada incumplimiento nombra el documento que escribe su regla. Falla con código 1 y la lista de
 incumplimientos. Un incumplimiento que un ADR aceptado del repositorio nombra en «Se aparta de» se
@@ -1270,7 +1271,8 @@ def versiones_programas() -> list[str]:
 def flutters(repo: Path) -> set[str]:
     """Devuelve el Flutter de cada tipo de pieza del repositorio: Flet construye con el que pide."""
     versiones = set()
-    if repo == PLANTILLA or any(repo.glob("*/pubspec.yaml")):
+    # Canone, por las pruebas de comprobaciones/flutter/.
+    if repo in (PLANTILLA, CANONE) or any(repo.glob("*/pubspec.yaml")):
         versiones.add(FLUTTER["Flutter"])
     for pyproject in repo.glob("*/pyproject.toml"):
         if "flet" in tomllib.loads(pyproject.read_text(encoding="utf-8")).get("tool", {}):
@@ -2079,6 +2081,45 @@ def mapa() -> list[str]:
     return []
 
 
+# comprobaciones/README.md, «Versiones»: los proyectos de comprobaciones/ declaran las versiones de
+# stack.md, y una fila con otra versión está por volver a comprobarse.
+COMPROBACIONES = CANONE / "comprobaciones"
+
+
+def versiones_comprobaciones() -> list[str]:
+    fallas = versiones_pyproject(COMPROBACIONES, PAGINAS) + versiones_uv(COMPROBACIONES)
+    fallas += versiones_pubspec(COMPROBACIONES)
+    for paquete in sorted(COMPROBACIONES.glob("*/package.json")):
+        datos = json.loads(paquete.read_text(encoding="utf-8"))
+        deps = {**datos.get("dependencies", {}), **datos.get("devDependencies", {})}
+        fallas += versiones_package(paquete.parent, datos, deps)
+    return [f"{falla}, en comprobaciones/" for falla in fallas]
+
+
+def por_comprobar() -> list[str]:
+    """Las filas de comprobaciones/ con una versión que no es la de stack.md."""
+    vigentes: dict[str, set[str]] = {}
+    for filas in STACK.values():
+        for nombre, version in filas.items():
+            vigentes.setdefault(nombre, set()).add(version)
+    viejas = []
+    for archivo in sorted(COMPROBACIONES.glob("*.md")):
+        if archivo.name == "README.md":
+            continue
+        for linea in archivo.read_text(encoding="utf-8").splitlines():
+            celdas = [celda.strip() for celda in linea.strip().strip("|").split(" | ")]
+            if len(celdas) != 6 or celdas[0] == "Qué se comprobó" or celdas[0].startswith(":---"):
+                continue
+            for dato in celdas[2].split("; "):
+                nombre, _, version = dato.rpartition(" ")
+                if nombre in vigentes and version not in vigentes[nombre]:
+                    viejas.append(
+                        f"comprobaciones/{archivo.name}: «{celdas[0]}» se comprobó con {nombre} {version},"
+                        f" y stack.md tiene {' y '.join(sorted(vigentes[nombre]))}"
+                    )
+    return viejas
+
+
 # README.md y documentacion.md, «Formato»: un ADR aceptado del repositorio nombra en «Se aparta de»
 # cada incumplimiento del que se aparta, con el texto que reporta este script.
 SE_APARTA = re.compile(r"^- \*\*Se aparta de:\*\* `(.+)`\s*$", re.M)
@@ -2123,9 +2164,15 @@ def main() -> int:
         fallas += sin_clasificar()
         fallas += colores_plantilla()
         fallas += repetidas()
+        fallas += versiones_comprobaciones()
         print(f"\ncanone: {len(fallas)} incumplimientos")
         for falla in fallas:
             print(f"  - {falla}")
+        viejas = por_comprobar()
+        if viejas:
+            print(f"\nComprobaciones por volver a probar, que no cuentan: {len(viejas)}")
+            for vieja in viejas:
+                print(f"  - {vieja}")
         return 1 if fallas else 0
     if args.todos:
         repos = [

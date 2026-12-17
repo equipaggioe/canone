@@ -1,6 +1,6 @@
 # ADR-0040 · `~/.claude/CLAUDE.md` guarda solo lo que es para Claude, y enlaza Canone para el método
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 2, en lo que toca a las trampas verificadas, lo reemplaza el [ADR-0299](0299-lo-comprobado-del-software-de-terceros-se-registra-en-comprobaciones-de-canone.md)
 - **Fecha:** 2026-10-08
 - **Alcance:** `~/.claude/CLAUDE.md` y [`principios.md`](../principios.md)
 

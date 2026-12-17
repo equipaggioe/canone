@@ -1,0 +1,47 @@
+# Comprobaciones
+
+Lo que se comprobó del software de terceros, con su resultado y sus versiones, para no volver a probarlo. Entra salga como salga: una trampa o un caso que funciona como se esperaba.
+
+Se busca aquí antes de probar algo, y se registra aquí lo que se prueba, desde Canone o desde una aplicación ([principios.md](../principios.md#antes-de-comprobar)).
+
+## Qué entra
+
+Lo que se reproduce en un proyecto vacío con solo ese software: un paquete, un servicio, un sistema operativo o una herramienta. Entra aunque Canone no use ese software.
+
+Lo que depende del código, los datos o la configuración de una aplicación no entra: va en el documento 30 de su repositorio ([documentacion.md](../documentacion.md#el-documento-30)).
+
+Una trampa que cambia lo que se escribe lleva además una convención propia en su página de [plataformas/](../plataformas/), que enlaza su fila como evidencia ([plataformas/README.md](../plataformas/README.md#qué-entra-en-una-página)).
+
+## Archivos
+
+Un archivo por página de [plataformas/](../plataformas/), con su mismo nombre: `fastapi.md`, `flutter.md`. El software que no tiene página va en la de la plataforma donde se usa: flutter_map, en `flutter.md`.
+
+Cada archivo es una tabla:
+
+| Columna | Contenido |
+| :--- | :--- |
+| Qué se comprobó | La afirmación que se puso a prueba |
+| Resultado | Lo que se observó, con el error o el valor exacto |
+| Versiones | Cada software del que depende el resultado, como `<nombre> <versión>`, separados por `; `. El nombre es el de su fila de [stack.md](../stack.md) cuando la tiene |
+| Sistema | Dónde se probó: Linux, Windows, macOS, Android, iOS o un navegador |
+| Fecha | `AAAA-MM-DD` |
+| Prueba | El enlace a la prueba automática, o «A mano» |
+
+## Pruebas automáticas
+
+Lo que el CI puede reproducir lleva una prueba en `comprobaciones/<plataforma>/`, un proyecto mínimo con las versiones de [stack.md](../stack.md). Lo que pide un dispositivo, un navegador real o un servidor queda «A mano».
+
+- La prueba afirma lo que se observó, también una trampa. Si una versión nueva cambia el resultado, la prueba falla: se vuelve a comprobar, y se corrigen la fila y la convención que la enlaza, o se borran.
+- Si el resultado depende del sistema, la prueba corre en cada sistema de su fila.
+- [comprobaciones.yml](../.github/workflows/comprobaciones.yml) las corre.
+
+## Versiones
+
+`scripts/verificar.py --canone` comprueba que los proyectos de `comprobaciones/` declaren las versiones de [stack.md](../stack.md), y lista aparte, sin contarla como incumplimiento, cada fila con una versión distinta de la de [stack.md](../stack.md): está por volver a comprobarse. Al comprobarla, se actualizan su resultado, sus versiones y su fecha.
+
+## Cumplimiento
+
+| Convención | Herramienta |
+| :--- | :--- |
+| Los proyectos de `comprobaciones/` declaran las versiones de [stack.md](../stack.md), y una fila con otra versión se lista aparte | [scripts/verificar.py](../scripts/verificar.py) |
+| Las pruebas automáticas pasan con esas versiones | [comprobaciones.yml](../.github/workflows/comprobaciones.yml) |

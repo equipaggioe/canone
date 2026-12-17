@@ -1,6 +1,6 @@
 # ADR-0146 · Lo comprobado se registra con su resultado y sus versiones, y no se vuelve a probar
 
-- **Estado:** Aceptada
+- **Estado:** Reemplazada por [ADR-0299](0299-lo-comprobado-del-software-de-terceros-se-registra-en-comprobaciones-de-canone.md)
 - **Fecha:** 2026-11-14
 - **Alcance:** [`documentacion.md`](../documentacion.md), el formato de un ADR, en todos los
   repositorios; [`plataformas/README.md`](../plataformas/README.md), «Evidencia»

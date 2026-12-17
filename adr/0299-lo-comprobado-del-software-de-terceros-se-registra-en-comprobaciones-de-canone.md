@@ -1,6 +1,6 @@
 # ADR-0299 · Lo comprobado del software de terceros se registra en `comprobaciones/` de Canone, con sus versiones y su prueba
 
-- **Estado:** Aceptada. El usuario confirmó el registro y aprobó la propuesta completa (2026-12-16)
+- **Estado:** Aceptada. El usuario confirmó el registro y aprobó la propuesta completa (2026-12-16). El punto 7 lo reemplaza el [ADR-0301](0301-las-comprobaciones-de-los-adr-se-pasan-todas-al-registro.md)
 - **Fecha:** 2026-12-16
 - **Alcance:** [`comprobaciones/`](../comprobaciones/README.md), [`principios.md`](../principios.md), [`documentacion.md`](../documentacion.md), «Qué entra en una página» y «Evidencia» de [`plataformas/README.md`](../plataformas/README.md), [`scripts/verificar.py`](../scripts/verificar.py), [`comprobaciones.yml`](../.github/workflows/comprobaciones.yml) y `~/.claude/CLAUDE.md`
 

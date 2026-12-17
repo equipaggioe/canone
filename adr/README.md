@@ -305,3 +305,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0298](0298-la-base-no-lleva-disparadores-y-la-fila-de-phone-la-escribe-el-servicio.md) | La base no lleva disparadores, y la fila de `phone` la escribe el servicio | «Restricciones» de `postgres.md`, «Código por SMS» de `autenticacion.md` y la plantilla de `server/` |
 | [0299](0299-lo-comprobado-del-software-de-terceros-se-registra-en-comprobaciones-de-canone.md) | Lo comprobado del software de terceros se registra en `comprobaciones/` de Canone, con sus versiones y su prueba | Todos |
 | [0300](0300-la-version-vive-en-el-manifiesto-de-cada-pieza-y-el-tag-la-repite.md) | La versión vive en el manifiesto de cada pieza, y el tag la repite | «Versiones» de `despliegue.md`, `ci.yml` de la plantilla y `scripts/verificar.py` |
+| [0301](0301-las-comprobaciones-de-los-adr-se-pasan-todas-al-registro.md) | Las comprobaciones que guardan los ADR se pasan todas a `comprobaciones/` | Canone |

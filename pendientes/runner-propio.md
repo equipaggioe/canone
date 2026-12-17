@@ -10,12 +10,12 @@ solo lo que falta y lo que no tiene otro lugar.
 
 ## Lo que falta
 
-| Qué | Estado (2026-12-13) |
+| Qué | Estado (2026-12-16) |
 | :--- | :--- |
-| El VPS del runner de Linux | TierHive, Dallas, Debian 13, SSH en `167.17.67.90:7511` con la llave `~/.ssh/vps_runners`: su SSH no deja entrar a root con contraseña (`permitrootlogin without-password`). Tiene 2 núcleos (Xeon E5-2650L v4), 2 GB y 20 GB, por debajo del mínimo de «Decidido». El 2026-12-14, `runner.py install --jobs 1` tardó 6 min, creó la swap de 4 GB y dejó 11 GB libres; con dos repositorios privados de prueba, ya borrados, los dos jobs lanzados juntos corrieron uno después del otro, con Node de la caché compartida, y sus carpetas quedaron vacías. La base quedó instalada, sin runners |
-| Registrar los repositorios privados en el VPS | Sin hacer. Al conectarse, corren los jobs de Linux que esperan en la cola (presenze y cadenza tienen uno). Se pregunta antes |
-| percorso | La fase 9 está en `main` desde el 2026-12-12 sin CI ni `v0.1.6`: espera al VPS |
-| Qué repositorios van en el VPS | El usuario trabaja con unos 4 a la vez, y quiere poner y quitar del VPS los que use; los demás, en GitHub. Con 4 sin Android ni Flutter alcanza el VPS actual (estimado, 6 a 9 GB y 2 GB con la swap); con Flutter o Android, hace falta subirlo a 4 GB y unos 40 GB. Hoy los 9 privados tienen Linux en el runner propio |
+| El VPS del runner de Linux | TierHive, Dallas, Debian 13, SSH en `167.17.67.90:7511` con la llave `~/.ssh/vps_runners`: su SSH no deja entrar a root con contraseña (`permitrootlogin without-password`). El 2026-12-16 pasó a 2 núcleos (Xeon E5-2650L v4), 4 GB y 40 GB, con la swap de 4 GB y `--jobs 1`. Ese día estaba apagado y hubo que encenderlo desde el panel de TierHive |
+| Registrar los repositorios privados en el VPS | El 2026-12-16 quedaron equipaggio, banditore y percorso. Sus jobs de Linux en cola corrieron todos, también `android` de equipaggio (13 min) y los de Flutter de banditore: la memoria llegó a 3.7 GB y 0.6 GB de swap, y el disco libre bajó de 27 a 21 GB. consola no se registró: es pública y su CI corre con `pull_request`, así que el PR de un fork podría correr en el VPS |
+| percorso | La fase 9 está en `main` desde el 2026-12-12 sin `v0.1.6`. Su CI ya corre en el VPS |
+| Qué repositorios van en el VPS | El usuario trabaja con unos 4 a la vez, y quiere poner y quitar del VPS los que use; los demás, en GitHub. Con 4 GB y 40 GB caben también los de Flutter y Android, uno a la vez. Hoy los 9 privados tienen Linux en el runner propio, y solo 3 están registrados: los otros 6 quedan sin CI |
 | GitHub en los privados | Desde el 2026-12-12 no corre sus jobs: la cuenta no tiene tarjeta. Comprobar si vuelve con el cupo del mes. Si no, un repositorio que se saca del VPS queda sin CI |
 | servizio | Su job `canone` ya corre `verificar.py --variables` (2026-12-14), y falla por lo que servizio ya no cumplía (157 incumplimientos), entre ellos sus `RELEASE_DESKTOP_LINUX`, `_MACOS` y `_WINDOWS`, que no existen |
 | La corrida semanal del lunes | Medir el primer lunes en el VPS si satura la máquina; si satura, cada repositorio pasa a una hora distinta |

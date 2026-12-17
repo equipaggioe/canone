@@ -171,8 +171,9 @@ if ($Action -eq "mode") {
 if ($Action -ne "prepare" -and (-not $Owner -or -not ($Repositories.Count -or ($Action -eq "remove" -and $Uninstall)))) {
     throw "$Action needs -Owner and -Repositories."
 }
-# @(): a function returns one token as a text, and $tokens[0] would be its first letter.
-$tokens = if ($Repositories.Count) { @(Read-Tokens) } else { @() }
+# @() around the if: an if returns one token as a text, even from @(), and $tokens[0] would be
+# its first letter.
+$tokens = @(if ($Repositories.Count) { Read-Tokens })
 
 if ($Action -eq "remove") {
     for ($i = 0; $i -lt $Repositories.Count; $i++) {

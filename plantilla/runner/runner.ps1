@@ -1,8 +1,8 @@
 <#
 runner.md: install or remove the runners of GitHub Actions of a Windows PC, one per repository.
 
-    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Manual] [-Release] < tokens
-    .\runner.ps1 prepare [-Release]
+    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Jobs <n>] [-Manual] [-Release] < tokens
+    .\runner.ps1 prepare [-Jobs <n>] [-Release]
     .\runner.ps1 remove -Owner <owner> [-Repositories <repository>,...] [-Uninstall] < tokens
     .\runner.ps1 list
     .\runner.ps1 status
@@ -14,8 +14,10 @@ its registration token for install, its removal token for remove. GitHub gives t
 install installs Git for Windows and Python 3.13 if the PC has neither, and registers in each
 repository a runner named <PC>-windows, which runs as a service of NETWORK SERVICE and updates
 itself. A repository given that has a runner here gets it anew: its service and its folder go
-first, so one that GitHub no longer has registers again. With -Manual the service does not start with Windows, and the user who runs this
-can start and stop it; without it, it starts with Windows. With -Release it fails if the PC has no
+first, so one that GitHub no longer has registers again. The PC runs at most -Jobs jobs at a
+time, 1 if it is not given, adding all its runners: the others wait; each run sets it again, and
+the environment of the runners already here. With -Manual the service does not start with
+Windows, and the user who runs this can start and stop it; without it, it starts with Windows. With -Release it fails if the PC has no
 Build Tools with MSVC x64. A scheduled task deletes every week what the runners no longer use.
 
 prepare does what install does on the PC, and registers no runner: the PC is ready for the first.
@@ -32,8 +34,10 @@ before.
 
 list prints the repositories that have their runner here, one per line.
 
-status prints `runner <repository> <state>` for each runner, with the state of its service in
-lowercase: running, stopped.
+status prints how the PC is set, one fact per line: `jobs <n>`, the jobs it runs at a time;
+`busy <n>`, the slots that jobs hold now; `waiting <n>`, the jobs that wait for one, and
+`runner <repository> <state>` for each runner, with the state of its service in lowercase:
+running, stopped. Without install, it prints `jobs 0`.
 
 From canone: plataformas/runner.md.
 #>
@@ -41,6 +45,7 @@ param(
     [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "prepare", "remove", "list", "status", "mode")] [string] $Action,
     [string] $Owner,
     [string[]] $Repositories = @(),
+    [int] $Jobs = 1,
     [switch] $Manual,
     [switch] $Release,
     [switch] $Uninstall
@@ -66,6 +71,61 @@ $pythonSha = "5da012101ba2e17113a9a1cd901e9ce1441086f2b7ecb5de06ec94163899a190"
 $python = "C:\Program Files\Python313"
 $root = Join-Path $env:ProgramData "runner"
 $cleanup = Join-Path $root "cleanup.ps1"
+# runner.md, «Jobs a la vez»: each job waits for a slot of the PC and holds it until it ends.
+$started = Join-Path $root "job-started.ps1"
+$holder = Join-Path $root "slot.ps1"
+$slots = Join-Path $root "_slots"
+# The hook of each job, in the job: it leaves a holder that takes a slot, and waits until it has
+# one. The holder is created by WMI, out of the processes of the job and without
+# RUNNER_TRACKING_ID: the runner ends what a job leaves, and that would free the slot before the
+# job ends.
+$startedScript = @'
+$ErrorActionPreference = "Stop"
+$jobs = {jobs}
+$process = Get-CimInstance Win32_Process -Filter "ProcessId = $PID"
+while ($process -and $process.Name -ne "Runner.Worker.exe") {
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $($process.ParentProcessId)"
+}
+if (-not $process) { throw "job-started.ps1 runs in the job of a runner." }
+$worker = $process.ProcessId
+$taken = Join-Path $PSScriptRoot "_slots\taken-$worker"
+Remove-Item -LiteralPath $taken -ErrorAction Ignore
+$command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\slot.ps1`" $jobs $worker"
+$created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $command }
+if ($created.ReturnValue -ne 0) { throw "Win32_Process.Create ended with $($created.ReturnValue)." }
+$told = $false
+while (-not (Test-Path -LiteralPath $taken)) {
+    if (-not (Get-Process -Id $created.ProcessId -ErrorAction Ignore)) { throw "The holder of the slot ended without one." }
+    if (-not $told) {
+        Write-Output "The $jobs slots of the PC are busy: the job waits for one."
+        $told = $true
+    }
+    Start-Sleep -Seconds 2
+}
+Get-Content -LiteralPath $taken
+'@
+# The holder: it opens a slot only for itself and keeps it open until the Runner.Worker of the job
+# ends, finished or killed; Windows closes the file if the holder dies.
+$holderScript = @'
+param([int] $Jobs, [int] $Worker)
+$slots = Join-Path $PSScriptRoot "_slots"
+$taken = Join-Path $slots "taken-$Worker"
+$job = Get-Process -Id $Worker -ErrorAction Ignore
+while ($job -and -not $job.HasExited) {
+    for ($slot = 1; $slot -le $Jobs; $slot++) {
+        try {
+            $lock = [System.IO.File]::Open((Join-Path $slots $slot), "OpenOrCreate", "ReadWrite", "None")
+        }
+        catch { continue }
+        Set-Content -LiteralPath $taken -Value "The job takes the slot $slot of $Jobs of the PC."
+        $job.WaitForExit()
+        $lock.Dispose()
+        Remove-Item -LiteralPath $taken -ErrorAction Ignore
+        exit 0
+    }
+    Start-Sleep -Seconds 5
+}
+'@
 # runner.md, «Disco»: every week, each version of a tool that is not its newest and did not change
 # in 30 days.
 $cleanupScript = @'
@@ -129,6 +189,9 @@ $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIde
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw "runner.ps1 runs in a console of an administrator."
 }
+if ($Jobs -lt 1) {
+    throw "-Jobs is 1 or more."
+}
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") {
     throw "runner.ps1 installs only on x64."
 }
@@ -154,6 +217,19 @@ if ($Action -eq "list") {
     exit 0
 }
 if ($Action -eq "status") {
+    $set = 0
+    if (Test-Path $started) {
+        $found = Select-String -LiteralPath $started -Pattern '^\$jobs = (\d+)$' | Select-Object -First 1
+        if ($found) { $set = [int] $found.Matches[0].Groups[1].Value }
+    }
+    # A slot is busy while the Runner.Worker of its job lives; a holder that has none waits.
+    $busy = @(Get-ChildItem -Path $slots -Filter "taken-*" -ErrorAction Ignore |
+        Where-Object { Get-Process -Id ($_.Name -replace "^taken-", "") -ErrorAction Ignore }).Count
+    $holders = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+        Where-Object { $_.CommandLine -like "*\runner\slot.ps1*" }).Count
+    Write-Output "jobs $set"
+    Write-Output "busy $busy"
+    Write-Output "waiting $([Math]::Max(0, $holders - $busy))"
     foreach ($repository in Get-Here) {
         $service = Get-Service -Name "actions.runner.*-$repository.$env:COMPUTERNAME-windows" -ErrorAction SilentlyContinue |
             Select-Object -First 1
@@ -216,6 +292,24 @@ $task = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile 
 $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
 $system = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 Register-ScheduledTask -TaskName "runner-cleanup" -Action $task -Trigger $weekly -Principal $system -Force | Out-Null
+New-Item -ItemType Directory -Force -Path $slots | Out-Null
+# The runners run as NETWORK SERVICE (S-1-5-20): they open the slots and say there what they took.
+& icacls.exe $slots /grant "*S-1-5-20:(OI)(CI)M" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "icacls.exe ended with $LASTEXITCODE" }
+Set-Content -LiteralPath $started -Value ($startedScript -replace "\{jobs\}", $Jobs) -Encoding UTF8
+Set-Content -LiteralPath $holder -Value $holderScript -Encoding UTF8
+# runner.md, «Windows»: bash is the one of Git, not the one of WSL in System32.
+$machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+$environment = "PATH=$git\bin;$python;$python\Scripts;$machinePath`r`nACTIONS_RUNNER_HOOK_JOB_STARTED=$started"
+# A runner reads its .env when it starts: one already here takes this one's.
+foreach ($repository in Get-Here) {
+    $file = Join-Path (Join-Path $root $repository) ".env"
+    if ((Get-Content -LiteralPath $file -Raw -ErrorAction Ignore).TrimEnd() -ne $environment) {
+        Set-Content -LiteralPath $file -Value $environment -Encoding ASCII
+        Get-Service -Name "actions.runner.*-$repository.$env:COMPUTERNAME-windows" -ErrorAction SilentlyContinue |
+            Where-Object Status -eq "Running" | Restart-Service
+    }
+}
 if ($Action -eq "prepare") {
     Write-Output "The PC is ready for its runners."
     exit 0
@@ -223,9 +317,6 @@ if ($Action -eq "prepare") {
 
 $archive = Join-Path $env:TEMP "actions-runner-win-x64-$version.zip"
 Get-Verified "https://github.com/actions/runner/releases/download/v$version/actions-runner-win-x64-$version.zip" $runnerSha $archive
-# runner.md, «Windows»: bash is the one of Git, not the one of WSL in System32.
-$machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-$path = "PATH=$git\bin;$python;$python\Scripts;$machinePath"
 try {
     for ($i = 0; $i -lt $Repositories.Count; $i++) {
         $repository = $Repositories[$i]
@@ -235,7 +326,7 @@ try {
         if (Test-Path $folder) { Write-Output "$repository had a runner here: it registers anew." }
         Remove-Here $repository
         Expand-Archive -LiteralPath $archive -DestinationPath $folder
-        Set-Content -LiteralPath (Join-Path $folder ".env") -Value $path -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $folder ".env") -Value $environment -Encoding ASCII
         Invoke-Config $folder @(
             "--unattended", "--replace", "--url", "https://github.com/$Owner/$repository", "--token", $tokens[$i],
             "--name", $name, "--work", "_work", "--runasservice"

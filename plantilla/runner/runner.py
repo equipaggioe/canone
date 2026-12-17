@@ -11,20 +11,22 @@ removal token for remove. GitHub gives them for an hour.
 
 install installs what the machines of GitHub bring and the jobs use, creates the account runner,
 without sudo, and registers in each repository a runner named <host>-linux, which runs as a
-service of that account and updates itself. Run again, it registers only the repositories that
-have no runner here, and sets --jobs again. The machine runs at most --jobs jobs at a time, 1 if
+service of that account and updates itself. A repository given that has a runner here gets it
+anew: its service and its folder go first, so one that GitHub no longer has registers again. Each
+run sets --jobs again, and the environment of the runners already here. The machine runs at most --jobs jobs at a time, 1 if
 it is not given: the others wait. The runners share one cache of tools, and each job leaves its
 folder empty. A timer deletes every week what the runners no longer use. Out of a container and
 of WSL, a machine without swap gets a swap file. In WSL, the disks of Windows are not mounted.
 
 prepare does what install does on the machine, and registers no runner: the machine is ready for
-the first, and up to date with the packages of this runner.py.
+the first, and up to date with the packages and the environment of this runner.py.
 
 remove unregisters the runner of each repository and deletes its service and its folder. With
 --uninstall it then takes off the machine what install left for the runners: the account runner
 with its folder, the scripts of the jobs, the timer of the cleanup, the setting of the memory and,
-in WSL, the disks of Windows unmounted. It fails, and removes nothing, if another repository keeps
-its runner here. The packages and the swap stay: install does not know whether they were there
+in WSL, the disks of Windows unmounted. The runner here of a repository not given goes too, its
+service and its folder, without unregistering it: the repositories given are every one that
+GitHub still has. The packages and the swap stay: install does not know whether they were there
 before.
 
 list prints the repositories that have their runner here, one per line.
@@ -343,6 +345,12 @@ def base(jobs: int) -> None:
     (UNITS / "runner-cleanup.timer").write_text(CLEANUP_TIMER, encoding="utf-8")
     run("systemctl", "daemon-reload")
     run("systemctl", "enable", "--now", "runner-cleanup.timer")
+    # A runner reads its .env when it starts: one already here takes this one's.
+    for repository in here():
+        runner = HOME / repository
+        if environment(runner):
+            run("./svc.sh", "stop", cwd=runner)
+            run("./svc.sh", "start", cwd=runner)
 
 
 def environment(runner: Path) -> bool:
@@ -372,13 +380,9 @@ def install(owner: str, repositories: list[str], jobs: int) -> None:
         download(f"{RELEASES}/v{VERSION}/{name}", checksum, archive)
         for repository, token in zip(repositories, secrets, strict=True):
             runner = HOME / repository
-            if (runner / ".runner").exists():
-                print(f"{repository} already has its runner here.")
-                if environment(runner):
-                    run("./svc.sh", "stop", cwd=runner)
-                    run("./svc.sh", "start", cwd=runner)
-                continue
-            shutil.rmtree(runner, ignore_errors=True)
+            if runner.exists():
+                print(f"{repository} had a runner here: it registers anew.")
+            drop(runner)
             runner.mkdir()
             with tarfile.open(archive) as tar:
                 tar.extractall(runner, filter="tar")
@@ -391,6 +395,17 @@ def install(owner: str, repositories: list[str], jobs: int) -> None:
             )
             run("./svc.sh", "install", ACCOUNT, cwd=runner)
             run("./svc.sh", "start", cwd=runner)
+
+
+def drop(runner: Path) -> None:
+    """Take a runner off this machine, its service and its folder, without unregistering it.
+
+    Its service may already be stopped, or gone with a folder half deleted: neither stops this.
+    """
+    if (runner / ".service").is_file():
+        subprocess.run(["./svc.sh", "stop"], check=False, cwd=runner)
+        subprocess.run(["./svc.sh", "uninstall"], check=False, cwd=runner)
+    shutil.rmtree(runner, ignore_errors=True)
 
 
 def here() -> list[str]:
@@ -429,9 +444,6 @@ def status() -> None:
 
 
 def remove(repositories: list[str], uninstall: bool) -> None:
-    others = sorted(set(here()) - set(repositories))
-    if uninstall and others:
-        raise SystemExit(f"{', '.join(others)} keep their runner here, and nothing was removed.")
     secrets = tokens(repositories) if repositories else []
     for repository, token in zip(repositories, secrets, strict=True):
         runner = HOME / repository
@@ -442,6 +454,10 @@ def remove(repositories: list[str], uninstall: bool) -> None:
         as_runner("./config.sh", "remove", "--token", token, cwd=runner)
         shutil.rmtree(runner)
     if uninstall:
+        # GitHub no longer has them: their machine was left while it did not answer.
+        for repository in sorted(set(here()) - set(repositories)):
+            print(f"{repository} is not given: its runner goes from here, not from GitHub.")
+            drop(HOME / repository)
         machine()
 
 

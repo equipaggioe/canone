@@ -13,8 +13,8 @@ its registration token for install, its removal token for remove. GitHub gives t
 
 install installs Git for Windows and Python 3.13 if the PC has neither, and registers in each
 repository a runner named <PC>-windows, which runs as a service of NETWORK SERVICE and updates
-itself. Run again, it registers only the repositories that have no runner here, and sets the start
-of the others. With -Manual the service does not start with Windows, and the user who runs this
+itself. A repository given that has a runner here gets it anew: its service and its folder go
+first, so one that GitHub no longer has registers again. With -Manual the service does not start with Windows, and the user who runs this
 can start and stop it; without it, it starts with Windows. With -Release it fails if the PC has no
 Build Tools with MSVC x64. A scheduled task deletes every week what the runners no longer use.
 
@@ -25,8 +25,9 @@ starts them; with it, it leaves them as they are.
 
 remove unregisters the runner of each repository, which deletes its service, and its folder. With
 -Uninstall it then takes off the PC what install left for the runners: the scheduled task of the
-cleanup and the folder of the runners. It fails, and removes nothing, if another repository keeps
-its runner here. Git for Windows and Python stay: install does not know whether they were there
+cleanup and the folder of the runners. The runner here of a repository not given goes too, its
+service and its folder, without unregistering it: the repositories given are every one that
+GitHub still has. Git for Windows and Python stay: install does not know whether they were there
 before.
 
 list prints the repositories that have their runner here, one per line.
@@ -137,6 +138,17 @@ function Get-Here {
         ForEach-Object Name | Sort-Object)
 }
 
+# Take the runner of a repository off the PC, its service and its folder, without unregistering it.
+function Remove-Here([string] $Repository) {
+    $service = "actions.runner.$Owner-$Repository.$env:COMPUTERNAME-windows"
+    if (Get-Service -Name $service -ErrorAction SilentlyContinue) {
+        Stop-Service -Name $service -Force -ErrorAction SilentlyContinue
+        & sc.exe delete $service | Out-Null
+    }
+    $folder = Join-Path $root $Repository
+    if (Test-Path $folder) { Remove-Item -Recurse -Force -LiteralPath $folder }
+}
+
 if ($Action -eq "list") {
     Get-Here
     exit 0
@@ -159,10 +171,6 @@ if ($Action -eq "mode") {
 if ($Action -ne "prepare" -and (-not $Owner -or -not ($Repositories.Count -or ($Action -eq "remove" -and $Uninstall)))) {
     throw "$Action needs -Owner and -Repositories."
 }
-if ($Action -eq "remove" -and $Uninstall) {
-    $others = @(Get-Here | Where-Object { $Repositories -notcontains $_ })
-    if ($others.Count) { throw "$($others -join ', ') keep their runner here, and nothing was removed." }
-}
 # @(): a function returns one token as a text, and $tokens[0] would be its first letter.
 $tokens = if ($Repositories.Count) { @(Read-Tokens) } else { @() }
 
@@ -174,6 +182,11 @@ if ($Action -eq "remove") {
         Remove-Item -Recurse -Force -LiteralPath $folder
     }
     if ($Uninstall) {
+        # GitHub no longer has them: their PC was left while it did not answer.
+        foreach ($other in @(Get-Here | Where-Object { $Repositories -notcontains $_ })) {
+            Write-Output "$other is not given: its runner goes from here, not from GitHub."
+            Remove-Here $other
+        }
         if (Get-ScheduledTask -TaskName "runner-cleanup" -ErrorAction SilentlyContinue) {
             Unregister-ScheduledTask -TaskName "runner-cleanup" -Confirm:$false
         }
@@ -218,13 +231,8 @@ try {
         $folder = Join-Path $root $repository
         $name = "$env:COMPUTERNAME-windows"
         $service = "actions.runner.$Owner-$repository.$name"
-        # A runner registered without its service never comes online: it registers again.
-        if ((Test-Path (Join-Path $folder ".runner")) -and (Get-Service -Name $service -ErrorAction SilentlyContinue)) {
-            Set-Start $service
-            Write-Output "$repository already has its runner here."
-            continue
-        }
-        if (Test-Path $folder) { Remove-Item -Recurse -Force -LiteralPath $folder }
+        if (Test-Path $folder) { Write-Output "$repository had a runner here: it registers anew." }
+        Remove-Here $repository
         Expand-Archive -LiteralPath $archive -DestinationPath $folder
         Set-Content -LiteralPath (Join-Path $folder ".env") -Value $path -Encoding ASCII
         Invoke-Config $folder @(

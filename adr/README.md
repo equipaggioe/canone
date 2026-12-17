@@ -306,3 +306,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0299](0299-lo-comprobado-del-software-de-terceros-se-registra-en-comprobaciones-de-canone.md) | Lo comprobado del software de terceros se registra en `comprobaciones/` de Canone, con sus versiones y su prueba | Todos |
 | [0300](0300-la-version-vive-en-el-manifiesto-de-cada-pieza-y-el-tag-la-repite.md) | La versión vive en el manifiesto de cada pieza, y el tag la repite | «Versiones» de `despliegue.md`, `ci.yml` de la plantilla y `scripts/verificar.py` |
 | [0301](0301-las-comprobaciones-de-los-adr-se-pasan-todas-al-registro.md) | Las comprobaciones que guardan los ADR se pasan todas a `comprobaciones/` | Canone |
+| [0302](0302-instalar-registra-de-nuevo-y-desinstalar-borra-lo-que-github-olvido.md) | `install` registra de nuevo el runner que ya está, y `remove --uninstall` borra el que GitHub olvidó | `runner.md`, `runner.py` y `runner.ps1` |

@@ -306,6 +306,7 @@ Página: [repositorio.md](repositorio.md#ci). Los contenedores corresponden a De
 | `actions/setup-python` | v7 |
 | `actions/setup-node` | v7 |
 | `actions/setup-java` | v6 |
+| `actions/upload-artifact` | v7 |
 | `astral-sh/setup-uv` | v10.4.0 |
 | `pnpm/action-setup` | v6 |
 | `gradle/actions/setup-gradle` | v6 |

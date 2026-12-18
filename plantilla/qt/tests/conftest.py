@@ -34,9 +34,6 @@ class AppScreen:
         # What changes a state while the focus is elsewhere, by name.
         self.status_changes: Sequence[tuple[str, Callable[[], None]]] = []
 
-    def stop_motion(self) -> None:
-        """Stop what moves and what refreshes by itself."""
-
 
 @pytest.fixture
 def screen(qtbot: QtBot, tmp_path: Path) -> Iterator[AppScreen]:

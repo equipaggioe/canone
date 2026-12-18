@@ -1,6 +1,8 @@
 # ADR-0216 · Un cliente de Qt mide su accesibilidad con una prueba canónica, y cada repositorio da su ventana
 
-- **Estado:** Aceptada. El usuario pidió el 2026-11-21 implementarlo si la evaluación lo respaldaba
+- **Estado:** Aceptada. El usuario pidió el 2026-11-21 implementarlo si la evaluación lo respaldaba.
+  El 2.2.2 del punto 1 y `stop_motion` del punto 2 los reemplaza el
+  [ADR-0305](0305-lo-que-se-mueve-solo-no-tiene-que-poder-detenerse.md)
 - **Fecha:** 2026-11-21
 - **Alcance:** `qt.md`, `plantilla/qt/tests/` y `scripts/verificar.py`
 

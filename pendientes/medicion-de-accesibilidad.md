@@ -12,7 +12,7 @@ demás clientes no miden nada.
 
 | Cliente | Lo que trae la plataforma | Qué cubre |
 | :--- | :--- | :--- |
-| Flutter | `meetsGuideline`, de `flutter_test`, en una prueba de widget ([Accessibility testing](https://docs.flutter.dev/ui/accessibility/accessibility-testing)) | El contraste del texto, el tamaño de los objetivos y que tengan nombre. No cubre el teclado, el orden del foco, el movimiento ni los anuncios |
+| Flutter | `meetsGuideline`, de `flutter_test`, en una prueba de widget ([Accessibility testing](https://docs.flutter.dev/ui/accessibility/accessibility-testing)) | El contraste del texto, el tamaño de los objetivos y que tengan nombre. No cubre el teclado, el orden del foco ni los anuncios |
 | Compose | `enableAccessibilityChecks()`, de `ui-test-junit4-accessibility`, desde Compose 1.8.0 ([Test your app's accessibility](https://developer.android.com/develop/ui/compose/accessibility/testing)) | Las comprobaciones del Accessibility Test Framework. Pide la API 34 y no corre en Robolectric |
 | Web | Nada en `plantilla/sveltekit/`. axe-core es la herramienta que se usa para esto con Playwright | Sin evaluar |
 | Flet | Nada: sus pruebas son de Python y no ven los widgets de Flutter | Sin evaluar |

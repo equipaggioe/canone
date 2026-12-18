@@ -29,7 +29,6 @@ Estándar: [WCAG 2.2](../fuentes/w3c/wcag22.html) de W3C.
 - El foco que entra a un componente con el teclado puede salir de él con el teclado, y si para salir hace falta algo más que las flechas, el tabulador u otra forma estándar, se le dice al usuario cómo ([WCAG 2.2 §2.1.2](../fuentes/w3c/wcag22.html)).
 - Un atajo de una sola tecla de carácter se puede apagar o reasignar, o solo actúa cuando su componente tiene el foco ([WCAG 2.2 §2.1.4](../fuentes/w3c/wcag22.html)).
 - Un plazo que impone el cliente se puede apagar o ampliar al menos diez veces antes de llegar a él, o se avisa antes de que venza y se extiende con una acción simple, con al menos 20 segundos para hacerlo y al menos diez veces, salvo que sea parte de un evento en tiempo real, sea esencial o pase de 20 horas ([WCAG 2.2 §2.2.1](../fuentes/w3c/wcag22.html)).
-- Lo que se mueve, parpadea o se desplaza solo durante más de 5 segundos junto a otro contenido se puede pausar, detener u ocultar, y lo que se actualiza solo junto a otro contenido se puede pausar, detener, ocultar o cambiar de frecuencia, salvo que sea esencial ([WCAG 2.2 §2.2.2](../fuentes/w3c/wcag22.html)).
 - Nada destella más de tres veces por segundo, salvo por debajo de los umbrales de destello ([WCAG 2.2 §2.3.1](../fuentes/w3c/wcag22.html)).
 - Un bloque que se repite en varias pantallas se puede saltar ([WCAG 2.2 §2.4.1](../fuentes/w3c/wcag22.html)).
 - Cada pantalla tiene un título que describe su tema o su propósito ([WCAG 2.2 §2.4.2](../fuentes/w3c/wcag22.html)).

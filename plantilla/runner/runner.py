@@ -21,12 +21,14 @@ machine up to date with this runner.py: the packages, --jobs and the environment
 already here. The machine runs at most --jobs jobs at a time, 1 if it is not given: the others
 wait. The runners share one cache of tools, and each job leaves its folder empty. A timer deletes
 every week what the runners no longer use. Out of a container and of WSL, a machine without swap
-gets a swap file. In WSL, the disks of Windows are not mounted.
+gets a swap file. The runners and their jobs run in runner.slice, which takes at most 90 % of the
+memory: a job that wants more is killed, and the machine keeps answering. In WSL, the disks of
+Windows are not mounted.
 
 remove unregisters the runner of each repository and deletes its service and its folder. With
 --uninstall it then takes off the machine what install left for the runners: the account runner
-with its folder, the scripts of the jobs, the timer of the cleanup, the setting of the memory and,
-in WSL, the disks of Windows unmounted. The runner here of a repository not given goes too, its
+with its folder, the scripts of the jobs, the timer of the cleanup, runner.slice, the setting of
+the memory and, in WSL, the disks of Windows unmounted. The runner here of a repository not given goes too, its
 service and its folder, without unregistering it: the repositories given are every one that
 GitHub still has. The packages and the swap stay: install does not know whether they were there
 before.
@@ -118,6 +120,18 @@ COMPLETED = LIB / "job-completed.sh"
 SLOT = LIB / "slot.py"
 FSTAB = Path("/etc/fstab")
 UNITS = Path("/etc/systemd/system")
+# runner.md, «Memoria»: the runners and their jobs, with a cap on their memory.
+SLICE = "runner.slice"
+SLICE_UNIT = """[Unit]
+Description=The runners of GitHub Actions and their jobs
+
+[Slice]
+MemoryMax=90%
+"""
+# The drop-in that puts the service of a runner in the slice.
+CONFINE = f"""[Service]
+Slice={SLICE}
+"""
 # runner.md, «Disco»: every week, each version of a tool that is not its newest and did not change
 # in 30 days.
 CLEANUP_SCRIPT = """#!/bin/sh
@@ -345,14 +359,18 @@ def base(jobs: int) -> None:
     swap()
     (UNITS / "runner-cleanup.service").write_text(CLEANUP_SERVICE, encoding="utf-8")
     (UNITS / "runner-cleanup.timer").write_text(CLEANUP_TIMER, encoding="utf-8")
+    (UNITS / SLICE).write_text(SLICE_UNIT, encoding="utf-8")
+    # A runner reads its .env and its slice when it starts: one already here takes this one's.
+    changed = []
+    for repository in here():
+        # Both run: each writes its file.
+        if environment(HOME / repository) | confine(HOME / repository):
+            changed.append(repository)
     run("systemctl", "daemon-reload")
     run("systemctl", "enable", "--now", "runner-cleanup.timer")
-    # A runner reads its .env when it starts: one already here takes this one's.
-    for repository in here():
-        runner = HOME / repository
-        if environment(runner):
-            run("./svc.sh", "stop", cwd=runner)
-            run("./svc.sh", "start", cwd=runner)
+    for repository in changed:
+        run("./svc.sh", "stop", cwd=HOME / repository)
+        run("./svc.sh", "start", cwd=HOME / repository)
 
 
 def environment(runner: Path) -> bool:
@@ -367,6 +385,34 @@ def environment(runner: Path) -> bool:
     path.write_text(text, encoding="utf-8")
     run("chown", f"{ACCOUNT}:{ACCOUNT}", path)
     return True
+
+
+def service(runner: Path) -> str:
+    """Return the name of the service of the runner, empty without one: svc.sh leaves it in .service."""
+    path = runner / ".service"
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else ""
+
+
+def confine(runner: Path) -> bool:
+    """Put the service of the runner in runner.slice, and return whether it changed.
+
+    The service takes it when it starts again.
+    """
+    name = service(runner)
+    if not name:
+        return False
+    path = UNITS / f"{name}.d" / "runner.conf"
+    if path.is_file() and path.read_text(encoding="utf-8") == CONFINE:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(CONFINE, encoding="utf-8")
+    return True
+
+
+def unconfine(name: str) -> None:
+    """Delete the drop-in of a service of a runner that goes."""
+    if name:
+        shutil.rmtree(UNITS / f"{name}.d", ignore_errors=True)
 
 
 def install(owner: str, repositories: list[str], jobs: int, prepare: bool) -> None:
@@ -399,6 +445,8 @@ def install(owner: str, repositories: list[str], jobs: int, prepare: bool) -> No
                 cwd=runner,
             )
             run("./svc.sh", "install", ACCOUNT, cwd=runner)
+            confine(runner)
+            run("systemctl", "daemon-reload")
             run("./svc.sh", "start", cwd=runner)
 
 
@@ -407,9 +455,11 @@ def drop(runner: Path) -> None:
 
     Its service may already be stopped, or gone with a folder half deleted: neither stops this.
     """
-    if (runner / ".service").is_file():
+    name = service(runner)
+    if name:
         subprocess.run(["./svc.sh", "stop"], check=False, cwd=runner)
         subprocess.run(["./svc.sh", "uninstall"], check=False, cwd=runner)
+    unconfine(name)
     shutil.rmtree(runner, ignore_errors=True)
 
 
@@ -438,9 +488,7 @@ def status() -> None:
     print(f"busy {busy}")
     print(f"waiting {waiting}")
     for repository in here():
-        # svc.sh install leaves the name of the service of the runner in .service.
-        unit = HOME / repository / ".service"
-        name = unit.read_text(encoding="utf-8").strip() if unit.is_file() else ""
+        name = service(HOME / repository)
         state = "unknown"
         if name:
             answer = subprocess.run(["systemctl", "is-active", name], capture_output=True, text=True, check=False)
@@ -454,8 +502,10 @@ def remove(repositories: list[str], uninstall: bool) -> None:
         runner = HOME / repository
         if not (runner / ".runner").exists():
             raise SystemExit(f"{repository} has no runner here.")
+        name = service(runner)
         run("./svc.sh", "stop", cwd=runner)
         run("./svc.sh", "uninstall", cwd=runner)
+        unconfine(name)
         as_runner("./config.sh", "remove", "--token", token, cwd=runner)
         shutil.rmtree(runner)
     if uninstall:
@@ -469,7 +519,7 @@ def remove(repositories: list[str], uninstall: bool) -> None:
 def machine() -> None:
     """Take off what install left for the runners, but the packages and the swap."""
     subprocess.run(["systemctl", "disable", "--now", "runner-cleanup.timer"], check=False)
-    for unit in ("runner-cleanup.service", "runner-cleanup.timer"):
+    for unit in ("runner-cleanup.service", "runner-cleanup.timer", SLICE):
         (UNITS / unit).unlink(missing_ok=True)
     run("systemctl", "daemon-reload")
     shutil.rmtree(LIB, ignore_errors=True)

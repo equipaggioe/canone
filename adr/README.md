@@ -310,3 +310,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0303](0303-una-pc-con-windows-tambien-limita-sus-jobs-a-la-vez.md) | Una PC con Windows también limita sus jobs a la vez | `runner.md` y `runner.ps1` |
 | [0304](0304-instalar-solo-registra-y-preparar-es-aparte.md) | `install` solo registra, y preparar es aparte | `runner.md`, `runner.py` y `runner.ps1` |
 | [0305](0305-lo-que-se-mueve-solo-no-tiene-que-poder-detenerse.md) | Lo que se mueve solo no tiene que poder detenerse | Clientes; `qt.md` y `plantilla/qt/tests/` |
+| [0306](0306-los-runners-de-una-maquina-linux-tienen-un-tope-de-memoria.md) | Los runners de una máquina Linux tienen un tope de memoria | `runner.md` y `runner.py` |

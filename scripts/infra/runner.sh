@@ -5,10 +5,11 @@
 # platform-tools and their licenses, the hooks of the jobs and the timer of the cleanup. The cleanup
 # deletes, in each tool, the versions that are not its newest and did not change in 30 days. The
 # hook of the start lets run at a time as many jobs as --jobs says, and the one of the end leaves
-# the folder of the job empty. In a container the machine gets no swap. list names the
-# repositories with a runner here, and status how the machine is set. remove --uninstall fails
-# while another keeps its runner, and else takes the runners off the machine. prepare readies it
-# again and registers no runner.
+# the folder of the job empty. In a container the machine gets no swap. runner.slice caps the
+# memory, and prepare puts in it the service of a runner already here. list names the repositories
+# with a runner here, and status how the machine is set. remove --uninstall takes off the runner of
+# a repository not given, without unregistering it, and the runners off the machine. prepare
+# readies it again and registers no runner.
 #
 #     sh runner.sh <canone>
 set -eu
@@ -26,7 +27,7 @@ step() { printf '\n== %s\n' "$*"; }
 fails() { if "$@" > "$work/error" 2>&1; then exit 1; fi; }
 
 step "a token that GitHub rejects fails the registration"
-echo rejected | fails python3 "$program" install equipaggioe canone-pruebas
+echo rejected | fails python3 "$program" install equipaggioe canone-pruebas --prepare
 grep -q "config.sh" "$work/error"
 test ! -e /var/lib/runner/canone-pruebas/.runner
 
@@ -54,6 +55,7 @@ grep -qx "ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/usr/local/lib/runner/job-completed.
 test "$(stat -c %U /var/lib/runner/_tool)" = runner
 grep -q "slot.py 1$" /usr/local/lib/runner/job-started.sh
 test ! -e /swapfile
+test "$(systemctl show runner.slice -p MemoryMax --value)" != infinity
 
 step "the cleanup keeps the newest version of each tool and those of the last 30 days"
 tools=/var/lib/runner/_tool
@@ -104,7 +106,7 @@ test -d "$workspace"
 test -z "$(ls -A "$workspace")"
 
 step "run again it fails the same, without installing twice, and with --jobs 2"
-echo rejected | fails python3 "$program" install equipaggioe canone-pruebas --jobs 2
+echo rejected | fails python3 "$program" install equipaggioe canone-pruebas --prepare --jobs 2
 test "$(find /var/lib/runner/android-sdk -maxdepth 1 -name cmdline-tools | wc -l)" = 1
 
 step "with --jobs 2 two jobs run, and a third waits"
@@ -131,21 +133,31 @@ touch /var/lib/runner/otro/.runner
 test "$(python3 "$program" list)" = otro
 python3 "$program" status | grep -qx "runner otro unknown"
 
-step "remove --uninstall fails, and removes nothing, while another repository keeps its runner"
-fails python3 "$program" remove equipaggioe --uninstall < /dev/null
-grep -q "otro keep their runner here" "$work/error"
-id runner > /dev/null
-systemctl is-enabled --quiet runner-cleanup.timer
-rm -rf /var/lib/runner/otro
+step "prepare puts the service of a runner already here in runner.slice, and starts it again"
+unit=actions.runner.equipaggioe-otro.probe-linux.service
+printf '[Service]\nExecStart=/bin/sleep infinity\n' > "/etc/systemd/system/$unit"
+echo "$unit" > /var/lib/runner/otro/.service
+printf '#!/bin/sh\nsystemctl "$1" %s\n' "$unit" > /var/lib/runner/otro/svc.sh
+chmod +x /var/lib/runner/otro/svc.sh
+systemctl daemon-reload
+systemctl start "$unit"
+python3 "$program" prepare --jobs 2
+test "$(systemctl show "$unit" -p Slice --value)" = runner.slice
+systemctl is-active --quiet "$unit"
 
-step "remove --uninstall takes the runners off the machine, and leaves the packages"
-python3 "$program" remove equipaggioe --uninstall < /dev/null
+step "remove --uninstall takes off the runner of a repository not given, and the runners off the machine"
+python3 "$program" remove equipaggioe --uninstall < /dev/null > "$work/error" 2>&1
+grep -q "otro is not given" "$work/error"
+test ! -e "/etc/systemd/system/$unit.d"
+rm -f "/etc/systemd/system/$unit"
+systemctl daemon-reload
 if id runner 2> /dev/null; then exit 1; fi
 test ! -e /var/lib/runner
 test ! -e /usr/local/lib/runner
 test ! -e /etc/sysctl.d/runner.conf
 test ! -e /etc/systemd/system/runner-cleanup.timer
 test ! -e /etc/systemd/system/runner-cleanup.service
+test ! -e /etc/systemd/system/runner.slice
 dpkg -s git postgresql valkey-server > /dev/null
 
 step "prepare readies the machine and registers no runner"

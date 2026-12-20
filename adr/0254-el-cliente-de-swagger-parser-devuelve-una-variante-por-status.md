@@ -12,16 +12,8 @@ en su modo por defecto (`first_success`), acepta de los 2xx con cuerpo solo el m
 ante el 201 lanza `ClientException('HTTP 201')` ([`dart_client_mapper.dart`](https://raw.githubusercontent.com/Carapacik/swagger_parser/2.4.0/swagger_parser/lib/src/dart/dart_client_mapper.dart)).
 Comprobado en banditore el 2026-11-27: el `PUT` que vincula una passkey nueva falla en la app.
 
-Con `response_mode: all_statuses`, comprobado el 2026-11-28 en una copia de `packages/mobile` de
-banditore, con respuestas simuladas sin el `http.Client` de la app de por medio:
-
-| Respuesta | Resultado |
-| :--- | :--- |
-| 201 con su cuerpo | La variante del 201, con su valor |
-| problem+json con una extensión desconocida | La variante del error, con la extensión aparte |
-| problem+json con `detail` de otro tipo | `_TypeError` |
-| problem+json sin `traceId` | `MissingRequiredKeysException` |
-| 502 en HTML | `FormatException` |
+Con `response_mode: all_statuses`, el cliente devuelve una variante por status, y un problem+json
+mal formado o un 502 en HTML lanzan una excepción ([comprobaciones/flutter.md](../comprobaciones/flutter.md)).
 
 ## Decisión
 

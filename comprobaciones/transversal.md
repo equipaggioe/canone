@@ -1,0 +1,12 @@
+# Comprobaciones transversales
+
+Formato: [README.md](README.md).
+
+| Qué se comprobó | Resultado | Versiones | Sistema | Fecha | Prueba |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| OpenFreeMap sirve teselas vectoriales sin llave, con un estilo claro y uno oscuro | Sí: teselas del esquema OpenMapTiles, sin límites, sin llave y sin registro, con los estilos `positron` y `dark` sobre las mismas teselas. Su TileJSON atribuye a OpenFreeMap, a OpenMapTiles y a OpenStreetMap | Sin versión: es un servicio | Sin anotar | 2026-11-16 | A mano |
+| Style Dictionary y Terrazzo generan el tema desde un resolver de DTCG | Style Dictionary no lee el resolver: con `colors.resolver.json` genera un CSS vacío, sin error, y para Flutter y Compose escribe constantes sueltas, no un `ColorScheme`. Terrazzo lo lee tal como está, pero no escribe Dart, Kotlin ni Python, y su regla de contraste solo mide el contexto por defecto: un par a 1,08:1 en el modo oscuro pasó sin error | Style Dictionary 5.8.0; Terrazzo 2.10.0 | Sin anotar | 2026-11-20 | A mano |
+| Cómo llega a la página un handshake de WebSocket rechazado o cerrado con un código propio | Uno rechazado con 403 llega como cierre 1006; uno aceptado y cerrado con 4401 llega como 4401 | Sin anotar | Chrome 157 sin interfaz | 2026-11-20 | A mano |
+| Qué generan los generadores de clientes de los esquemas que ninguna ruta usa, y de una unión de dos problemas | Los cuatro generan los esquemas que ninguna ruta usa. openapi-generator funde una unión de los dos problemas en una clase con `errors` obligatorio; con un solo esquema, `MessageProblem`, los cuatro dejan `errors` opcional | openapi-typescript 7.13.0; datamodel-code-generator 0.100.0; openapi-generator 7.27.0; swagger_parser 2.3.0 | Sin anotar | 2026-11-24 | A mano |
+| Qué responden los servicios de Web Push a una suscripción que no existe o a otra clave | Mozilla responde 404 y FCM 410 a una suscripción que no existe. A un envío firmado con otra clave, FCM responde 403, y Mozilla y Microsoft, 401. Con la suscripción anterior, `subscribe()` con otra clave falla con `InvalidStateError` en los tres navegadores, y después de `unsubscribe()` funciona | Sin versión: son servicios | Chrome, Firefox y Edge | 2026-11-24 | A mano |
+| FCM entrega en Android el mensaje que nombra un canal que la app no creó | Sí: lo manda al canal del manifiesto | Sin versión: es un servicio | Android | 2026-11-24 | A mano |

@@ -14,9 +14,8 @@ estaba mal en vez de corregir su causa. Pedir una herramienta para toda convenci
 llevaba a escribir chequeos que repetían lo que ya hace el build.
 
 Un caso: que `@sveltejs/kit`, `svelte` y `vite` vayan en `devDependencies` no cambia el programa
-con `adapter-static`. Comprobado con SvelteKit 3.1.1, `adapter-static` 4.0.1 y Vite 8.3.6: con esos
-paquetes en `dependencies`, el build sale idéntico (`diff -r build`, con `version.name` fijo), y el
-release copia solo `build/`.
+con `adapter-static`: con esos paquetes en `dependencies`, el build sale idéntico
+([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)), y el release copia solo `build/`.
 
 ## Decisión
 

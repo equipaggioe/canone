@@ -10,20 +10,11 @@
 otro lo traiga, y usar toda dependencia declarada, y deptry lo comprueba. Flutter, SvelteKit y
 Android no tenían la regla, y Flutter declaraba `riverpod`, que llega con flutter_riverpod.
 
-Comprobado el 2026-11-16, cada herramienta sobre un proyecto mínimo:
-
-- **dependency_validator 5.1.0**, con Flutter 3.47.5: sale con 1 ante `riverpod` declarado y sin
-  importar, y ante `collection` importado y sin declarar. Reconoce como usados los builders
-  (freezed, json_serializable, riverpod_generator) y los paquetes con ejecutables (build_runner,
-  swagger_parser). Sin `allow_pins: true`, también sale con 1 por cada versión exacta.
-- **knip 6.45.1**, con SvelteKit 3: con `--dependencies`, sale con 1 ante una dependencia sin usar
-  y ante un import sin declarar. Toma por paquete sin declarar el `$app/tsconfig` que extiende el
-  `tsconfig.json`, y sin `.svelte-kit/` no resuelve los `./$types`.
-- **`com.autonomousapps.dependency-analysis` 3.20.3**, con AGP 9.5.1 y Gradle 9.9.1: `buildHealth`
-  falla ante una dependencia sin usar y ante un import de una transitiva. Aplicado solo en el
-  `build.gradle.kts` raíz, no analiza `app`. Marca como no usado `espresso-core`, declarado junto a
-  `ui-test-junit4` con el BOM de Compose 2026.09.00, y `onUnusedDependencies { exclude(...) }` lo
-  saca.
+dependency_validator, knip y `com.autonomousapps.dependency-analysis` fallan, cada uno sobre un
+proyecto mínimo, ante una dependencia sin usar y ante un import sin declarar, y cada uno pide algo
+de configuración ([comprobaciones/flutter.md](../comprobaciones/flutter.md),
+[comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md) y
+[comprobaciones/android.md](../comprobaciones/android.md)).
 
 ## Decisión
 

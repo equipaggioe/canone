@@ -6,8 +6,8 @@
 
 ## Contexto
 
-POSIX ignora `-e` en un comando que empieza con `!`. Comprobado el 2026-11-15 con `sh -ec '! true;
-echo sigue'`, que imprime `sigue`. Siete comprobaciones de `packages.sh`, `swap.sh` y
+POSIX ignora `-e` en un comando que empieza con `!`
+([comprobaciones/despliegue.md](../comprobaciones/despliegue.md)). Siete comprobaciones de `packages.sh`, `swap.sh` y
 `uninstall.sh` eran `! <comando>`: nunca podían fallar.
 
 ## Decisión

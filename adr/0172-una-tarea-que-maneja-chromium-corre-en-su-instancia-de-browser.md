@@ -7,28 +7,12 @@
 ## Contexto
 
 bot necesita una tarea periódica que abra un sitio en Chromium con Playwright y lea su captcha con
-ddddocr. Se probó el 2026-11-17 en un Debian 13 (systemd 257), con la unidad `PRODUCTO-task@` de
-la plantilla tomada como propiedades de `systemd-run`, con una cuenta de `systemd-sysusers` y con
-Playwright 1.49.1 y 1.65.2:
-
-- Con el aislamiento de `PRODUCTO-task@`, el Node que trae Playwright muere al arrancar, por
-  `MemoryDenyWriteExecute=`: el JIT de V8 escribe el código que corre.
-- Sin `MemoryDenyWriteExecute=`, el filtro de llamadas mata a Chromium por `setpriority` y
-  `sched_setaffinity` (de `@resources`), `pkey_alloc` (fuera de `@system-service`) y `capset` (de
-  `@privileged`). El Chromium 156.0.8078.79 de Debian no llama a `sched_setaffinity`; el que baja
-  Playwright 1.49.1 sí. Sin cada una de las otras tres, el de Debian muere.
-- Con esas tres permitidas y sin `MemoryDenyWriteExecute=`, el Chromium de Debian abre una página
-  con JavaScript y otra por red, con los dos Playwright, tres veces seguidas cada uno.
-- `RestrictNamespaces=yes` no estorba: Playwright lanza Chromium con `--no-sandbox`.
-- ddddocr 1.6.1 lee un captcha con la unidad `PRODUCTO-task@` sin cambios: `onnxruntime` no
-  necesita ninguna excepción.
-- `systemd-analyze security` da 1.2 a `PRODUCTO-task@` y 1.3 a la unidad sin
-  `MemoryDenyWriteExecute=` y con las tres llamadas.
-- Con la cuenta de una unidad con `DynamicUser=`, que no tiene carpeta personal, el Node de
-  Playwright 1.65.2 falla en `uv_os_homedir`. Con la de `sysusers.conf`, cuya carpeta es `/`, no.
-- Cuando el filtro mató a un proceso hijo de Chromium, la vuelta quedó colgada sin terminar.
-- En una unidad `oneshot`, `TimeoutStartSec=` corta la vuelta, y `RuntimeMaxSec=` no: se comprobó
-  con `systemd-run`, y lo dice `systemd.service` de systemd 257.
+ddddocr. Lo que se probó el 2026-11-17 con Chromium, Playwright y ddddocr en una unidad como
+`PRODUCTO-task@` está en [comprobaciones/despliegue.md](../comprobaciones/despliegue.md): el Node de Playwright
+muere con `MemoryDenyWriteExecute=`, el filtro de llamadas mata a Chromium sin `setpriority`,
+`pkey_alloc` y `capset`, la cuenta de `DynamicUser=` no le sirve, y en una unidad `oneshot` solo
+`TimeoutStartSec=` corta la vuelta. `systemd-analyze security` da 1.2 a `PRODUCTO-task@` y 1.3 a la
+unidad sin `MemoryDenyWriteExecute=` y con las tres llamadas.
 
 ## Decisión
 

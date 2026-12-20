@@ -10,16 +10,16 @@ Se revisó `fastapi.md` con los cinco pasos de [plataformas/README.md](../plataf
 
 - `test_schemas_inherit_schema` solo miraba `schemas/`: un `BaseModel` en un router pasaba.
 - Un `Enum` que no es `str` y no está en una columna no lo veían ni `test_enums_are_checked_text` ni `UP042`.
-- `test_otlp_variables_export_nothing` pasaba sin `telemetry={"auto_configure": False}`: sin el exportador OTLP instalado, FastAPI solo avisa y no agrega nada. Con `opentelemetry-exporter-otlp-proto-http` instalado, agrega un procesador.
+- `test_otlp_variables_export_nothing` pasaba sin `telemetry={"auto_configure": False}`, porque sin el exportador OTLP instalado FastAPI no agrega nada ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
 - `test_log_lines_have_no_line_breaks` probaba la clase del formateador, no el handler que instala la app: cambiar el formateador de `install()` pasaba.
 - `test_reencode_rejects_an_image_past_the_pixel_limit` pasaba sin el filtro de avisos de `reencode`, porque `filterwarnings = ["error"]` de pytest hacía ese trabajo.
-- `alembic check` no ve un cambio de `server_default`. Con `compare_server_default=True` lo ve, y sobre la plantilla no da falsos positivos. Tampoco ve un valor nuevo de un `StrEnum`, que la página ya manda escribir a mano.
+- `alembic check` no ve un cambio de `server_default` sin `compare_server_default=True`, ni un valor nuevo de un `StrEnum`, que la página ya manda escribir a mano ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
 - Ninguna prueba ve si los seeders corrieron, y `tasks.py` no se compara con la plantilla: un `migrate` partido en dos transacciones pasaba las 95 pruebas. El seeder con el que `deploy.sh` prueba que no se duplican filas es idempotente por su `WHERE NOT EXISTS`, no por `deploy.py`.
-- Sin `pool_pre_ping`, después de reiniciar PostgreSQL la primera consulta de cada conexión del pool falla con `DBAPIError`. Con `pool_pre_ping=True`, no.
-- Un `UploadFile` acepta 50 MB sin ningún límite.
-- Comprobado después, en Debian 13 con PostgreSQL 17: reinstalar el paquete `postgresql-17` reinicia el clúster mientras el resto de la máquina sigue arriba, como haría una actualización de `unattended-upgrades`. Con `migrate`, `mock` y los seeders ya en `database.py`, cada `python -m app.tasks migrate` corre los seeders, y uno idempotente deja una sola fila en dos corridas; `mock_data/` corre solo con `python -m app.tasks mock`; un seeder que falla deja sin aplicar la migración nueva y `alembic_version` en la anterior. `deploy.sh` completo pasó en el CI de infra sobre el commit `20f99d1` (run 44760620202). En una máquina de `systemd-nspawn` dentro de WSL, el servicio de migraciones no encontró el socket de PostgreSQL, aunque PostgreSQL estaba arriba; la causa de esa diferencia no se confirmó.
-- `@app.on_event` ya falla en Pyrefly con `deprecated = "error"`.
-- Con `OTEL_PROPAGATORS=none` y sin el propagador propio, cada petición da `AttributeError`.
+- Sin `pool_pre_ping`, el pool falla después de reiniciar PostgreSQL ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
+- Un `UploadFile` no limita el tamaño ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
+- Comprobado después, en Debian 13 con PostgreSQL 17: reinstalar el paquete `postgresql-17` reinicia el clúster ([comprobaciones/postgres.md](../comprobaciones/postgres.md)), como haría una actualización de `unattended-upgrades`. Con `migrate`, `mock` y los seeders ya en `database.py`, cada `python -m app.tasks migrate` corre los seeders, y uno idempotente deja una sola fila en dos corridas; `mock_data/` corre solo con `python -m app.tasks mock`; un seeder que falla deja sin aplicar la migración nueva y `alembic_version` en la anterior. `deploy.sh` completo pasó en el CI de infra sobre el commit `20f99d1` (run 44760620202). En una máquina de `systemd-nspawn` dentro de WSL, el servicio de migraciones no encontró el socket de PostgreSQL, aunque PostgreSQL estaba arriba; la causa de esa diferencia no se confirmó.
+- `@app.on_event` ya falla en Pyrefly con `deprecated = "error"` ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
+- Con `OTEL_PROPAGATORS=none` y sin el propagador propio, cada petición da `AttributeError` ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
 
 ## Decisión
 

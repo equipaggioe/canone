@@ -16,14 +16,13 @@ ahí se copió a los demás. Era la forma de escribir un enum de texto, no una e
 `StrEnum`: en ningún repositorio hay rastro de que se comparara. concordia agregó después
 `ignore = ["UP042"]` para callar a `ruff`.
 
-Comprobado en Python 3.13: Pydantic, `json.dumps` y la comparación con una cadena se comportan
-igual con las dos clases. Difieren en `str()` y en los f-strings: con `(str, Enum)`,
-`f"{Status.ACTIVE}"` da `"Status.ACTIVE"`; con `StrEnum`, `"active"`.
+Pydantic, `json.dumps` y la comparación con una cadena se comportan igual con las dos clases, y
+difieren en `str()` y en los f-strings ([comprobaciones/python.md](../comprobaciones/python.md)).
 
 Difieren también en la base. El `type_annotation_map` de `models/base.py` asocia `StrEnum` a un
 `Enum` de SQLAlchemy no nativo, con CHECK y guardado por valor. Una clase `(str, Enum)` no lo toma:
 SQLAlchemy la mapea a un `ENUM` nativo de PostgreSQL que guarda el nombre del miembro, no su valor
-(comprobado el 2026-10-03).
+([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
 
 ## Decisión
 

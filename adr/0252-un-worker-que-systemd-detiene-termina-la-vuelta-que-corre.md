@@ -9,9 +9,8 @@
 
 `deploy.py` reinicia cada worker del
 [ADR-0251](0251-lo-que-corre-mas-seguido-que-cada-minuto-es-un-worker-en-su-unidad.md) en cada
-versión, y systemd lo detiene con `SIGTERM`. Sin un handler, Python termina en el acto: comprobado
-con Python 3.13.5 en Debian 13, el proceso sale con 143 y no corre el `finally` que cierra el pool de la
-base y el cliente de Web Push. La vuelta queda cortada donde esté.
+versión, y systemd lo detiene con `SIGTERM`. Sin un handler, Python termina en el acto: sale con 143 y no corre el `finally`
+([comprobaciones/python.md](../comprobaciones/python.md)), que cierra el pool de la base y el cliente de Web Push. La vuelta queda cortada donde esté.
 
 ## Decisión
 

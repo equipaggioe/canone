@@ -25,15 +25,14 @@ Comprobado el 2026-11-25 con las versiones nuevas:
   deptry y pip-audit pasan, y pytest da 448 pruebas pasadas y 1 saltada.
 - **Qt y Flet:** datamodel-code-generator 0.102.0 genera lo mismo que la 0.100.0.
 - **SvelteKit**, con Node 26.13.1 y pnpm 12.23.0, en `landing/` y `panel/` de un repositorio:
-  instalación, build, `svelte-check`, lint y knip pasan. pnpm agrega a `minimumReleaseAgeExclude`, en
-  `pnpm-workspace.yaml`, una versión con menos de un día.
+  instalación, build, `svelte-check`, lint y knip pasan. pnpm agrega a `minimumReleaseAgeExclude` una versión
+  recién publicada ([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)).
 - **Flutter** 3.47.5: los paquetes resuelven, y swagger_parser 2.4.0 genera desde el `openapi.json`,
   compila y rechaza un campo y un valor de enum desconocidos.
 - **Android**, con el JDK 25.0.5, Gradle 9.9.2, AGP 9.5.2, el BOM de Compose 2026.11.01 y Lifecycle
   2.11.1: las pruebas, lint, ktlint, `buildHealth` y el APK de depuración pasan, y compila un
-  `NavDisplay` de Navigation 3 1.2.2. `ui-test-junit4` trae `espresso-core` 3.5.0 con el BOM
-  2026.09.00, y 3.7.0 con el 2026.11.01. Sin `constraints`, llegan `core-ktx` 1.18.0 y 1.19.1, y
-  Gradle elige la segunda.
+  `NavDisplay` de Navigation 3 1.2.2. El `espresso-core` que trae `ui-test-junit4` depende del
+  BOM, y sin `constraints` Gradle elige el `core-ktx` más nuevo ([comprobaciones/android.md](../comprobaciones/android.md)).
 - **rest-server 0.15.0:** `scripts/infra/backup.sh` pasa en un Debian 13 arrancado con
   `systemd-nspawn`, igual que con la 0.14.0.
 

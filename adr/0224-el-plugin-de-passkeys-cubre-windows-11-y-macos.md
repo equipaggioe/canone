@@ -21,8 +21,8 @@ En la máquina de trabajo no hay Visual Studio con C++ ni macOS: la parte de Win
 se compilaron. La capa de Dart de Windows se probó con el canal simulado, en Windows.
 
 El 2026-11-24, con Visual Studio Build Tools 2022 17.14, la parte de Windows compiló en una app de
-prueba, en Windows 10 22H2. Ahí `webauthn.dll` da la versión 2 de su API y dice que hay un
-autenticador del sistema con verificación del usuario. No se creó ni se usó una passkey.
+prueba, en Windows 10 22H2. Ahí la API de WebAuthn de Windows dice que hay un autenticador del sistema con verificación del
+usuario ([comprobaciones/autenticacion.md](../comprobaciones/autenticacion.md)).
 
 ## Decisión
 

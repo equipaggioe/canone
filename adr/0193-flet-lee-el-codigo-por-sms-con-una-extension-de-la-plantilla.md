@@ -9,15 +9,11 @@
 
 ## Contexto
 
-- Comprobado el 2026-11-18 en un Galaxy S10e con Android 12: con el teclado y el autocompletado de
-  Samsung, un `TextField` de Flet con `AutofillHint.ONE_TIME_CODE` no ofrece el código del SMS.
+- Con el teclado de Samsung, un `TextField` de Flet con `AutofillHint.ONE_TIME_CODE` no ofrece el
+  código del SMS ([comprobaciones/flet.md](../comprobaciones/flet.md)).
 - Ningún paquete de PyPI da a Flet el SMS Retriever.
-- Comprobado el 2026-11-19 con Flet 1.1.2: una extensión sobre sms_autofill 2.6.1 no construye,
-  porque sms_autofill compila con `compileSdk 37` y AGP 8.13.2 busca `android-37`, que el SDK
-  publica como `android-37.0`. Sobre smart_auth 4.0.0, con `compileSdk 35`, construye.
-- Comprobado el 2026-11-19 en el mismo teléfono: con la extensión sobre smart_auth, la app mostró el
-  hash que da `apksigner` para su certificado y, al llegar un SMS con ese hash y la última línea
-  `@<host> #<código>`, recibió el código en `on_code` sin que el usuario tocara nada.
+- Una extensión sobre sms_autofill no construye con el AGP de Flet, y una sobre smart_auth construye
+  y recibe el código sin que el usuario toque nada ([comprobaciones/flet.md](../comprobaciones/flet.md)).
 
 ## Decisión
 

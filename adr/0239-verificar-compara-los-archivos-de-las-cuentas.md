@@ -14,7 +14,7 @@ Las páginas no decían qué archivos de autenticación se copian sin editar. `f
   `METHODS` y tres valores de `PUSH` fallaban solo dos pruebas, que traían un valor escrito, y
   `test_openapi_file_is_current`, porque `openapi.json` se regenera.
 - Con los textos del catálogo redactados de otra forma fallaban otras tres, que traían el texto.
-- Un texto que el catálogo no traduce, o que está `fuzzy`, sale en inglés, sin error.
+- Un texto que el catálogo no traduce, o que está `fuzzy`, sale en inglés, sin error ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
 
 ## Decisión
 

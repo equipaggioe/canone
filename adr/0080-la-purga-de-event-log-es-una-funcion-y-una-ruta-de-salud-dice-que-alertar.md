@@ -13,10 +13,11 @@ Nadie se enteraba de un evento grave ni de un respaldo que dejó de correr. El r
 era solo una regla: la plantilla no traía `event_log`. La purga usaba un rol aparte, con una
 segunda credencial de base, y Canone no decía quién da los permisos de una tabla.
 
-Comprobado en PostgreSQL 17, en Debian 13: el rol de la app con solo `INSERT` y `SELECT` recibe
-`permission denied` al cambiar, borrar o vaciar `event_log`. Una función `SECURITY DEFINER` del
-dueño borra solo lo vencido, y un rol aparte con `DELETE` borra todo. Con el aislamiento de su
-unidad, el servidor lee la fecha de `/var/lib/<app>/last-backup`.
+El rol de la app con solo `INSERT` y `SELECT` no puede cambiar, borrar ni vaciar `event_log`, y
+una función `SECURITY DEFINER` del dueño borra por él solo lo vencido
+([comprobaciones/postgres.md](../comprobaciones/postgres.md)); un rol aparte con `DELETE` borra
+todo. Comprobado en Debian 13: con el aislamiento de su unidad, el servidor lee la fecha de
+`/var/lib/<app>/last-backup`.
 
 ## Decisión
 

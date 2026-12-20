@@ -12,9 +12,8 @@ del *CSP Cheat Sheet* de OWASP. SvelteKit arranca cada página con un script inc
 `start.js` y `app.js` con `import()`. En CSP Level 3, `'strict-dynamic'` deja pasar solo lo que
 carga un `<script>` que no insertó el parser, e ignora `'self'`.
 
-Comprobado con SvelteKit 3.1.1 y 3.2.0, Vite 8.3.6 y 8.3.8, `adapter-static` 4.0.1 y el Chromium de
-Playwright 1.65.0 y 1.65.1: la portada prerenderizada no hidrata, y el `import()` de `start.js`
-lanza un `securitypolicyviolation`. El [ADR-0112](0112-sveltekit-es-la-version-3-y-se-configura-en-vite-config.md)
+Con `'strict-dynamic'`, la portada prerenderizada no hidrata: el `import()` de `start.js` lanza un
+`securitypolicyviolation` ([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)). El [ADR-0112](0112-sveltekit-es-la-version-3-y-se-configura-en-vite-config.md)
 probó que la plantilla compilaba y llevaba la CSP, no que la página hidratara.
 
 ## Decisión

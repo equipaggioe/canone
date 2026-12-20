@@ -8,29 +8,17 @@
 ## Contexto
 
 Las páginas decían cómo se autentica el WebSocket, que cerrar una sesión cierra sus conexiones y sus
-límites, sin rutas, códigos ni mecanismo. Se comprobó, con FastAPI 0.165.0, Uvicorn 0.54.0,
-valkey-py 6.2.0 y el Caddy 2.6.2 de Debian 13:
+límites, sin rutas, códigos ni mecanismo. Lo que se comprobó de FastAPI, Uvicorn, valkey-py, Caddy y los generadores de clientes está en
+[comprobaciones/fastapi.md](../comprobaciones/fastapi.md),
+[comprobaciones/despliegue.md](../comprobaciones/despliegue.md) y
+[comprobaciones/transversal.md](../comprobaciones/transversal.md): una dependencia con `Request`
+falla en un handshake, una dependencia `scope="function"` sigue tomada mientras la conexión vive,
+ni Uvicorn ni Caddy cierran una conexión que dejó de leer, valkey-py no reconecta una suscripción,
+Uvicorn escribe un `ERROR` en cada handshake rechazado, y openapi-generator funde una unión de dos
+problemas.
 
-- Una dependencia con `Request` responde 500 en un handshake, y con `HTTPConnection` funciona. Una
-  excepción antes de aceptar sale por su manejador, con su estado y su problem+json.
-- Con 20 conexiones abiertas, 20 dependencias `scope="function"` siguen tomadas.
-- Uvicorn cierra a los 40 s la conexión que no responde el ping, también detrás de Caddy. A la que
-  dejó de leer con datos por entregar no la cierra en 120 s, ni Caddy: `keepalive_timeout` llama a
-  `transport.close()`, que espera vaciar el buffer. La app tampoco recibe `websocket.disconnect`.
-- valkey-py no reconecta una suscripción perdida: la lectura lanza `ConnectionError`. `listen()`
-  también la da por perdida al pasar el `socket_timeout` del cliente sin mensajes: en la prueba, una
-  conexión en silencio se cerró antes de 15 s. `get_message` con su propio plazo no la pierde.
-- Con dos procesos de Uvicorn, uno detrás de Caddy, cerrar sesión en uno cierra con 4401 la conexión
-  del otro. Una conexión trabada siguió ocupando su lugar 75 s y lo soltó al terminar su TCP.
-- Si el proceso de Uvicorn muere, Caddy 2.6.2 no cierra la conexión con un cliente que no lee: seguía
-  abierta 90 s después.
-- Uvicorn 0.54.0 nunca marca como terminado un handshake que se rechaza con su respuesta, y por eso
-  escribe un `ERROR` en cada uno (`run_asgi`, en `websockets_sansio_impl.py`). Era la última versión
-  el 2026-11-24.
-- openapi-typescript 7.13.0, datamodel-code-generator 0.100.0, openapi-generator 7.27.0 y
-  swagger_parser 2.3.0 generan los esquemas que ninguna ruta usa. openapi-generator funde una unión
-  de los dos problemas en una clase con `errors` obligatorio: con un solo esquema, `MessageProblem`,
-  los cuatro dejan `errors` opcional.
+Con dos procesos de Uvicorn, uno detrás de Caddy, cerrar sesión en uno cierra con 4401 la conexión
+del otro. Una conexión trabada siguió ocupando su lugar 75 s y lo soltó al terminar su TCP.
 
 ## Decisión
 

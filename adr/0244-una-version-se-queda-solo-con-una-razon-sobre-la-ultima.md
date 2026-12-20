@@ -37,15 +37,16 @@ Comprobado el 2026-11-25:
 
 - **Flutter 3.50.1** con los paquetes de `stack.md`, el JDK 25.0.5, Gradle 9.9.2, AGP 9.5.2 y Kotlin
   2.4.21: resuelve, genera, pasa las pruebas y construye el APK de depuración con el plugin
-  `passkey`. `dart analyze --fatal-infos` falla con `deprecated_member_use` en el import de
-  `package:flutter/material.dart`. Con material_ui 1.11.1, esa falla desaparece.
-- **Sin su extra:** Uvicorn 0.54.0 no tiene WebSocket y no avisa (`AutoWebSocketsProtocol` es `None`);
-  SQLAlchemy 2.1.9 falla sin greenlet; pwdlib 0.4.2 falla sin argon2.
-- **npm:** pnpm 12.23.0 agrega `@types/node` 26.6.10, con dos horas de publicada, a
-  `minimumReleaseAgeExclude` de `pnpm-workspace.yaml`.
+  `passkey`. `dart analyze --fatal-infos` falla en el import de `package:flutter/material.dart`, y no
+  con material_ui ([comprobaciones/flutter.md](../comprobaciones/flutter.md)).
+- **Sin su extra:** Uvicorn no tiene WebSocket y no avisa, SQLAlchemy falla sin greenlet y pwdlib sin
+  argon2 ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md) y
+  [comprobaciones/autenticacion.md](../comprobaciones/autenticacion.md)).
+- **npm:** pnpm agrega una versión recién publicada a `minimumReleaseAgeExclude`
+  ([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)).
 - **Enlaces:** de los archivos que cambian entre la versión anterior y la nueva de Flet, stripe,
-  swagger_parser, maplibre_gl y Gradle, ninguno cambia lo que afirma su página. `stripe[async]` 17.1.0
-  sigue instalando httpx.
+  swagger_parser, maplibre_gl y Gradle, ninguno cambia lo que afirma su página. `stripe[async]` sigue
+  instalando httpx ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
 
 Leído: `flet build` 1.1.3 usa AGP 8.13.2, el mismo con que sms_autofill no construyó en la API 37
 ([ADR-0193](0193-flet-lee-el-codigo-por-sms-con-una-extension-de-la-plantilla.md)). `setup-java` v6

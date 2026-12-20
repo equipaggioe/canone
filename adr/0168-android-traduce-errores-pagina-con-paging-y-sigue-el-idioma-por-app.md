@@ -19,10 +19,8 @@ Leído: *Per-app language preferences* de Android pide `generateLocaleConfig` y
 sistema en la API 33 o mayor, y por debajo el que guarda AppCompat; sin AppCompat devuelve una
 lista vacía.
 
-Comprobado con AGP 9.5.1: `generateLocaleConfig = true` con `unqualifiedResLocale=es` genera un
-`locale-config` con `defaultLocale="es"`, y un proyecto con `PagingSource<String, T>` y
-`collectAsLazyPagingItems` compila con Paging 3.5.3, y `buildHealth` no pide otro artefacto de
-Paging que `paging-common` y `paging-compose`.
+`generateLocaleConfig` genera el `locale-config` con el idioma base, y Paging compila con solo
+`paging-common` y `paging-compose` ([comprobaciones/android.md](../comprobaciones/android.md)).
 
 Comprobado en una copia de `equipaggio/mobile` (AGP 9.4.1) con Gradle 9.9.1 y el JDK 25.0.5,
 corriendo `lintDebug assembleDebug testDebugUnitTest bundleRelease`:
@@ -33,11 +31,9 @@ corriendo `lintDebug assembleDebug testDebugUnitTest bundleRelease`:
   al terminar porque se agotó el Metaspace.
 - Con `-Xmx4g -XX:MaxMetaspaceSize=2g`, pasa sin avisos.
 
-Comprobado en el dispositivo administrado por Gradle con la imagen `aosp-atd` de la API 37: una
-prueba de Compose pasa con `espresso-core` 3.7.0, y con el 3.5.0 que trae `ui-test` falla con
-`NoSuchMethodException: android.hardware.input.InputManager.getInstance`. Sin `testedAbi`, AGP
-9.5.1 avisa que su valor por defecto pasa de `x86_64` a `arm64-v8a` en AGP 10, y que la imagen no
-corre pruebas para `arm64-v8a`.
+En el dispositivo administrado por Gradle con la imagen `aosp-atd` de la API 37, una prueba de
+Compose falla con el `espresso-core` 3.5.0 que trae `ui-test`, y sin `testedAbi` AGP avisa que su
+valor por defecto cambia en AGP 10 ([comprobaciones/android.md](../comprobaciones/android.md)).
 
 ## Decisión
 

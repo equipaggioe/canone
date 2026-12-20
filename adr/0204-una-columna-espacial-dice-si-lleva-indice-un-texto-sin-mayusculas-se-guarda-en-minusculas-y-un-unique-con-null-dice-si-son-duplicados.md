@@ -19,11 +19,12 @@ Lo que dice PostgreSQL 17:
 - [Collation Support](https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/doc/src/sgml/charset.sgml): una collation no determinista tiene un costo de rendimiento, el B-tree no deduplica, y «certain operations are not possible with nondeterministic collations, such as pattern matching operations. Therefore, they should be used only in cases where they are specifically wanted».
 - [Data Definition, *Unique Constraints*](../fuentes/postgresql/ddl.sgml): por defecto dos `NULL` no son iguales, y `NULLS NOT DISTINCT` lo cambia.
 
-Comprobado en Debian 13 con PostgreSQL 17.12, SQLAlchemy 2.1.9, Alembic 1.20.1 y GeoAlchemy2 0.21.0:
+Comprobado en Debian 13; lo de PostgreSQL y Alembic, con sus versiones, está en
+[comprobaciones/postgres.md](../comprobaciones/postgres.md), y `geo_point()` es de la plantilla:
 
 | Prueba | Resultado |
 | :--- | :--- |
-| `CHECK (email = lower(email))` | `'Ana@x.mx'` da `CheckViolation`; `LIKE 'ana%'` encuentra la fila |
+| `CHECK (email = lower(email))` | Rechaza las mayúsculas, y `LIKE` encuentra la fila |
 | `UNIQUE (tenant, location, key)` con `location` en `NULL` | Entran dos filas iguales |
 | `UNIQUE NULLS NOT DISTINCT (…)` | La segunda fila da `duplicate key` |
 | Alembic con `postgresql_nulls_not_distinct=True` | La autogeneración lo escribe, y `alembic check` ve que se agregue o se quite |

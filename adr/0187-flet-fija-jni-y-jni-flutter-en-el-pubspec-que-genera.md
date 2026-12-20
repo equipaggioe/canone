@@ -7,11 +7,9 @@
 
 ## Contexto
 
-Comprobado el 2026-11-18 en un Galaxy S10e con Android 12, con Flet 1.1.2 y Flutter 3.47.9:
-`flet build apk` resolvió `path_provider_android` 2.3.1 con `jni` 1.2.0 y `jni_flutter` 1.1.0, y
-la app no arrancó: mostró `ClassNotFoundException: Didn't find class "Landroid/content/Context;"`.
-Con `jni` 1.1.2 y `jni_flutter` 1.0.4+1 en `[tool.flet.flutter.pubspec.dependency_overrides]`, la
-misma app arrancó.
+Con `jni` 1.2.0 y `jni_flutter` 1.1.0, una app de `flet build apk` no arrancaba, y con `jni` 1.1.2 y
+`jni_flutter` 1.0.4+1 en `[tool.flet.flutter.pubspec.dependency_overrides]`, sí
+([comprobaciones/flet.md](../comprobaciones/flet.md)).
 
 ## Decisión
 

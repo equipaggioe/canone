@@ -9,14 +9,10 @@
 
 El [ADR-0004](0004-geografia-con-funciones.md) declaraba la columna con `spatial_index=False` y dejaba
 el índice GiST a la migración. El `env.py` canónico no usaba los `alembic_helpers` de GeoAlchemy2.
-Con GeoAlchemy2 0.21.0, SQLAlchemy 2.1.8, Alembic 1.20.1 y PostGIS en PostgreSQL 17 se comprobó:
-
-- Sin los helpers, la autogeneración propone borrar `spatial_ref_sys`. Con `spatial_index=True`, la
-  migración generada falla con `relation "idx_<tabla>_<columna>" already exists`. Con el índice solo
-  en la migración, la siguiente autogeneración propone borrarlo.
-- Con `include_object`, `writer` y `render_item` en `context.configure` y `spatial_index=True`, la
-  migración crea un solo índice, no toca `spatial_ref_sys`, la segunda autogeneración sale vacía y
-  `downgrade` funciona.
+Sin los helpers, la autogeneración propone borrar `spatial_ref_sys`, y el índice GiST no sirve ni
+en el modelo ni solo en la migración. Con ellos y `spatial_index=True`, la migración crea un solo
+índice y la siguiente autogeneración sale vacía
+([comprobaciones/postgres.md](../comprobaciones/postgres.md)).
 
 ## Decisión
 

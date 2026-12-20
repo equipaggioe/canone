@@ -20,10 +20,8 @@ desarrollo. Antes de quitar la nota se generó el tema de los cinco clientes des
 | Compose | `Colors.kt` compila con Kotlin 2.4.21 contra `material3-desktop` 1.9.0 de JetBrains, no con AGP |
 | SvelteKit 3.2.0 | El build usa las variables generadas; el CSS no tiene reglas `data-theme` |
 
-También se comparó el generador con Terrazzo 2.10.0 y Style Dictionary 5.8.0:
-
-- Style Dictionary no lee el resolver: con `colors.resolver.json` genera un CSS vacío, sin error. Para Flutter y Compose escribe constantes sueltas, no un `ColorScheme`.
-- Terrazzo lee el resolver tal como está, pero no escribe Dart, Kotlin ni Python, y su regla de contraste solo mide el contexto por defecto: un par a 1,08:1 en el modo oscuro pasó sin error.
+También se comparó el generador con Terrazzo y Style Dictionary: ninguno genera desde el resolver
+el tema de todos los clientes ([comprobaciones/transversal.md](../comprobaciones/transversal.md)).
 
 ## Decisión
 

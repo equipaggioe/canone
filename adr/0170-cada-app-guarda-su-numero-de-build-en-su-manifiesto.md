@@ -19,13 +19,9 @@ release. La guía de Flutter pone el número de build después del `+` de `versi
 `pubspec.yaml`. *Publishing* de Flet acepta `[tool.flet].build_number` y `--build-number`. Las tres
 herramientas aceptan el número también por la línea de comandos.
 
-Comprobado con AGP 9.5.1: si la variante de release exige un `-PversionCode`, fallan sin él
-`buildHealth` y toda tarea que configure la release, y no solo `bundleRelease`.
-
-Comprobado con dependency-analysis 3.20.3: con `kotlinx-coroutines-android` declarado y un código
-que importa `Dispatchers` y `Flow`, `buildHealth` falla, porque pide declarar
-`kotlinx-coroutines-core` y pasar `-android` a `runtimeOnly`. Con solo `kotlinx-coroutines-core`,
-pasa, y `-android` llega con las otras dependencias.
+Si la variante de release exige un `-PversionCode`, fallan sin él `buildHealth` y toda tarea que
+configure la release, y no solo `bundleRelease`. dependency-analysis pide declarar
+`kotlinx-coroutines-core`, y no `kotlinx-coroutines-android` ([comprobaciones/android.md](../comprobaciones/android.md)).
 
 ## Decisión
 

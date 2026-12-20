@@ -11,14 +11,15 @@ solo llama su servidor por loopback. canone solo sabía correr el servidor de Py
 no tenía unidad, paquete ni lugar en el artefacto, y en la máquina el enrolamiento y el login con
 imagen de huella respondían 503.
 
+La JVM no arranca con `MemoryDenyWriteExecute=yes`, y al detenerla termina con 143
+([comprobaciones/java.md](../comprobaciones/java.md)). Con `IPAddressDeny=any` e
+`IPAddressAllow=localhost`, un servicio responde en loopback y no sale a la red
+([comprobaciones/despliegue.md](../comprobaciones/despliegue.md)).
+
 Comprobado el 2026-11-13 y el 2026-11-14, con systemd 257, `openjdk-21-jre-headless` y
 `openjdk-21-jdk-headless` 21.0.13+9-1~deb13u2 de Debian 13:
 
-- La unidad de la pieza queda con una exposición de 0.9 en `systemd-analyze security`. Con
-  `MemoryDenyWriteExecute=yes`, la JVM no arranca: termina con 1.
-- Con `IPAddressDeny=any` e `IPAddressAllow=localhost`, la pieza responde en loopback y una conexión
-  suya a 1.1.1.1:80 no sale.
-- Sin `SuccessExitStatus=143`, detener la unidad la deja `failed`, porque la JVM termina con 143.
+- La unidad de la pieza queda con una exposición de 0.9 en `systemd-analyze security`.
 - `scripts/infra/java.sh` pasa entero en una Debian 13 arrancada con `systemd-nspawn`, y
   `scripts/infra/java-build.sh` en Debian 13.
 - presenze `v0.0.4` corre su comparador en `presenze-java@server-fingerprint.service` en un VPS

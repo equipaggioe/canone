@@ -16,25 +16,16 @@ stack no nombra, y lo que el stack nombra y ningún manifiesto declara.
 Comprobado el 2026-11-16:
 
 - **El job `server` de la plantilla, en Debian 13 con PostgreSQL 17.12, Valkey 8.1.1 y uv 0.13.7.**
-  Con `fastapi[standard]`, pip-audit falla por dnspython 2.9.0 (CVE-2026-128089), que llega por
-  email-validator, del extra. Con `fastapi`, `uvicorn[standard]` y el bloqueo nuevo, pip-audit, ruff,
-  Pyrefly, deptry y las 95 pruebas pasan, y `.venv/bin/uvicorn` arranca la app con las opciones de
-  su unidad. El bloqueo pierde 25 paquetes, entre ellos fastapi-cli, fastapi-cloud-cli, sentry-sdk,
-  httpx2, Jinja2 y el exportador OTLP de OpenTelemetry.
-- **FastAPI 0.162.0 sin python-multipart** no declara una ruta con `UploadFile`: falla al
-  importarla y pide instalarlo. Con python-multipart 0.0.34, la declara.
-- **`gettext` de Python 3.13 no lee un `.po`:** `gettext.translation` falla con «No translation
-  file found». Después de `pybabel compile -d src/locales -D pieza`, de Babel 2.18.0, traduce.
-- **Flutter 3.47.5, la instalada, y no la 3.47.9 del stack:** una app con flutter_localizations,
-  intl 0.20.3, uuid 4.6.0 y package_info_plus 10.2.2 resuelve sus dependencias; `gen-l10n` genera
-  `lib/l10n/app_localizations*.dart` desde `app_es.arb`, y lo generado importa `package:intl` y pasa
-  `dart format` con `page_width: 99` y `dart analyze --fatal-infos` con el `analysis_options.yaml`
-  de la plantilla.
+  Con `fastapi`, `uvicorn[standard]` y el bloqueo nuevo, pip-audit, ruff, Pyrefly, deptry y las 95
+  pruebas pasan, y `.venv/bin/uvicorn` arranca la app con las opciones de su unidad.
+- **`alembic check` con PostGIS:** sin geoalchemy2 falla, porque propone borrar `spatial_ref_sys`
+  ([comprobaciones/postgres.md](../comprobaciones/postgres.md)), y `env.py` solo salta las tablas de PostGIS si geoalchemy2 está
+  instalado.
 
-- **`alembic check` con PostGIS:** en la réplica del job `server`, con la extensión creada y sin
-  geoalchemy2, falla porque propone borrar `spatial_ref_sys`. Sin la extensión pasa, y con la
-  extensión y geoalchemy2 0.21.0 declarado, también: `env.py` solo salta las tablas de PostGIS
-  si geoalchemy2 está instalado.
+El extra `standard` de FastAPI trae un dnspython con una vulnerabilidad conocida, FastAPI no declara
+una ruta con `UploadFile` sin python-multipart, `gettext` no lee un `.po` sin compilar, y
+`gen-l10n` genera lo que pide `flutter.md` ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md),
+[comprobaciones/python.md](../comprobaciones/python.md) y [comprobaciones/flutter.md](../comprobaciones/flutter.md)).
 
 Leído:
 

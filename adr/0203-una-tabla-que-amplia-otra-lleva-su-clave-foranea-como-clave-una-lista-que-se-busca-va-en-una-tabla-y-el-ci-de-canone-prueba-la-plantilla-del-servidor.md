@@ -19,12 +19,12 @@ Comprobado en Debian 13 con PostgreSQL 17.12, PostGIS 3.5.2, Valkey, SQLAlchemy 
 
 | Prueba | Resultado |
 | :--- | :--- |
-| `ARRAY` de un `Enum` no nativo con `create_constraint=True` | SQLAlchemy da `CompileError`: «cannot produce the CHECK constraint for ARRAY of non-native ENUM» |
-| `text[]` con `CHECK (kinds <@ ARRAY['a', 'b'])` | `['a', 'b']` y `[]` entran; `['zzz']` y `['a', NULL]` dan `CheckViolation` |
-| La plantilla del servidor como el job nuevo: `ruff`, `pyrefly`, `deptry`, `migrate`, `alembic check` y `pytest` | Pasa: 110 pruebas, una saltada (la de geografía, sin GeoAlchemy2). Con `PRODUCTO_owner` en la URL, la autenticación falla: PostgreSQL guarda el rol en minúsculas |
-| Sin los `alembic_helpers` | La autogeneración propone borrar `spatial_ref_sys`; la migración no importa `geoalchemy2` y falla con `NameError`; con el import, falla con `relation "idx_place_spot" already exists` |
-| Con los `alembic_helpers` | Crea el índice una vez y `alembic check` no detecta cambios |
-| Los hechos que enlazan las convenciones de «Tipos» | `'abcdef'::varchar(3)` da `abc` sin error, e insertarlo en `varchar(3)` falla; `'…10:00+05'::timestamp` da `10:00` sin la zona; en `America/New_York`, sumar `1 day` y `24 hours` el 7 de marzo de 2026 da horas distintas, y `2026-01-31 + 1 month` da el 28 de febrero; `ALTER TYPE … DROP VALUE` no existe; `1.005::numeric(5,2)` da `1.01` |
+| `ARRAY` de un `Enum` no nativo con `create_constraint=True` | SQLAlchemy da `CompileError` ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)) |
+| `text[]` con `CHECK (kinds <@ ARRAY['a', 'b'])` | Rechaza un valor fuera de la lista y un `NULL` ([comprobaciones/postgres.md](../comprobaciones/postgres.md)) |
+| La plantilla del servidor como el job nuevo: `ruff`, `pyrefly`, `deptry`, `migrate`, `alembic check` y `pytest` | Pasa: 110 pruebas, una saltada (la de geografía, sin GeoAlchemy2). Con `PRODUCTO_owner` en la URL, la autenticación falla ([comprobaciones/postgres.md](../comprobaciones/postgres.md)) |
+| Sin los `alembic_helpers` | La autogeneración y la migración no sirven con PostGIS ([comprobaciones/postgres.md](../comprobaciones/postgres.md)) |
+| Con los `alembic_helpers` | Crea el índice una vez y `alembic check` no detecta cambios ([comprobaciones/postgres.md](../comprobaciones/postgres.md)) |
+| Los hechos que enlazan las convenciones de «Tipos» | [comprobaciones/postgres.md](../comprobaciones/postgres.md) |
 
 ## Decisión
 

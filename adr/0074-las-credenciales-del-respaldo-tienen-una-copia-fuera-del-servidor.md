@@ -7,9 +7,9 @@
 ## Contexto
 
 Las credenciales de `<app>-backup/` vivían solo en el credstore, cifradas con `systemd-creds`.
-Comprobado en Debian 13 con systemd 257: una credencial cifrada con la llave de una máquina falla
-en otra con «Decryption failed (incorrect key?)», y restic 0.18.0 con otra contraseña responde
-«wrong password or no key found». Perder el servidor era perder el respaldo.
+Una credencial cifrada con la llave de una máquina no se descifra en otra, y restic no abre el
+repositorio sin su contraseña ([comprobaciones/despliegue.md](../comprobaciones/despliegue.md)).
+Perder el servidor era perder el respaldo.
 
 ## Decisión
 

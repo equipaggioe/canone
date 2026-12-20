@@ -26,8 +26,8 @@ Lo que se comprobó (2026-11-21):
 
 | Qué | Resultado |
 | :--- | :--- |
-| `ColorScheme` de Flutter y de Compose | No admiten roles fuera de los suyos. Flutter agrega colores a `ThemeData` con un `ThemeExtension`; en Compose van en un `CompositionLocal` |
-| `ft.Theme` de Flet 1.1.2 | No tiene campo de extensiones: los custom colors no siguen solos al modo |
+| `ColorScheme` de Flutter y de Compose | No admiten roles fuera de los suyos ([comprobaciones/flutter.md](../comprobaciones/flutter.md) y [comprobaciones/android.md](../comprobaciones/android.md)) |
+| `ft.Theme` de Flet | No tiene campo de extensiones ([comprobaciones/flet.md](../comprobaciones/flet.md)) |
 | Lo generado sin custom colors | Igual byte por byte a lo que generaba el `tokens.py` anterior |
 | Flutter 3.47.9 | `dart format` no cambia lo generado, `dart analyze --fatal-infos` con el `analysis_options.yaml` de la plantilla no tiene hallazgos, y un widget test pasa del modo claro al oscuro: a mitad de la animación el color está interpolado y al final es el de `darkCustom` |
 | Compose | ktlint 1.8.0 con `android_studio` no tiene hallazgos. Compila con Kotlin 2.4.21 y su plugin de Compose contra `material3-desktop` 1.9.0 de JetBrains, junto a un tema que provee `LocalCustomColors` con `CompositionLocalProvider` y una función `@Composable` que lo lee; el enum armado da los colores de `brand/tokens/` |

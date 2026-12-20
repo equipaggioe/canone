@@ -76,8 +76,6 @@ Antes de probar cómo se comporta un software de terceros (un paquete, un servic
 
 Lo que se prueba se registra en [comprobaciones/](comprobaciones/README.md), desde Canone o desde una aplicación, aunque no encuentre una trampa.
 
-Las comprobaciones anteriores a ese registro siguen en el «Contexto» de los ADR de Canone hasta que se pasen todas ([pendientes/](pendientes/comprobaciones-de-los-adr.md)): mientras tanto, se busca también ahí.
-
 ## Antes de cerrar un paso
 
 1. **Un cambio va en todas las apps**, y se pasa a las demás cuando el usuario lo indica.

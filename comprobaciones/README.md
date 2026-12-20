@@ -4,6 +4,8 @@ Lo que se comprobó del software de terceros, con su resultado y sus versiones, 
 
 Se busca aquí antes de probar algo, y se registra aquí lo que se prueba, desde Canone o desde una aplicación ([principios.md](../principios.md#antes-de-comprobar)).
 
+Se prueba cuando hace falta saber algo, no para completar el registro: una fila no pide una prueba nueva, y una fila de otra versión no se descarta.
+
 ## Qué entra
 
 Lo que se reproduce en un proyecto vacío con solo ese software: un paquete, un servicio, un sistema operativo o una herramienta. Entra aunque Canone no use ese software.
@@ -29,15 +31,17 @@ Cada archivo es una tabla:
 
 ## Pruebas automáticas
 
-Lo que el CI puede reproducir lleva una prueba en `comprobaciones/<plataforma>/`, un proyecto mínimo con las versiones de [stack.md](../stack.md). Lo que pide un dispositivo, un navegador real o un servidor queda «A mano».
+Lo que el CI puede reproducir se comprueba con una prueba en `comprobaciones/<plataforma>/`, un proyecto mínimo con las versiones de [stack.md](../stack.md). La prueba se escribe al comprobar, no después. Lo que pide un dispositivo, un navegador real o un servidor queda «A mano», y también lo que se registró sin prueba, como lo que se pasó de los ADR.
 
-- La prueba afirma lo que se observó, también una trampa. Si una versión nueva cambia el resultado, la prueba falla: se vuelve a comprobar, y se corrigen la fila y la convención que la enlaza, o se borran.
+- La prueba afirma lo que se observó, también una trampa. Si una versión nueva cambia el resultado, la prueba falla: se vuelve a comprobar, la prueba y la fila pasan a afirmar el resultado nuevo, y la convención que enlaza la fila se corrige, o se borra si la trampa desapareció.
 - Si el resultado depende del sistema, la prueba corre en cada sistema de su fila.
 - [comprobaciones.yml](../.github/workflows/comprobaciones.yml) las corre.
 
 ## Versiones
 
-`scripts/verificar.py --canone` comprueba que los proyectos de `comprobaciones/` declaren las versiones de [stack.md](../stack.md), y lista aparte, sin contarla como incumplimiento, cada fila con una versión distinta de la de [stack.md](../stack.md): está por volver a comprobarse. Al comprobarla, se actualizan su resultado, sus versiones y su fecha.
+`scripts/verificar.py --canone` comprueba que los proyectos de `comprobaciones/` declaren las versiones de [stack.md](../stack.md), y lista aparte, sin contarla como incumplimiento, cada fila con una versión distinta de la de [stack.md](../stack.md). Esa fila sigue diciendo qué pasó con su versión: no se descarta, y se vuelve a comprobar cuando hace falta saberlo con la versión nueva. Al comprobarla, se actualizan su resultado, sus versiones y su fecha.
+
+Una fila no se borra por el tiempo ni por la versión. Cambia solo al volver a comprobarla, o si se descubre que estaba mal comprobada: entonces se corrige, o se borra.
 
 ## Cumplimiento
 

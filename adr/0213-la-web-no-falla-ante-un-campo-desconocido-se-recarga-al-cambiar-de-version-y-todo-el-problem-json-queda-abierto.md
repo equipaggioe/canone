@@ -8,8 +8,8 @@
 
 Comprobado el 2026-11-21:
 
-- swagger_parser 2.3.0 genera `disallowUnrecognizedKeys: true` en un esquema cerrado y `false` en uno abierto. Con freezed 4.0.3 y json_serializable 6.15.2, el modelo de Flutter falla con `UnrecognizedKeysException` ante un campo de más en `HealthEvents`. Con el `openapi.json` del [ADR-0212](0212-un-problem-json-deja-pasar-una-extension-desconocida-y-el-type-de-websocket-va-en-snake-case.md), `Problem` acepta una extensión; con el anterior, fallaba.
-- openapi-fetch 0.17.0 devuelve una respuesta con un campo que el esquema no tiene, sin error: la web no valida nada en ejecución.
+- El modelo que genera swagger_parser falla ante un campo de más en un esquema cerrado ([comprobaciones/flutter.md](../comprobaciones/flutter.md)). Con el `openapi.json` del [ADR-0212](0212-un-problem-json-deja-pasar-una-extension-desconocida-y-el-type-de-websocket-va-en-snake-case.md), `Problem` acepta una extensión; con el anterior, fallaba.
+- openapi-fetch no valida la respuesta: la web no valida nada en ejecución ([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)).
 - La web sale en el mismo artefacto que el servidor ([despliegue.md](../plataformas/despliegue.md#versiones)). Una pestaña abierta o la PWA siguen con el build viejo después de un despliegue. Según la documentación de SvelteKit 3.2.0, SvelteKit detecta una versión nueva y pone `updated.current` en `true`, pero solo recarga sola si la navegación falla.
 - El ADR-0212 dejó `FieldError` cerrado. El `Json` aparte de Android ignora un miembro desconocido en todo el problem+json, también dentro de `errors`, así que Flutter, Flet y Qt fallaban donde Android no.
 

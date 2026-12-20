@@ -13,14 +13,8 @@ con párrafos `Estándar:` que adoptaban partes de NIST SP 800-63B-4, OAuth, ASV
 escribirlas. El [ADR-0129](0129-la-pagina-escribe-cada-convencion-que-rige-y-la-adoptada-lleva-su-origen.md)
 pide reescribirlas, y empieza por esta página.
 
-Se comprobó con un autenticador de software qué hacen `webauthn` 3.0.1 y PyJWT 2.15.1. `webauthn`
-rechaza un `type`, un challenge, un `origin` o un `rpIdHash` que no son los esperados, la falta del
-bit UP o del UV exigido, BS sin BE, un `alg` fuera de la lista, una firma inválida y un `signCount`
-que no sube. Acepta un credential ID de 1024 bytes, `crossOrigin`, `topOrigin`, cualquier extensión
-en el `authData` o en `clientExtensionResults`, la atestación `packed` propia y un BE distinto del
-guardado. PyJWT, con `algorithms=["HS256"]` y `exp` y `sid` obligatorios, rechaza `none`, HS512,
-una firma inválida, `exp` vencido y la falta de `exp` o de `sid`; acepta cualquier `typ` y
-cabeceras con `kid` o `jku`.
+Se comprobó con un autenticador de software qué rechaza y qué acepta `webauthn`, y qué tokens
+rechaza y acepta PyJWT ([comprobaciones/autenticacion.md](../comprobaciones/autenticacion.md)).
 
 AppAuth solo existe para Android, iOS y JavaScript. En Qt, `QOAuthUriSchemeReplyHandler` recibe una
 URI `https` solo en Android, iOS y macOS, y `QOAuthHttpServerReplyHandler` recibe la vuelta por

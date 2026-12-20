@@ -14,12 +14,12 @@ al comparador.
 Comprobado el 2026-11-17 en Debian 13.5, con Temurin 25.0.5+8 y `openjdk-21-jre-headless`
 21.0.13:
 
-- `javac` 25.0.5 con `--release 21` escribe clases de la versión 65, la de Java 21. El comparador
-  de presenze, compilado así, corre en el JRE de Debian y responde `/health`, `/template` y
-  `/score`.
+- `javac` 25 con `--release 21` escribe clases que corren en el JRE 21, y google-java-format corre
+  en los dos ([comprobaciones/java.md](../comprobaciones/java.md)). El comparador de presenze, compilado así, corre en el
+  JRE de Debian y responde `/health`, `/template` y `/score`.
 - Con `-Xlint:all -Werror`, el comparador solo falla por `serial`: una excepción suya no declara
   `serialVersionUID`.
-- google-java-format 2.0.0 corre en el JDK 25 y en el JRE 21, y `Afis.java` no tenía su formato.
+- `Afis.java` no tenía el formato de google-java-format.
 - `scripts/infra/java-build.sh` pasa entero con ese JDK y ese JRE.
 
 ## Decisión

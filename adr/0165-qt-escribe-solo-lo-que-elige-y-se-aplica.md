@@ -12,14 +12,11 @@
 Primera revisión de una página con los criterios del
 [ADR-0162](0162-una-pagina-escribe-decisiones-y-no-como-funciona-su-tecnologia.md) y del
 [ADR-0163](0163-una-revision-recorre-el-documento-entero-y-propone-tambien-lo-que-falta.md).
-Comprobado en la distro WSL `Testing`, con el `pyproject.toml` de `plantilla/qt/`, PySide6 6.12.0,
-ruff 0.17.3 y Pyrefly 1.4:
-
-- ruff `TID251` marca `__feature__`, `PySide6.QtUiTools`, httpx, requests, `urllib.request` y
-  `from urllib import request`, pero no `http.client`.
-- Pyrefly marca `Qt.AlignLeft` y `Qt.DirectConnection` con `missing-attribute`, y un `closeEvent`
-  sin `@override` con `missing-override-decorator`.
-- `pyside6-lupdate -extensions py src/app` encuentra un `tr()` dentro de un subpaquete.
+Comprobado en la distro WSL `Testing`, con el `pyproject.toml` de `plantilla/qt/`: ruff `TID251`
+marca `__feature__`, `PySide6.QtUiTools`, httpx, requests, `urllib.request` y `from urllib import
+request`, pero no `http.client`. Pyrefly strict marca los enums de Qt sin calificar y un
+`closeEvent` sin `@override`, y `pyside6-lupdate` encuentra un `tr()` dentro de un subpaquete
+([comprobaciones/qt.md](../comprobaciones/qt.md)).
 
 ## Decisión
 

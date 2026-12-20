@@ -7,27 +7,15 @@
 ## Contexto
 
 Las páginas decían con qué se envía el push y a quién pertenecen el FID y la suscripción, sin rutas,
-tablas ni qué producto lo lleva. Se comprobó, con firebase-admin 7.8.0, pywebpush 2.5.0, py-vapid
-1.9.6 y aiohttp 3.14.5:
+tablas ni qué producto lo lleva. Lo que se comprobó de pywebpush, aiohttp, firebase-admin y los servicios de push está en
+[comprobaciones/fastapi.md](../comprobaciones/fastapi.md) y
+[comprobaciones/transversal.md](../comprobaciones/transversal.md): `webpush_async` sigue una
+redirección hacia la máquina y lee la respuesta entera, firebase-admin detiene el bucle de eventos
+al renovar su token, y cada servicio responde distinto a una suscripción que no existe. Además:
 
-- `webpush_async` sigue redirecciones. Con el resolver que pedía la página, un endpoint que responde
-  307 hacia `http://127.0.0.1` llevó al servidor a esa dirección: aiohttp no pasa por el resolver una
-  IP escrita en la URL, tampoco en la redirección.
-- `webpush_async` lee el cuerpo entero y lo descomprime: una respuesta gzip que se expande a 200 MB
-  le sumó 396 MB al proceso.
 - Con `socket_factory`, ninguna de ocho formas de escribir una dirección de la máquina o de los
   metadatos llegó a conectarse: cuatro las rechazó él, dos aiohttp y dos py-vapid. Un host público, sí.
-- `send_each_async` renueva el token de Google con una llamada síncrona: con un servidor de tokens
-  que tarda 3 s y responde 503, el bucle de eventos se detuvo 11,9 s, y el plazo de 5 s no lo cortó.
-  Con `get_access_token` en un hilo, 0,1 s.
-- Un 401 de FCM renueva el token dos veces por mensaje, también síncrono: con 3 mensajes y un
-  servidor de tokens que tarda 3 s, 18,1 s de envío, con el bucle detenido hasta 9 s seguidos. FCM lo
-  responde también cuando falta la clave de APNs o no vale.
 - El aviso enviado por el código de la plantilla llegó a Chrome, a Firefox y a Edge, y se mostró.
-- Mozilla responde 404 y FCM 410 a una suscripción que no existe. A un envío firmado con otra clave,
-  FCM responde 403, y Mozilla y Microsoft, 401. Con la suscripción anterior, `subscribe()` con otra
-  clave falla con `InvalidStateError` en los tres navegadores, y después de `unsubscribe()` funciona.
-- FCM manda al canal del manifiesto el mensaje que nombra uno que la app no creó.
 - La plantilla ocupa 135 MB, y 14 son de firebase-admin, aiohttp y pywebpush.
 
 ## Decisión

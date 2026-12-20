@@ -14,14 +14,10 @@ convenciones. El
 la cumplía con los permisos del rol de la app, pero la sección pide además detectar que un registro
 se cambió o se borró, registrar y vigilar cada acceso, y revisar cada cierto tiempo quién lee.
 
-Comprobado en Debian 13.5 con PostgreSQL 17.11 y 16 clientes:
-
-- Una cadena de hashes que escribe un trigger del dueño detecta una fila cambiada y una borrada,
-  pero baja las escrituras de 4532 a 480 por segundo, y las de un evento dentro de un cambio de
-  5 ms, de 1852 a 130: la cabeza de la cadena las pone en fila.
-- pgaudit, con un rol auditor sobre `event_log`, registra cada lectura de la app, del dueño y del
-  volcado, y el dueño no puede cambiar `pgaudit.role`, pero le quita el `SELECT` al auditor sin
-  aviso y deja de quedar registrado.
+Una cadena de hashes que escribe un trigger del dueño detecta una fila cambiada o borrada, pero
+baja las escrituras a cerca de la décima parte. pgaudit registra cada lectura, pero el dueño le
+quita el `SELECT` al auditor sin aviso y deja de quedar registrado
+([comprobaciones/postgres.md](../comprobaciones/postgres.md)).
 
 ## Decisión
 

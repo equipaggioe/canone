@@ -16,13 +16,9 @@ Comprobado el 2026-11-25 con Flutter 3.50.1, Dart 3.14.0 y material_ui 1.11.1:
 - Los paquetes de `stack.md` resuelven, build_runner y swagger_parser generan, y una app con
   Riverpod, `gen-l10n` y el `colors.dart` de `tokens.py` pasa `dart analyze --fatal-infos` con el
   `analysis_options.yaml` de la plantilla, y `dart format`.
-- `gen-l10n` importa los delegados de flutter_localizations, que son obsoletos: sin excluir
-  `lib/l10n/app_localizations*.dart`, el analizador falla.
-- Con `AppLocalizations.localizationsDelegates`, un widget que pide `MaterialLocalizations` en español
-  falla. Con `AppLocalizations.delegate` y `GlobalMaterialLocalizations.delegates` de material_ui,
-  `cancelButtonLabel` da «Cancelar».
-- Una subclase de `MinimumTextContrastGuideline` y `androidTapTargetGuideline` funcionan igual.
-- `flutter analyze` ya corre riverpod_lint.
+- `gen-l10n` importa delegados obsoletos, `AppLocalizations.localizationsDelegates` no trae
+  `MaterialLocalizations` en español, y las pruebas de accesibilidad y riverpod_lint siguen igual
+  ([comprobaciones/flutter.md](../comprobaciones/flutter.md)).
 - El APK de depuración construye con el JDK 25.0.5, Gradle 9.9.2, AGP 9.5.2 y Kotlin 2.4.21.
 
 Flet 1.1.3 pide Flutter 3.47 (leído en su `.fvmrc`, 3.47.9).

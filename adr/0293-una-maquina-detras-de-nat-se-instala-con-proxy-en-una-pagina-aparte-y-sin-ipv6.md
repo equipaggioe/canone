@@ -17,10 +17,10 @@ Lo comprobado en la VPS de TierHive (Debian 13.7, Caddy 2.11.9):
 
 | Prueba | Resultado |
 | :--- | :--- |
-| Rendimiento, 2026-12-10, desde Infinitum (México), 20 peticiones por camino | Primer byte por HTTPS: 321 ms por el HAProxy y 314 ms directo por IPv6. La descarga de 10 MB varió entre 10 y 44 Mbit/s en los dos caminos, sin diferencia clara |
-| Clientes solo con IPv6, 2026-12-10 | La PC y un Android en el Wi-Fi de casa llegan; el mismo Android con datos de Telcel no tiene IPv6 (`test-ipv6.com` da 0/10) |
-| ACME por el proxy, sin AAAA, 2026-12-10, contra Let's Encrypt de pruebas | Emitido con HTTP-01 y con TLS-ALPN-01. El primer intento de HTTP-01 recibió 503, antes de que los chequeos del HAProxy dieran la máquina por viva, y Caddy reintentó solo |
-| «Configurar VPS» completo con percorso, 2026-12-11 | Pasó, con el certificado de producción. Con dos regiones, Vint Hill y Beauharnois, el proxy llegó desde `10.0.0.61` y `10.0.0.57`, cada una con chequeos `LOCAL` cada 2 s; `proxies.py` encontró las dos y la app respondió por las dos, con la IPv4 pública del visitante en su registro |
+| Rendimiento | El HAProxy suma de 5 a 10 ms por petición, y la descarga no cambia ([comprobaciones/nat.md](../comprobaciones/nat.md)) |
+| Clientes solo con IPv6 | Los datos de Telcel no tienen IPv6 ([comprobaciones/nat.md](../comprobaciones/nat.md)) |
+| ACME por el proxy, sin AAAA | Caddy obtiene el certificado ([comprobaciones/nat.md](../comprobaciones/nat.md)) |
+| «Configurar VPS» completo con percorso, 2026-12-11 | Pasó, con el certificado de producción; `proxies.py` encontró las dos regiones del proxy ([comprobaciones/nat.md](../comprobaciones/nat.md)) y la app respondió por las dos, con la IPv4 pública del visitante en su registro |
 | Lo que agrega el proveedor | La [Acceptable Use Policy](https://tierhive.com/acceptable-use.php) del 2026-04-01 dice que TierHive está en alfa, pide no usarlo en producción y no da SLA. No tiene API: cada host del proxy y su TXT de validación se hacen a mano. La VPS de prueba quedó inactiva una vez, sin aviso |
 
 De los caminos por IPv4 sin IPv4 propia, el proxy TCP con PROXY protocol es el único que no abre

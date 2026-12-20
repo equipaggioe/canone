@@ -11,28 +11,11 @@ Revisión de `android.md` con los criterios del
 [ADR-0162](0162-una-pagina-escribe-decisiones-y-no-como-funciona-su-tecnologia.md) y del
 [ADR-0163](0163-una-revision-recorre-el-documento-entero-y-propone-tambien-lo-que-falta.md).
 
-Comprobado con ktlint 1.8.0 y la `.editorconfig` de `plantilla/android/`:
-
-- Marca dos líneas en blanco seguidas (`no-consecutive-blank-lines`), un bloque con solo un
-  `return` (`function-expression-body`), un archivo de varias declaraciones en camelCase
-  (`filename`) y un paquete con mayúsculas o con `_` (`package-name`).
-- No marca un `for` ni un `while` sin llaves, un bloque vacío en una línea, dos miembros sin línea
-  en blanco, un enum con líneas en blanco entre constantes sin cuerpo, un `import` partido, ni la
-  falta de líneas en blanco entre `package`, los `import` y las declaraciones. Tampoco un escape
-  Unicode de un carácter imprimible ni un tabulador dentro de un literal.
-
-Comprobado en un proyecto con Gradle 9.9.1, AGP 9.5.1, Kotlin 2.4.21, dependency-analysis 3.20.3,
-Hilt 2.60.1 y el BOM de Compose 2026.09.00, con el JDK 21:
-
-- `espresso-core` 3.7.0 en `constraints` de `androidTestImplementation` reemplaza al 3.5.0 que
-  trae `ui-test`, y `buildHealth`, con `severity("fail")`, pasa. Declarado como dependencia,
-  `buildHealth` lo marca como no usado.
-- AGP 9.5.1 no genera `BuildConfig` sin `buildConfig = true`.
-- Un `Map<String, Any>` en una clase `@Serializable` no compila.
-- Hilt no compila un módulo sin `@InstallIn` ni un `Context` sin calificador.
-- Con OkHttp 5.5.1 y sus valores por defecto, una petición sin `User-Agent` lleva
-  `okhttp/5.5.1`; el handshake de `newWebSocket` pasa por los interceptores del cliente, y un
-  `POST` cuya conexión del pool se cierra después de enviarlo llega dos veces al servidor.
+Lo que marca ktlint con la `.editorconfig` de `plantilla/android/`, y lo que se comprobó en un
+proyecto con Gradle, AGP, Kotlin, dependency-analysis, Hilt, Compose y OkHttp, está en
+[comprobaciones/android.md](../comprobaciones/android.md): ktlint no marca un `for` sin llaves, AGP no genera `BuildConfig`
+sin pedirlo, `espresso-core` se sube con `constraints`, y un `POST` de OkHttp puede llegar dos veces
+al servidor.
 
 Leído: el `Serializer` que genera openapi-generator 7.27.0 activa `ignoreUnknownKeys` e
 `isLenient`, y su `OffsetDateTimeAdapter` escribe con `ISO_OFFSET_DATE_TIME`, que incluye los

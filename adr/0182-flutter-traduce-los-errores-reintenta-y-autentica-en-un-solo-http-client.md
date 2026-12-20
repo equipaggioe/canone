@@ -16,8 +16,8 @@ La revisión de `flutter.md` del 2026-11-18 encontró contratos de `transversal.
 - Leído en swagger_parser 2.3.0, `dart_package_http_builder.dart`: ante una respuesta que no es
   2xx, el cliente generado cancela el cuerpo y lanza `ClientException('HTTP <status>')`, sin el
   `type` ni el `traceId` del problema.
-- Comprobado con Dart 3.13.4: `DateTime.now().toIso8601String()` da `2026-11-18T05:20:27.594917`,
-  sin desfase, y `HttpClient().userAgent` vale `Dart/3.13 (dart:io)`.
+- `DateTime.now().toIso8601String()` sale sin desfase, y `HttpClient().userAgent` vale
+  `Dart/3.13 (dart:io)` ([comprobaciones/flutter.md](../comprobaciones/flutter.md)).
 - Leído en http 1.6.0, `retry.dart`: `RetryClient` reintenta por defecto solo un 503, ningún fallo
   de red y sin jitter, y `whenError` no recibe la petición.
 - Leído en Flutter 3.47.9, `LocalizationPlugin.java`: Flutter toma los idiomas de la configuración

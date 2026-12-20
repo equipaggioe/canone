@@ -14,10 +14,10 @@ Se revisó `postgres.md` con los cinco pasos de [plataformas/README.md](../plata
 | `test_strings_are_text` | `ARRAY(String(10))` pasaba |
 | `test_datetimes_are_aware` | `time with time zone` pasaba: la fila no decía si cubría la regla de `timestamp` o la de `time with time zone` |
 | `test_foreign_keys_declare_on_delete` | `ondelete="cascade"`, válido y conforme, fallaba |
-| `test_foreign_keys_are_indexed` | Una clave foránea cubierta solo por un índice parcial pasaba. Con solo ese índice, la consulta con que PostgreSQL comprueba la clave hace `Seq Scan`; con uno completo, `Bitmap Index Scan` |
+| `test_foreign_keys_are_indexed` | Una clave foránea cubierta solo por un índice parcial pasaba, y PostgreSQL no usa ese índice para comprobar la clave ([comprobaciones/postgres.md](../comprobaciones/postgres.md)) |
 | `smallint` fuera de la clave, `json`, `timestamptz` sin `_at`, clave de una columna que no se llama `id`, índice repetido sobre la clave, `money`, tabla `pg_x` | Ninguna prueba fallaba |
-| Un `Geography` compartido en un `Annotated` | La columna `nullable=True` sale `NOT NULL` en el DDL |
-| `spatial_index` | `True` crea un índice GiST; `False`, ninguno |
+| Un `Geography` compartido en un `Annotated` | La columna `nullable=True` sale `NOT NULL` en el DDL ([comprobaciones/postgres.md](../comprobaciones/postgres.md)) |
+| `spatial_index` | `True` crea un índice GiST; `False`, ninguno ([comprobaciones/postgres.md](../comprobaciones/postgres.md)) |
 | El enum de la `Base` | Sale `TEXT` con `CHECK`, y un valor fuera de la lista da `CheckViolation` |
 
 Contra su origen:

@@ -16,29 +16,15 @@ dependency-analysis 3.20.3, AGP 9.5.1 y el JDK 25.0.5, `buildHealth` pide ademá
   `lifecycle-viewmodel`, `datastore-core`, `datastore-preferences-core`, siete artefactos de
   Compose, `dagger`, `hilt-core`, `javax.inject`, `kotlinx-coroutines-core` y
   `kotlinx-serialization-core`.
-- Lo que solo usa el código que genera Hilt: `androidx.annotation:annotation`,
-  `androidx.fragment:fragment` (1.5.1), `androidx.lifecycle:lifecycle-viewmodel-savedstate` y
-  `org.jspecify:jspecify`. El código de la app no importa ninguno.
-- `core-ktx`: llega en la 1.18.0 y repite clases de `core` 1.19.1, cuyo `core-ktx` está vacío.
+- Lo que solo usa el código que genera Hilt, y `core` en lugar de `core-ktx`
+  ([comprobaciones/android.md](../comprobaciones/android.md)).
 
 Comprobado: con esos cambios, `buildHealth` pasa, y también las pruebas, Android Lint, ktlint y
 `assembleRelease`.
 
-Comprobado después, con `javap` sobre el código compilado: `jspecify` no lo usa el código que
-genera Hilt, sino `GatewayService`, porque Kotlin copia en el tipo que infiere de
-`NotificationCompat` su anotación `@NonNull` de jspecify. El código fuente tampoco lo importa, y
-la página lo dice así.
-
-Comprobado el 2026-11-25 con dependency-analysis 3.20.4, AGP 9.5.2, el BOM de Compose 2026.11.01 y una
-prueba instrumentada que llama a `enableAccessibilityChecks()`:
-
-- Con `createAndroidComposeRule`, `buildHealth` pide declarar `androidx.test.ext:junit`: está en el tipo
-  de la regla. La prueba corre en el emulador sin declararla y sin `@RunWith`. Con `createComposeRule`
-  no la pide.
-- Con las dos reglas, pide declarar `accessibility-test-framework` 4.1.1, que el código no importa:
-  es el tipo del parámetro que `enableAccessibilityChecks()` llena por defecto. Con él en el `exclude`,
-  pasa, y la página lo dice así.
-- `androidx.test:runner` y `ui-test-manifest` van con `androidTestRuntimeOnly` y `debugRuntimeOnly`.
+Comprobado después: `jspecify` lo pide una anotación que Kotlin copia de `NotificationCompat`, y
+con una prueba instrumentada `buildHealth` pide `androidx.test.ext:junit` y
+`accessibility-test-framework` ([comprobaciones/android.md](../comprobaciones/android.md)). La página lo dice así.
 
 ## Decisión
 

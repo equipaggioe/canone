@@ -13,7 +13,7 @@ Se revisó `transversal.md` con los cinco pasos de [plataformas/README.md](../pl
 - Varias convenciones de «Accesibilidad» quitaban excepciones o requisitos de su criterio: 1.4.5, 1.4.11, 2.1.2, 2.2.1, 2.2.2, 2.4.5, 2.5.2, 2.5.4, 2.5.7, 3.2.3, 3.2.6 y 3.3.8. La de nivel AA repetía las demás, salvo los medios pregrabados, que ningún producto ofrece.
 - «Un cliente falla ante un campo que no conoce» contradecía la convención de RFC 9457 §3.2 de ignorar una extensión desconocida de un problem+json.
 - La API de `concordia` lleva una fecha sin hora (`birth_date`), y la de `cadenza`, una zona horaria por su nombre IANA. Los mensajes de WebSocket de `concordia` usan un `type` con punto, `message.send`, y los de `equipaggio` y `presenze`, palabras sueltas.
-- coturn 4.6.1 de Debian 13 no abre una asignación con una credencial de `use-auth-secret` vencida, y sí con una vigente. Leído en `get_user_key` de `userdb.c`. El README que enlazaba la página no lo dice.
+- coturn no abre una asignación con una credencial de `use-auth-secret` vencida ([comprobaciones/despliegue.md](../comprobaciones/despliegue.md)). Leído en `get_user_key` de `userdb.c`. El README que enlazaba la página no lo dice.
 - Leído: MapLibre GL JS 6.18.0 pliega la atribución en un mapa de hasta 640 px; maplibre_gl 0.28.0 y MapLibre Android 13.7.1 la muestran tras un botón. Apple anunció que en macOS Sequoia una app sin notarizar no abre con Control-clic. Flutter 3.47.9 tiene 46 colores no obsoletos en `ColorScheme`. OData 4.01 no dice qué hacer con un tamaño de página negativo, ni que el enlace a la página siguiente no da permisos, ni que los demás parámetros se repitan: no le gana a AIP-158.
 
 ## Decisión

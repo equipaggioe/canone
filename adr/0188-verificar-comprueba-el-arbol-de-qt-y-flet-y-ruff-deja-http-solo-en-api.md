@@ -12,12 +12,8 @@
 El [ADR-0186](0186-lo-que-no-es-interfaz-va-en-services-y-un-servicio-externo-tiene-su-modulo-en-api.md)
 agregó `services/` y los servicios externos de `api/`, y ninguna herramienta comprobaba el árbol.
 
-Comprobado con ruff 0.17.5, en un proyecto con el `pyproject.toml` de `plantilla/qt/` y los
-`ruff.toml` de esta decisión:
-
-- Un `ruff.toml` anidado con `extend` reemplaza entero el `banned-api` de `pyproject.toml`, no le
-  agrega: el de `services/` que solo nombraba `PySide6.QtWidgets` dejaba pasar httpx.
-- Hereda lo demás: `ban-relative-imports` y el `per-file-ignores` de `src/app/api/models.py`.
+Un `ruff.toml` anidado con `extend` reemplaza entero el `banned-api` de `pyproject.toml`, no le
+agrega, y hereda lo demás ([comprobaciones/python.md](../comprobaciones/python.md)).
 
 ## Decisión
 

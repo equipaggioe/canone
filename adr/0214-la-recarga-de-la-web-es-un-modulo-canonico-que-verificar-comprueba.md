@@ -8,7 +8,7 @@
 
 El ADR-0213 dejó la recarga de la web sin herramienta que la compruebe, y sin comprobar qué pasa con la PWA.
 
-Comprobado el 2026-11-21 con SvelteKit 3.2.0, Vite 8.3.8, adapter-static 4.0.1 y Chromium: se construye la app con la versión `a`, se navega entre dos páginas para que su código quede cargado, se despliega el build `b` y se vuelve a navegar. Sin `reloadOnNewVersion()`, la página siguiente muestra `a`; con ella, muestra `b`.
+Una pestaña abierta sigue mostrando el build anterior al navegar después de un despliegue ([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)). Comprobado el 2026-11-21 en Chromium: con `reloadOnNewVersion()`, la página siguiente muestra el build nuevo.
 
 Ni las reglas de «Service worker» ni los service workers de `concordia` y `equipaggio` guardan el build ni atienden `fetch`. Por eso la navegación completa llega al servidor y trae el build nuevo.
 

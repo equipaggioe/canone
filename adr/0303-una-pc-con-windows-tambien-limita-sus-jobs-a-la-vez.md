@@ -8,7 +8,7 @@
 
 Una máquina Linux corre a la vez, sumando sus runners, los jobs que dice `--jobs`. Una PC con Windows no tenía límite: cada repositorio tiene su runner, y con varios, sus builds corrían juntos y saturaban la PC. No había un motivo escrito para la diferencia.
 
-En Windows el hook del job no puede dejar el lugar tomado como en Linux, pasándole el archivo abierto a un hijo. Se comprobó el 2026-12-17, con una cuenta común y dos procesos en lugar de dos jobs, que un guardián creado por WMI toma el lugar, que el segundo espera y que lo toma cuando termina el proceso del primero.
+En Windows el hook del job no puede dejar el lugar tomado como en Linux, pasándole el archivo abierto a un hijo. Un guardián creado por WMI sí lo hace: toma el lugar, el segundo espera y lo toma cuando termina el proceso del primero ([comprobaciones/runner.md](../comprobaciones/runner.md)).
 
 ## Decisión
 

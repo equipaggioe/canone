@@ -8,11 +8,8 @@
 ## Contexto
 
 Flet 1.1.2 es imperativo por defecto y ofrece además componentes, hooks, observables y `Router`.
-Comprobado en la distro WSL `Testing` con `flet test`, Flet 1.1.2 y Flutter 3.47.9: una app con
-`Router` y `manage_views=True`, una ruta de layout que manda al inicio de sesión, `use_route_params`,
-`use_effect` con un setup `async`, `use_dialog`, un `@ft.observable` que redibuja otra pantalla y
-`not_found` pasa la prueba. Con un `not_found` que devuelve una `View`, Flutter falla al dibujar
-una `View` dentro de otra.
+Una app con `Router` y lo demás de lo declarativo pasa `flet test`, salvo con un `not_found` que
+devuelve una `View` ([comprobaciones/flet.md](../comprobaciones/flet.md)).
 
 ## Decisión
 

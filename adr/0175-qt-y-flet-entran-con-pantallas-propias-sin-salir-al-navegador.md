@@ -12,9 +12,8 @@
 también a la de Flet. El usuario no recuerda haberlo decidido, y no le convence que ninguna de las
 dos salga al navegador.
 
-Comprobado en la distro WSL `Testing`, con PySide6 6.12.0 y `QT_QPA_PLATFORM=offscreen`: un
-`QLineEdit` en `EchoMode.Password` acepta `paste()`, y una acción marcable al final lo pasa a
-`EchoMode.Normal` y lo vuelve a `Password`.
+Un `QLineEdit` en `EchoMode.Password` acepta pegar, y una acción marcable lo muestra y lo vuelve a
+ocultar ([comprobaciones/qt.md](../comprobaciones/qt.md)).
 
 ## Decisión
 

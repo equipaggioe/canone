@@ -18,13 +18,7 @@
   [ADR-0187](0187-flet-fija-jni-y-jni-flutter-en-el-pubspec-que-genera.md) las fijó porque con `jni`
   1.2.0 la app no arrancaba. El 2026-11-19 salió la 1.2.1.
 
-Comprobado el 2026-11-25 con Flutter 3.47.5, el JDK 25.0.5 y un emulador x86_64 de la API 36, con una
-app que muestra las versiones de Pydantic y de httpx y que lleva `flet_sms`:
-
-| Build de `flet build apk`, Flet 1.1.3 y Pydantic 2.14.3 | En el emulador |
-| :--- | :--- |
-| `jni` 1.2.0 y `jni_flutter` 1.1.0 | No arranca: `ClassNotFoundException: Didn't find class "Landroid/content/Context;"` |
-| `jni` 1.2.1 y `jni_flutter` 1.1.0, lo último que admite `path_provider_android` 2.3.1 | Arranca y muestra `2.14.3 0.28.1` |
+Con Flet 1.1.3, `jni` 1.2.0 sigue sin arrancar, y `jni` 1.2.1 arranca ([comprobaciones/flet.md](../comprobaciones/flet.md)).
 
 Comprobado después, el mismo día, con Flet 1.1.3 y Flutter 3.47.5: con el plugin `passkey` dentro de
 `flutter/flet_passkey/`, Flet registra solo `flet_passkey`. `flet build apk` construye y la app arranca

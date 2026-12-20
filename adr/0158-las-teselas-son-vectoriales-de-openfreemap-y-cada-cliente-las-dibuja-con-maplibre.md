@@ -10,14 +10,10 @@ Las teselas eran raster, de `tile.openstreetmap.org`: la web las dibujaba con Le
 MapLibre y una capa raster, y Flutter no tenía mapa escrito. Las teselas raster de OSM solo existen
 en claro, y cada cliente tiene modo oscuro.
 
-Comprobado el 2026-11-16: OpenFreeMap sirve teselas vectoriales del esquema OpenMapTiles, sin
-límites, sin llave y sin registro, y publica los estilos `positron` y `dark` sobre las mismas
-teselas. Su TileJSON atribuye a OpenFreeMap, a OpenMapTiles y a OpenStreetMap.
-
-Comprobado el 2026-11-16 en Chromium, con MapLibre GL JS 6.18.0, el estilo `dark` y la CSP de la
-plantilla más `connect-src https://tiles.openfreemap.org`: el mapa se dibuja sin ninguna violación
-de la CSP. Sin `setWorkerUrl`, el worker no carga. Sin `img-src data: blob:`, que pide la
-documentación de MapLibre, el mapa se dibuja igual.
+OpenFreeMap sirve teselas vectoriales sin límites ni llave, con un estilo claro y uno oscuro sobre
+las mismas teselas ([comprobaciones/transversal.md](../comprobaciones/transversal.md)). MapLibre GL
+JS las dibuja con la CSP de la plantilla y solo `connect-src https://tiles.openfreemap.org` de más
+([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)).
 
 En pub.dev, flutter_map 8.3.2 dibuja raster, y lo vectorial depende de `vector_map_tiles`, sin
 versión nueva desde agosto de 2024.

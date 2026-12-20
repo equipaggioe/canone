@@ -13,7 +13,7 @@ razón, comprobada con la última versión, para cada una que no subía. En la p
 
 Los repositorios con Qt quedaron con dos versiones de PySide6: percorso y presenze con 6.12.1, que
 `uv lock` resolvió desde `pyside6>=6.12.0`, y consola y posta con 6.12.0, la de `stack.md`. La
-6.12.1 rompe deptry y Pyrefly en la plantilla, y nadie decidió subirla.
+6.12.1 rompe deptry y Pyrefly en la plantilla ([comprobaciones/qt.md](../comprobaciones/qt.md)), y nadie decidió subirla.
 
 ## Decisión
 

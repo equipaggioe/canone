@@ -9,24 +9,10 @@
 ## Contexto
 
 Lo que dejó pendiente el
-[ADR-0166](0166-flet-escribe-solo-lo-que-elige.md). Comprobado en la distro WSL `Testing`
-(Debian 13), con Flet 1.1.2, Flutter 3.47.9 y uv 0.13.9:
-
-- Dos apps con `flet build linux`: la que corrió con `PIP_CONSTRAINT` empaquetó `idna` 3.7 y
-  `certifi` 2024.8.30, las de las restricciones, y la otra, `idna` 3.20 y `certifi` 2026.10.23.
-- `uv export --locked --no-dev --no-emit-project --no-hashes` no escribe extras, y pip lo acepta
-  como archivo de restricciones.
-- Cada app construida guarda `SharedPreferences` en `~/.local/share/<bundle_id>/`: la segunda no
-  leyó la clave de la primera.
-- El AppImage de `build-appimage.sh`, con appimagetool 1.9.1, abre como usuario sin privilegios con
-  `fuse3` y sin libfuse2, y sin `fusermount` no abre.
-- Una app con `@ft.component`, `use_state` y `use_effect` pasa `flet test` con `find_by_key`, `tap`
-  y `pump_and_settle`.
-- `flet build aab` empaquetó para `arm64-v8a` el `idna` 3.7 que fijaba `uv.lock` y el
-  `pydantic-core` 2.46.4 del índice de Flet. Con una ruta local en las restricciones, pip falla con
-  `Invalid requirement: './paquete'`; `--no-emit-local` la saca.
-- Para Android, un paquete local en `dev_packages` como carpeta no se construye: pip no encuentra
-  `uv_build` para la plataforma. Como wheel, se empaqueta.
+[ADR-0166](0166-flet-escribe-solo-lo-que-elige.md). Comprobado en la distro WSL `Testing` ([comprobaciones/flet.md](../comprobaciones/flet.md) y
+[comprobaciones/python.md](../comprobaciones/python.md)): `flet build` empaqueta las versiones de
+`PIP_CONSTRAINT`, `uv export` las escribe sin extras, el AppImage abre con `fuse3`, una app con
+componentes pasa `flet test`, y un paquete local para Android va como wheel.
 
 Leído en el `action.yml` de flet-build-action v1: corre `uv run`, sin `--locked`.
 

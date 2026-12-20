@@ -9,26 +9,16 @@
 
 ## Contexto
 
-Consola es la primera app de Qt que implementó «Idiomas» y «Entrega» enteras. Se comprobó con
-PySide6 6.12.0, Nuitka 4.3.5 y uv 0.13.9, en Windows y en Debian 13:
+Consola es la primera app de Qt que implementó «Idiomas» y «Entrega» enteras. Se comprobó en Windows y en Debian 13 ([comprobaciones/qt.md](../comprobaciones/qt.md)):
 
 - **El orden del job `desktop`.** Instalaba la app con `--no-editable` y después compilaba las
-  traducciones y `resources.qrc`. La instalación copia `src/app/` como está, y Nuitka compila esa
-  copia: el binario de Linux se armó y al abrirse falló con
-  `ModuleNotFoundError: No module named 'app.rc_resources'`.
-- **El icono en Linux.** Con el `mode` en `onefile`, Nuitka avisa: «Using Linux app specific
-  option '--linux-app-icon' has no effect unless building with '--mode=app' or
-  '--mode=app-dist' on Linux».
-- **La extracción.** En Windows, `pyside6-lupdate -extensions py src/app` termina con un fallo de
-  acceso a memoria (3221225477) si lee el `rc_resources.py` de Consola, de 250 KB, con
-  `qtbase_es.qm` dentro. Con un `rc_resources.py` que solo lleva el icono no falla, y en Debian no
-  falla con ninguno de los dos.
-- **`self.tr()`.** Busca con la clase del objeto: un método heredado, llamado desde una subclase,
-  busca con el nombre de la subclase y no encuentra el texto que `pyside6-lupdate` guardó con la
-  clase donde está escrito.
-- **`QT_TRANSLATE_NOOP`.** En los stubs de PySide6 devuelve `object`, y Pyrefly strict rechaza
-  usarlo como `str`. `pyside6-lupdate` reconoce `translate(...)` y `QT_TRANSLATE_NOOP(...)` por el
-  nombre de la función, venga de donde venga.
+  traducciones y `resources.qrc`, y el binario no llevaba los recursos.
+- **El icono en Linux.** `--linux-app-icon` no tiene efecto con el `mode` en `onefile`.
+- **La extracción.** En Windows, `pyside6-lupdate` falla al leer el `rc_resources.py` de Consola, de
+  250 KB.
+- **`self.tr()`.** Un método heredado, llamado desde una subclase, no encuentra su texto.
+- **`QT_TRANSLATE_NOOP`.** Pyrefly strict rechaza usarlo como `str`; `pyside6-lupdate` reconoce
+  `translate(...)` por el nombre de la función.
 - `qt.md` no decía en qué idioma va el texto fuente, ni qué idioma rige si el del sistema no tiene
   traducción. `flet.md` cae en el primero de `supported_locales`, y en Flutter la plantilla de las
   traducciones es la del idioma base.

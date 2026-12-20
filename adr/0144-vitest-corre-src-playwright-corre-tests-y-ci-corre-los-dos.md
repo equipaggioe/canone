@@ -11,9 +11,8 @@
 La página ponía las pruebas de Vitest en `src/` y las de Playwright en `tests/`, sin configurar
 ninguna de las dos herramientas, y CI no corría Playwright.
 
-Comprobado con Vitest 5.1.0 y `@playwright/test` 1.65.0: sin configurar, `vitest run` toma
-`tests/home.spec.ts` y falla al cargarlo, y Playwright toma `src/sum.test.ts`, falla y no lista
-ninguna prueba. Como CI no corría Playwright, nadie vio que la CSP no dejaba hidratar la página
+Sin configurar, cada herramienta toma también las pruebas de la otra y falla al cargarlas
+([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)). Como CI no corría Playwright, nadie vio que la CSP no dejaba hidratar la página
 ([ADR-0143](0143-script-src-es-self-con-los-hashes-de-sveltekit-sin-strict-dynamic.md)).
 
 ## Decisión

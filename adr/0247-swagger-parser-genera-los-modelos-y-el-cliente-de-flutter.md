@@ -16,19 +16,8 @@ El generador tiene que leer OpenAPI 3.1, rechazar un campo y un valor de enum qu
 recomienda la [arquitectura de Flutter](../fuentes/flutter/architecture-recommendations.yml), y un
 cliente de `package:http`.
 
-Comprobado el 2026-11-25 con Flutter 3.47.5, Dart 3.13 y el `openapi.json` de la plantilla, salvo
-tonik, que se probó el 2026-11-11 con un esquema mínimo:
-
-| Generador | Resultado |
-| :--- | :--- |
-| swagger_parser 2.4.0 | Genera 93 archivos y compila sin avisos. `FailureView` acepta un valor válido y una IP `null`, y rechaza un campo de más, un enum desconocido, un campo que falta y un tipo equivocado |
-| openapi-generator 7.27.0, `dart` | Genera, y no compila: 8 errores |
-| openapi-generator 7.27.0, `dart-dio` con json_serializable o con freezed | build_runner falla. Los dos piden dio |
-| swagger_dart_code_generator 4.1.1 | build_runner falla con `List<FieldError>?`. Pide chopper |
-| space_gen 1.6.0 | Compila, pero leer una unión lanza `UnimplementedError`, y no revisa los campos de más |
-| tonik 0.11.1 | Genera y compila, pero acepta un campo desconocido |
-
-Con `serializer` y `http_client` fuera de `generation`, swagger_parser 2.4.0 falla con `Unknown option`.
+Solo swagger_parser lee el `openapi.json` de la plantilla, compila y rechaza lo que no conoce, y
+falla con `serializer` y `http_client` fuera de `generation` ([comprobaciones/flutter.md](../comprobaciones/flutter.md)).
 
 ## Decisión
 

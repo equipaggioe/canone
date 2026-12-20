@@ -13,10 +13,9 @@ tres widgets que flotan sobre otros del mismo padre: la búsqueda que aparece so
 consola, la lista que se despliega bajo el buscador de acciones y los bordes con los que se
 redimensiona una ventana sin marco. Los tres van con `setGeometry()`.
 
-Comprobado con PySide6 6.12.0, sin pantalla: un `QStackedLayout` en modo `StackAll` sí superpone
-dos widgets, pero el de arriba ocupa toda el área y recibe los clics que iban al de abajo. Si se le
-pone `WA_TransparentForMouseEvents`, tampoco sus hijos los reciben, y la búsqueda deja de poder
-usarse con el mouse.
+Un `QStackedLayout` en modo `StackAll` superpone dos widgets, pero el de arriba recibe los clics que
+iban al de abajo, y con `WA_TransparentForMouseEvents` tampoco sus hijos los reciben
+([comprobaciones/qt.md](../comprobaciones/qt.md)): la búsqueda dejaría de poder usarse con el mouse.
 
 La búsqueda de la consola tenía un alto fijo de 28 px, y no crecía con la letra.
 

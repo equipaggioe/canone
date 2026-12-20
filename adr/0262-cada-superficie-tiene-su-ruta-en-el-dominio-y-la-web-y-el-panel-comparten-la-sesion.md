@@ -29,10 +29,8 @@ Con rutas, el navegador guarda una sola cookie de sesión para todo el dominio, 
 exige `Path=/`. Separar la sesión del panel pediría otra cookie y que la API supiera de qué
 superficie llega cada petición.
 
-Comprobado con SvelteKit 3.4.0 y eslint-plugin-svelte 3.24.1: con `paths.base: '/web'`, el build
-queda en la raíz de `build/` y sus enlaces van a `/web/` y a `/web/_app/`. Un enlace sin la base
-hace fallar el prerender, y `svelte/no-navigation-without-resolve`, de la configuración
-`recommended`, lo marca. `caddy.sh` pasa con el Caddy 2.11.9 de `caddy.pref`.
+Con `paths.base`, el build queda en la raíz de `build/`, y un enlace sin la base hace fallar el
+prerender y lo marca ESLint ([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)). `caddy.sh` pasa con el Caddy 2.11.9 de `caddy.pref`.
 
 ## Decisión
 

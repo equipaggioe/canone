@@ -11,7 +11,7 @@ Reemplaza la última frase del punto 2 del [ADR-0001](0001-el-estandar-vive-en-u
 
 Escrita así, `qt.md` tomó como norma lo que hacían `consola`, `presenze` y `spazio`, errores
 incluidos. No pedía el estilo `Fusion`, y con el estilo nativo de Windows (`windowsvista`) un botón
-ignora el color que le da la paleta: comprobado con PySide6 6.11. Además permitía `setStyleSheet` en
+ignora el color que le da la paleta ([comprobaciones/qt.md](../comprobaciones/qt.md)). Además permitía `setStyleSheet` en
 cada widget, que el tutorial de estilos de Qt for Python desaconseja frente a una hoja global.
 
 ## Decisión

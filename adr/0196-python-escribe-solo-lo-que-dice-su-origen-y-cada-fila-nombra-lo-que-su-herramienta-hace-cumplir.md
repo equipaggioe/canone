@@ -6,22 +6,14 @@
 
 ## Contexto
 
-Se revisó `python.md` con los cinco pasos de [plataformas/README.md](../plataformas/README.md#revisión). Cada fila de «Cumplimiento» se probó con un caso que rompe su convención, con ruff 0.17.5, Pyrefly 1.4.1, pytest 9.2.0, deptry 0.25.1, pip-audit 2.10.1, uv 0.13.9 y Python 3.13, en Windows y en Debian 13. Los dos dieron lo mismo.
+Se revisó `python.md` con los cinco pasos de [plataformas/README.md](../plataformas/README.md#revisión). Cada fila de «Cumplimiento» se probó con un caso que rompe su convención, en Windows y en Debian 13. Lo que hacen ruff, Pyrefly, pytest y Python está en [comprobaciones/python.md](../comprobaciones/python.md), y lo de `flet build apk`, en [comprobaciones/flet.md](../comprobaciones/flet.md): varias reglas de ruff no marcan todo lo que su nombre sugiere, `RET501` es la otra mitad de la frase de PEP 8 que la página no escribía, un `pytest.ini` apaga `strict = true`, Pyrefly deja pasar una llamada a algo `@deprecated`, y `requires-python` con `==` es lo que fija la serie en una app de Flet. Las razones que son un hecho también se comprobaron.
 
-- `E501` y `W505` no marcan una línea que termina en una URL, y `W505` no marca un comentario en línea.
-- `UP009` no marca `# -*- coding: latin-1 -*-`; un archivo que no es UTF-8 da `E902`.
-- `E721` acepta `type(x) is int`. `D403` solo mira funciones. `UP006` y `UP035` no marcan `typing.Mapping` usado como atributo. `UP040` no marca `Bare = list[int]`. `N999` no marca una carpeta de paquete en CapWords. `DTZ` no marca `replace(tzinfo=None)`.
-- `RET501` marca `return None` en una función que solo devuelve `None`: es la otra mitad de la misma frase de PEP 8, y la página no la escribía.
-- `D` con `convention = "pep257"` activa `D412` y `D414`, reglas de secciones que PEP 257 no tiene.
-- `ruff format --check` ya falla con un tabulador, una sentencia compuesta y un punto y coma: `W191`, `E101` y `E701` a `E703` no marcan nada más. `W291` y `W293` sí: marcan espacios dentro de una cadena, que el formateador no toca.
-- `pytest.toml`, `.pytest.toml`, `pytest.ini` y `.pytest.ini`, aunque solo tengan `[pytest]`, le ganan a `pyproject.toml` y apagan `strict = true`. `tox.ini` y `setup.cfg`, no.
 - `models/ruff.toml` del servidor deja pasar cualquier línea de hasta 320 caracteres, no solo las columnas.
-- 10 repositorios llaman a `subprocess` desde una pieza, y tres piezas usan `shell=True`. `S602` y `S605` marcan `subprocess` con `shell=True`, `os.system` y `os.popen`; no marcan `asyncio.create_subprocess_shell`.
+- 10 repositorios llaman a `subprocess` desde una pieza, y tres piezas usan `shell=True`.
 - En los repositorios hay `os.path` 231 veces, en 8 de ellos, y `pathlib` en 15; 6199 f-strings, 10 cadenas con `%` y 7 con `format()`.
-- Pyrefly oculta los avisos y sale con 0: una llamada a algo `@deprecated` pasa el CI. La plantilla del servidor no tiene ninguna, y la de Flet tampoco. Con `filterwarnings = ["error"]`, las 95 pruebas de la plantilla del servidor pasan, en Debian 13 con PostgreSQL y Valkey. Las pruebas de Qt y de Flet no se pudieron correr fuera de un repositorio.
-- `UP031` y `UP032` no marcan el `%s` de logging, ni un `format()` con `**` o con un argumento entre corchetes. `PTH201` y `PTH210` son reglas de `pathlib` que no tratan de elegirlo.
-- `requires-python` con `==` es lo que fija la serie en una app de Flet: con `flet build apk` de Flet 1.1.2, `==3.13.*` empaqueta `libpython3.13.so` y `>=3.13` empaqueta `libpython3.14.so`. La razón salió de `python.md` porque no se aparta de nada.
-- Las razones que son un hecho se comprobaron: una carpeta sin `__init__.py` se importa como paquete de espacio de nombres, una tarea sin referencia se borra con `gc`, comparar una naive con una aware lanza `TypeError`, `mktemp` no crea el archivo, `logging.config.listen` ejecutó un `os.makedirs` que recibió, y 624 salidas de `random` predicen las siguientes.
+- La plantilla del servidor no llama a nada `@deprecated`, y la de Flet tampoco. Con `filterwarnings = ["error"]`, las 95 pruebas de la plantilla del servidor pasan, en Debian 13 con PostgreSQL y Valkey. Las pruebas de Qt y de Flet no se pudieron correr fuera de un repositorio.
+- `PTH201` y `PTH210` son reglas de `pathlib` que no tratan de elegirlo.
+- La razón de `requires-python` salió de `python.md` porque no se aparta de nada.
 
 ## Decisión
 

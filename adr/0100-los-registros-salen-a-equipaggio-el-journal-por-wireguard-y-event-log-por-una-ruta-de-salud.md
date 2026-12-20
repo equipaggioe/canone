@@ -17,28 +17,18 @@ El journal, con `sshd`, Caddy, PostgreSQL y las unidades de la app, no sale de l
 siquiera en el respaldo: quien consigue `root` borra lo que pasó desde el último respaldo, en el
 journal y en `event_log`.
 
-Comprobado en Debian 13.5 con systemd 257.13, wireguard-tools 1.0.20210914 y PostgreSQL 17:
+En Debian 13 ([comprobaciones/despliegue.md](../comprobaciones/despliegue.md) y
+[comprobaciones/postgres.md](../comprobaciones/postgres.md)):
 
-- El `systemd-journal-remote` de Debian está compilado sin GnuTLS (`-GNUTLS` en `--version`) y
-  rechaza `--trust=`: no puede verificar el certificado de quien envía.
-- Por un túnel de WireGuard, `systemd-journal-remote` guarda lo de cada máquina en el archivo de su
-  dirección en el túnel (`remote-10.77.0.2.journal`), y otra llave que usa la misma dirección no
-  llega.
-- `systemd-journal-upload` sigue desde su `--save-state`, y al seguir vuelve a enviar la última
-  entrada que ya había enviado.
-- La unidad de Debian queda en `failed` después de cinco fallos rápidos (`Start request repeated
-  too quickly`) y no vuelve a intentar. Con `StartLimitIntervalSec=0` sigue intentando, cada vez más
-  espaciado, hasta 60 s.
-- journald borra un archivo entero cuando su primera entrada pasa `MaxRetentionSec=`: con 20 s de
-  retención, una entrada recién escrita se borró junto con otra de 25 s del mismo archivo, y una del
-  archivo activo pasó la retención sin borrarse hasta que el archivo rotó.
-- Con `log_destination = 'syslog'`, PostgreSQL escribe en el journal de `postgresql@17-main.service`,
-  y después de arrancar deja de escribir en `/var/log/postgresql/`.
-- Con una transacción abierta que escribió primero y otra que confirmó después, una lectura por `id`
-  ve la segunda y no la primera. Con `xid < pg_snapshot_xmin(pg_current_snapshot())` no ve ninguna
-  hasta que la primera confirma, y después ve las dos.
-- Con `MaxRetentionSec=20s`, `MaxFileSec=5s` y una entrada por segundo, journald borró una entrada a
-  los 20 s sin rotar a mano. Sin `MaxFileSec=`, seguía a los 40 s.
+- `systemd-journal-remote` no puede verificar el certificado de quien envía, pero por un túnel de
+  WireGuard separa lo de cada máquina por su dirección en el túnel.
+- `systemd-journal-upload` vuelve a enviar la última entrada al seguir, y su unidad deja de
+  intentar después de cinco fallos rápidos, salvo con `StartLimitIntervalSec=0`.
+- journald borra por archivo: una entrada pasa la retención mientras su archivo no rota, salvo con
+  `MaxFileSec=`.
+- PostgreSQL escribe en el journal con `log_destination = 'syslog'`.
+- Una lectura por `id` se salta una transacción que escribió primero y confirmó después de otra, y
+  con `pg_snapshot_xmin(pg_current_snapshot())` no se la salta.
 
 ## Decisión
 

@@ -1,0 +1,23 @@
+# Comprobaciones de Flet
+
+Formato: [README.md](README.md).
+
+| Qué se comprobó | Resultado | Versiones | Sistema | Fecha | Prueba |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `flet build linux` empaqueta las versiones de `PIP_CONSTRAINT` | Sí: con las restricciones, `idna` 3.7 y `certifi` 2024.8.30; sin ellas, `idna` 3.20 y `certifi` 2026.10.23 | Flet 1.1.2; Flutter 3.47.9; uv 0.13.9 | Linux | 2026-11-17 | A mano |
+| Dos apps de Flet construidas comparten `SharedPreferences` | No: cada una guarda en `~/.local/share/<bundle_id>/`, y la segunda no leyó la clave de la primera | Flet 1.1.2; Flutter 3.47.9 | Linux | 2026-11-17 | A mano |
+| El AppImage de `build-appimage.sh` abre como usuario sin privilegios | Sí con `fuse3` y sin libfuse2; sin `fusermount` no abre | appimagetool 1.9.1; Flet 1.1.2 | Linux | 2026-11-17 | A mano |
+| Una app con `@ft.component`, `use_state` y `use_effect` pasa `flet test` | Sí, con `find_by_key`, `tap` y `pump_and_settle` | Flet 1.1.2; Flutter 3.47.9 | Linux | 2026-11-17 | A mano |
+| `flet build aab` con `PIP_CONSTRAINT` empaqueta lo que fija `uv.lock` | Para `arm64-v8a` empaquetó el `idna` 3.7 que fijaba `uv.lock` y el `pydantic-core` 2.46.4 del índice de Flet | Flet 1.1.2; Flutter 3.47.9 | Linux | 2026-11-17 | A mano |
+| Un paquete local en `dev_packages` se construye para Android | Como carpeta, no: pip no encuentra `uv_build` para la plataforma. Como wheel, se empaqueta | Flet 1.1.2; Flutter 3.47.9 | Linux | 2026-11-17 | A mano |
+| Una app declarativa con `Router` pasa `flet test` | Sí, con `manage_views=True`, una ruta de layout que manda al inicio de sesión, `use_route_params`, `use_effect` con un setup `async`, `use_dialog`, un `@ft.observable` que redibuja otra pantalla y `not_found`. Con un `not_found` que devuelve una `View`, Flutter falla al dibujar una `View` dentro de otra | Flet 1.1.2; Flutter 3.47.9 | Linux | 2026-11-18 | A mano |
+| Una app de Flet recibe un retorno `https` en `on_route_change` desde una página abierta en `LaunchMode.IN_APP_BROWSER_VIEW` | Sí: la página manda un `POST` que responde 303 a una URI `https` que la app declara con `autoVerify`, y la app recibe la ruta con `code` y `state`. Pasó con el dominio aprobado con `pm set-app-links`, sin `assetlinks.json` y con la página en otro origen, y con la página, la redirección y la URI en el mismo host y el dominio verificado con `assetlinks.json` | Flet 1.1.2 | Android 12, Chrome | 2026-11-18 | A mano |
+| Una app de `flet build apk` con `jni` 1.2.0 y `jni_flutter` 1.1.0 arranca | No: muestra `ClassNotFoundException: Didn't find class "Landroid/content/Context;"`. Con `jni` 1.1.2 y `jni_flutter` 1.0.4+1 en `dependency_overrides`, arranca | Flet 1.1.2; Flutter 3.47.9 | Android 12 | 2026-11-18 | A mano |
+| Un `TextField` con `AutofillHint.ONE_TIME_CODE` ofrece el código del SMS con el teclado de Samsung | No | Sin anotar | Android 12 | 2026-11-18 | A mano |
+| Una extensión de Flet sobre sms_autofill construye | No: sms_autofill compila con `compileSdk 37`, y AGP 8.13.2 busca `android-37`, que el SDK publica como `android-37.0`. Sobre smart_auth 4.0.0, con `compileSdk 35`, construye | Flet 1.1.2; sms_autofill 2.6.1; smart_auth 4.0.0; AGP 8.13.2 | Sin anotar | 2026-11-19 | A mano |
+| Una extensión sobre smart_auth recibe el código de un SMS sin que el usuario toque nada | Sí: con el hash que da `apksigner` para su certificado en el SMS y la última línea `@<host> #<código>`, la app recibió el código en `on_code` | Flet 1.1.2; smart_auth 4.0.0 | Android 12 | 2026-11-19 | A mano |
+| Flet en escritorio recibe el retorno del navegador por loopback | Sí: abre la petición en el navegador del sistema, recibe el retorno en `asyncio.start_server` sobre `127.0.0.1` con un puerto libre, y canjea el código | Flet 1.1.2 | Windows | 2026-11-19 | A mano |
+| httpx en Pyodide acepta una URL relativa | No: no acepta `/api/me` | Flet 1.1.2 | Chrome | 2026-11-19 | A mano |
+| `requires-python` decide la serie de Python que empaqueta `flet build apk` | Sí: `==3.13.*` empaqueta `libpython3.13.so`, y `>=3.13`, `libpython3.14.so` | Flet 1.1.2 | Sin anotar | 2026-11-19 | A mano |
+| `ft.Theme` tiene un campo de extensiones | No: los colores de más no siguen solos al modo | Flet 1.1.2 | Sin anotar | 2026-11-21 | A mano |
+| Con qué `jni` arranca una app de `flet build apk` | Con `jni` 1.2.0 y `jni_flutter` 1.1.0 no arranca (`ClassNotFoundException`). Con `jni` 1.2.1 y `jni_flutter` 1.1.0, lo último que admite `path_provider_android` 2.3.1, arranca y muestra las versiones de Pydantic y de httpx, `2.14.3 0.28.1` | Flet 1.1.3; Pydantic 2.14.3; Flutter 3.47.5; JDK 25.0.5 | Android, emulador x86_64 de la API 36 | 2026-11-25 | A mano |

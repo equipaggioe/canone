@@ -12,14 +12,9 @@ fijó que un monto viaja en cadena y se apoyó en lo que Pydantic hace con un `D
 responder. No decidió cómo entra ni cómo se escribe la cadena. La sección 2.2 de I-JSON pide la
 cadena a quien envía, y no dice nada de su sintaxis ni de lo que hace quien recibe.
 
-Comprobado con Pydantic 2.13.5:
-
-- Al recibir, acepta un número JSON y en el OpenAPI declara el monto como `number` o `string`. Un
-  número que excede un `double` entra recortado sin error: `12345678901234567890.123` queda en
-  `12345678901234567000`.
-- Al responder, escribe el `Decimal` con `str`: `Decimal("0.0000001")` sale como `"1E-7"`. Su
-  OpenAPI declara la cadena con el patrón `^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$`, que no admite exponente.
-- `Strict()` no rechaza un número JSON en un `Decimal`.
+Pydantic acepta un monto como número JSON, también con `Strict()`, y lo recorta sin error si
+excede un `double`. Al responder lo escribe con exponente, que su propio OpenAPI no admite
+([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
 
 ## Decisión
 

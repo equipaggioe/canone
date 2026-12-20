@@ -11,15 +11,11 @@ El punto 2 del
 [ADR-0061](0061-las-trazas-salen-de-la-telemetria-de-fastapi-y-el-cliente-muestra-el-traceid.md)
 dejó el `TracerProvider` sin exportador y mandó a despliegue la decisión de exportar.
 
-Comprobado con FastAPI 0.162, la versión del `uv.lock` de la plantilla:
-
-- Con `FASTAPI_OTEL_AUTO_CONFIGURE=true` y `OTEL_EXPORTER_OTLP_ENDPOINT`, FastAPI agrega al
-  arrancar un `BatchSpanProcessor` con `OTLPSpanExporter` al `TracerProvider` de la app, y exporta
-  también las métricas, sin cambiar el código. En la 0.142, el mínimo que pide la plantilla,
-  `auto_configure` vale `True` por defecto y basta la segunda variable, leído en su código.
-- Una petición produce cuatro spans: `fastapi.dependencies`, `fastapi.endpoint`,
-  `fastapi.serialization` y el de la ruta. La app no instrumenta SQLAlchemy ni httpx, y el
-  propagador no envía `traceparent`: ningún span ve la base ni sigue a otro servicio.
+Con dos variables de entorno, FastAPI agrega un exportador OTLP al `TracerProvider` de la app y
+exporta también las métricas, sin cambiar el código. Una petición produce cuatro spans, y ninguno
+ve la base ni sigue a otro servicio ([comprobaciones/fastapi.md](../comprobaciones/fastapi.md)).
+En la 0.142, el mínimo que pide la plantilla, `auto_configure` vale `True` por defecto y basta
+`OTEL_EXPORTER_OTLP_ENDPOINT`, leído en su código.
 
 ## Decisión
 

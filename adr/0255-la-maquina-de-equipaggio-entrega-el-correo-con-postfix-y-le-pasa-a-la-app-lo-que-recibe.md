@@ -18,12 +18,8 @@ rebotes con un servidor SMTP propio en el 25. Comparado con RFC 5321 y con Postf
 cliente reintenta demasiado pronto, no se rinde, no limita los envíos por destino y no entrega a un
 servidor cuyo STARTTLS falla.
 
-Con el Postfix 3.10.13 de Debian 13, comprobado en [scripts/infra/mail.sh](../scripts/infra/mail.sh):
-Postfix manda al remitente un aviso `multipart/report` de cada resultado, `Action: relayed` o
-`Action: failed`, también si el servidor del destinatario anuncia DSN, siempre que corra con
-`smtp_discard_ehlo_keywords = dsn`. Sin esa opción le pasa `NOTIFY` a ese servidor y no avisa del
-éxito; sin `disable_mime_output_conversion = yes`, pasa a quoted-printable un cuerpo de 8 bits para
-un servidor que no anuncia `8BITMIME`.
+Postfix avisa al remitente de cada resultado solo con `smtp_discard_ehlo_keywords = dsn`, y sin
+`disable_mime_output_conversion = yes` cambia un cuerpo de 8 bits ([comprobaciones/despliegue.md](../comprobaciones/despliegue.md)).
 
 Canone no tiene una unidad para un proceso que escucha en un puerto, como el servidor de rebotes.
 

@@ -25,18 +25,13 @@
 - iOS ofrece sobre el teclado el código de un SMS con `@<host> #<código>` en un campo de tipo
   `oneTimeCode` solo si el host es uno de los dominios asociados de la app. `TextFieldPinAutoFill`,
   de sms_autofill, ya lleva `AutofillHints.oneTimeCode`. Leído, sin comprobar en un iPhone.
-- Comprobado el 2026-11-19 en Windows 10, contra un servidor de prueba con la página de
-  autorización, el endpoint de token y los dos endpoints de la app en el navegador:
-  - Flet 1.1.2 en escritorio abre la petición en el navegador del sistema, recibe el retorno en
-    `asyncio.start_server` sobre `127.0.0.1` con un puerto libre, y canjea el código.
-  - `QOAuth2AuthorizationCodeFlow` de PySide6 6.12.0 manda `S256`, no manda `scope` ni secreto, y
-    su `QOAuthHttpServerReplyHandler` pone `http://127.0.0.1:{puerto}/callback` en la URI de retorno.
-  - `AuthorizationCodeGrant` de oauth2 2.0.5, como programa de Dart con un `HttpServer` en
-    loopback, hace lo mismo. La app de Flutter de escritorio no se construyó: falta Visual Studio.
-  - En Chrome, una app de `flutter build web` y una de `flet build web` servidas en el mismo origen
-    van al endpoint del servidor en su misma pestaña, vuelven con la cookie `HttpOnly` y
-    `SameSite=Strict`, que `document.cookie` no ve, y sus peticiones a `/api` la llevan. En
-    Pyodide, httpx no acepta la URL relativa `/api/me`.
+- Comprobado el 2026-11-19 en Windows 10, contra un servidor de prueba: Flet en escritorio, el
+  `QOAuth2AuthorizationCodeFlow` de Qt y oauth2 de Dart reciben el retorno por loopback, y una app
+  de Flutter o de Flet en la web lleva la cookie de sesión de su mismo origen
+  ([comprobaciones/flet.md](../comprobaciones/flet.md), [comprobaciones/qt.md](../comprobaciones/qt.md),
+  [comprobaciones/flutter.md](../comprobaciones/flutter.md) y [comprobaciones/autenticacion.md](../comprobaciones/autenticacion.md)).
+  La app de Flutter de escritorio no se construyó: falta Visual Studio. En Pyodide, httpx no acepta
+  una URL relativa.
 
 ## Decisión
 

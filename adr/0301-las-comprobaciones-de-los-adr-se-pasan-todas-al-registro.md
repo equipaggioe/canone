@@ -12,7 +12,7 @@ El punto 7 del [ADR-0299](0299-lo-comprobado-del-software-de-terceros-se-registr
 
 Reemplaza el punto 7 del ADR-0299.
 
-1. **Todas las comprobaciones del software de terceros que guarda el «Contexto» de un ADR se pasan a `comprobaciones/`**, como un tema de [pendientes/](../pendientes/comprobaciones-de-los-adr.md).
+1. **Todas las comprobaciones del software de terceros que guarda el «Contexto» de un ADR se pasan a `comprobaciones/`**, como un tema de `pendientes/`, que se cerró el 2026-12-19.
 2. **Al cerrarse ese tema, se busca solo en `comprobaciones/`** y en las pruebas de CI de Canone, y `principios.md` deja de nombrar los ADR.
 
 ## Consecuencias

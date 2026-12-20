@@ -22,11 +22,9 @@ prueba y `scripts/verificar.py` del 2026-11-25:
 - `verificar.py` decía que cada comprobación cita su ADR y que «una regla que no rompe CI es una
   sugerencia», y diez mensajes citaban un ADR en vez del documento que escribe la regla.
 
-En la misma revisión se comprobó también, en Debian 13 con Node 26.13.1 y pnpm 12.23.0, con los
-paquetes del bloque de SvelteKit de [`stack.md`](../stack.md): esbuild ya no llega, porque Vite 8.3.8
-usa Rolldown, ningún paquete tiene script de instalación, y `CI=true pnpm install` termina bien sin
-`pnpm-workspace.yaml`. `pnpm peers check` avisa que openapi-typescript 7.13.0 pide TypeScript `^5.x`,
-y con TypeScript 6.0.3 genera igual los tipos del `openapi.json` de la plantilla.
+En la misma revisión se comprobó también que esbuild ya no llega con Vite 8, que `CI=true pnpm
+install` termina bien sin `pnpm-workspace.yaml`, y que openapi-typescript genera con TypeScript 6
+([comprobaciones/sveltekit.md](../comprobaciones/sveltekit.md)).
 
 ## Decisión
 

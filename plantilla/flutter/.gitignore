@@ -36,3 +36,10 @@ app.*.map.json
 # flutter.md, «Entrega»: the upload key never enters git.
 /android/key.properties
 *.jks
+
+# Lo que `flutter pub get` genera en cada máquina (en `flutter create` lo ignoran android/.gitignore e ios/.gitignore).
+/android/local.properties
+GeneratedPluginRegistrant.*
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/ephemeral/
+/ios/Flutter/flutter_export_environment.sh

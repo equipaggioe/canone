@@ -311,3 +311,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0304](0304-instalar-solo-registra-y-preparar-es-aparte.md) | `install` solo registra, y preparar es aparte | `runner.md`, `runner.py` y `runner.ps1` |
 | [0305](0305-lo-que-se-mueve-solo-no-tiene-que-poder-detenerse.md) | Lo que se mueve solo no tiene que poder detenerse | Clientes; `qt.md` y `plantilla/qt/tests/` |
 | [0306](0306-los-runners-de-una-maquina-linux-tienen-un-tope-de-memoria.md) | Los runners de una máquina Linux tienen un tope de memoria | `runner.md` y `runner.py` |
+| [0309](0309-una-fila-de-stack-md-empieza-con-el-nombre-del-software.md) | Una fila de `stack.md` empieza con el nombre del software | `stack.md`, `comprobaciones/` y `verificar.py` |

@@ -22,7 +22,7 @@ Cada archivo es una tabla:
 | :--- | :--- |
 | Qué se comprobó | La afirmación que se puso a prueba |
 | Resultado | Lo que se observó, con el error o el valor exacto |
-| Versiones | Cada software del que depende el resultado, como `<nombre> <versión>`, separados por `; `. El nombre es el de su fila de [stack.md](../stack.md) cuando la tiene |
+| Versiones | Cada software del que depende el resultado, como `<nombre> <versión>`, separados por `; `. El nombre es aquel con que empieza su fila de [stack.md](../stack.md) cuando la tiene, sin lo que sigue a la coma, y si no, el del software |
 | Sistema | Dónde se probó: Linux, Windows, macOS, Android, iOS o un navegador |
 | Fecha | `AAAA-MM-DD` |
 | Prueba | El enlace a la prueba automática, o «A mano» |

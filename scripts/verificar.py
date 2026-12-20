@@ -514,7 +514,7 @@ def repetidas() -> list[str]:
             titulo = linea[3:].strip()
         elif linea.startswith("| ") and titulo in STACK and not linea.startswith(("| Se usa", "| :---")):
             celdas = [celda.strip() for celda in linea.strip("|").split(" | ")]
-            if "en lugar de" in celdas[0] or celdas[0].startswith("La API de Android"):
+            if "en lugar de" in celdas[0]:
                 continue
             clave = celdas[0].split(",")[0].replace("`", "").strip()
             version = STACK[titulo][clave]
@@ -536,6 +536,9 @@ def sin_clasificar() -> list[str]:
 
 # stack.md fija las versiones, y aquí no se repiten: se leen de sus tablas. La clave es la primera
 # celda, sin lo que sigue a la coma, y el valor, la primera palabra de «Versión».
+ARTICULOS = {"El", "La", "Los", "Las"}
+
+
 def leer_stack(texto: str) -> dict[str, dict[str, str]]:
     """Devuelve la versión de cada fila, por bloque."""
     bloques: dict[str, dict[str, str]] = {}
@@ -550,10 +553,10 @@ def leer_stack(texto: str) -> dict[str, dict[str, str]]:
             tabla = False
         elif tabla and not linea.startswith("| :---"):
             celdas = [celda.strip() for celda in linea.strip("|").split(" | ")]
-            # «La API de Android, en `compileSdk`» está tres veces: su clave es la celda entera.
-            entera = celdas[0].startswith("La API de Android")
-            clave = celdas[0] if entera else celdas[0].split(",")[0]
-            clave = clave.replace("`", "").strip()
+            # stack.md: la celda empieza con el nombre, sin artículo, y lo que sigue a la coma lo precisa.
+            if celdas[0].split(" ")[0] in ARTICULOS:
+                raise ValueError(f"stack.md: «{celdas[0]}» empieza con un artículo")
+            clave = celdas[0].split(",")[0].replace("`", "").strip()
             filas = bloques.setdefault(titulo, {})
             if clave in filas:
                 raise ValueError(f"stack.md: «{titulo}» tiene dos filas de {clave}")
@@ -571,7 +574,7 @@ EXTRAS = {
 }
 ANDROID = STACK["Android"]
 # stack.md, «Flet»: el plugin de packages/passkey/ compila con la API que encuentra el AGP de Flet.
-PASSKEY_SDK = "La API de Android, en compileSdk de packages/passkey/"
+PASSKEY_SDK = "API de Android en compileSdk de packages/passkey/"
 CI = STACK["CI"]
 DESPLIEGUE = STACK["Despliegue"]
 FLUTTER = STACK["Flutter"]
@@ -596,23 +599,23 @@ AGP = ANDROID["AGP"]
 KOTLIN = ANDROID["Kotlin"]
 PLUGINS_ANDROID = {
     "com.android.application": AGP,
-    "com.autonomousapps.dependency-analysis": ANDROID["El plugin com.autonomousapps.dependency-analysis"],
+    "com.autonomousapps.dependency-analysis": ANDROID["dependency-analysis"],
     "org.jetbrains.kotlin.plugin.compose": KOTLIN,
     "org.jetbrains.kotlin.plugin.serialization": KOTLIN,
-    "org.jlleitschuh.gradle.ktlint": ANDROID["El plugin org.jlleitschuh.gradle.ktlint"],
+    "org.jlleitschuh.gradle.ktlint": ANDROID["ktlint-gradle"],
 }
 # Los que una app declara solo si los usa.
 PLUGINS_OPCIONALES = {
     "com.google.devtools.ksp": ANDROID["KSP"],
     "com.google.dagger.hilt.android": ANDROID["Hilt"],
-    "com.google.gms.google-services": ANDROID["El plugin com.google.gms.google-services"],
-    "org.openapi.generator": ANDROID["El plugin org.openapi.generator"],
+    "com.google.gms.google-services": ANDROID["google-services"],
+    "org.openapi.generator": ANDROID["openapi-generator"],
 }
 PLUGINS_FLUTTER = {"com.android.application": AGP, "org.jetbrains.kotlin.android": KOTLIN}
 # La fila de cada biblioteca del catálogo: gana el prefijo más largo.
 BIBLIOTECAS = {
     "androidx.activity:": ANDROID["activity-compose"],
-    "androidx.compose:compose-bom": ANDROID["El BOM de Compose"],
+    "androidx.compose:compose-bom": ANDROID["BOM de Compose"],
     "androidx.core:core": ANDROID["androidx.core:core"],
     "androidx.credentials:": ANDROID["androidx.credentials"],
     "androidx.datastore:": ANDROID["DataStore"],
@@ -625,7 +628,7 @@ BIBLIOTECAS = {
     "androidx.work:": ANDROID["WorkManager"],
     "com.google.android.gms:play-services-auth-api-phone": ANDROID["play-services-auth-api-phone"],
     "com.google.dagger:": ANDROID["Hilt"],
-    "com.google.firebase:firebase-bom": ANDROID["El BOM de Firebase"],
+    "com.google.firebase:firebase-bom": ANDROID["BOM de Firebase"],
     "com.squareup.okhttp3:logging-interceptor": ANDROID["logging-interceptor"],
     "com.squareup.okhttp3:mockwebserver3": ANDROID["mockwebserver3"],
     "com.squareup.okhttp3:okhttp": ANDROID["OkHttp"],
@@ -642,10 +645,10 @@ BIBLIOTECAS = {
 }
 # android.md, «Proyecto» y «Estilo»: lo que declara app/build.gradle.kts.
 SDK = {
-    "compileSdk": ANDROID["La API de Android, en compileSdk"],
+    "compileSdk": ANDROID["API de Android en compileSdk"],
     "ktlint": ANDROID["ktlint"],
-    "minSdk": ANDROID["La API de Android, en minSdk"],
-    "targetSdk": ANDROID["La API de Android, en targetSdk"],
+    "minSdk": ANDROID["API de Android en minSdk"],
+    "targetSdk": ANDROID["API de Android en targetSdk"],
 }
 PLUGIN_KTS = re.compile(r'id\("([\w.]+)"\)\s+version\s+"([^"]+)"')
 
@@ -1028,7 +1031,6 @@ def configuracion_suelta(repo: Path) -> list[str]:
 # Van por página, para saltar las de las páginas que están en desarrollo.
 PYPI = {
     "OpenTelemetry": ("opentelemetry-api", "opentelemetry-sdk"),
-    "PySide6 y Qt": ("pyside6",),
     "valkey-py": ("valkey",),
 }
 
@@ -1075,9 +1077,9 @@ PUB = menos("Flutter", "Flutter", "Dart", "flutter_localizations", "flutter_test
 # plataformas/flutter.md, «Proyecto»: las mutations de Riverpod son experimentales y pueden cambiar
 # sin una versión mayor, así que sus paquetes van sin ^.
 EXACTOS = {"flutter_riverpod", "riverpod_annotation", "riverpod_generator"}
-CONTENEDOR = "El contenedor "
-ACCIONES = {fila: version for fila, version in CI.items() if not fila.startswith(CONTENEDOR)}
-CONTENEDORES = {fila.removeprefix(CONTENEDOR): version for fila, version in CI.items() if fila.startswith(CONTENEDOR)}
+# stack.md, «CI»: una acción se nombra `dueño/nombre`, y un contenedor, por su imagen.
+ACCIONES = {fila: version for fila, version in CI.items() if "/" in fila}
+CONTENEDORES = {fila: version for fila, version in CI.items() if "/" not in fila}
 # La versión de cada acción la exigen las páginas que la usan.
 ENTRADAS = {
     "actions/setup-java": ({"android.md", "flutter.md", "java.md"}, "java-version", ANDROID["JDK"]),
@@ -1121,7 +1123,7 @@ PROGRAMAS = [
     (
         "plantilla/runner/runner.py",
         r"commandlinetools-linux-(\d+)_latest",
-        STACK["Runner"]["Las herramientas de línea de comandos de Android"],
+        STACK["Runner"]["Herramientas de línea de comandos de Android"],
     ),
     # runner.md, «Máquina»: los paquetes que piden la Playwright y la Flet de stack.md.
     ("plantilla/runner/runner.py", r"of Playwright ([\d.]+) for", STACK["FastAPI"]["Playwright"]),
@@ -1146,9 +1148,9 @@ PROGRAMAS = [
     (
         "plantilla/pruebas/setup.sh",
         r'^ANDROID_TOOLS="(\d+)"',
-        STACK["Runner"]["Las herramientas de línea de comandos de Android"],
+        STACK["Runner"]["Herramientas de línea de comandos de Android"],
     ),
-    ("plantilla/pruebas/setup.sh", r"platforms/android-([\d.]+)", ANDROID["La API de Android, en compileSdk"]),
+    ("plantilla/pruebas/setup.sh", r"platforms/android-([\d.]+)", ANDROID["API de Android en compileSdk"]),
     ("plantilla/pruebas/setup.sh", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
 ]
 METASPACE = "-XX:MaxMetaspaceSize=2g"

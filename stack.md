@@ -24,7 +24,7 @@ Qué se usa en cada plataforma y en qué versión. Es el único lugar donde se f
 - Una tecnología que entra sin su última versión lleva la razón en la página de su plataforma.
 - La plantilla y las fuentes dependen de este archivo: la plantilla no declara una versión que este archivo no estipule, y las fuentes se descargan de esa versión.
 
-En cada bloque, «Para» enlaza la sección de la página que escribe cómo se usa.
+En cada bloque, la primera celda de una fila empieza con el nombre del software, sin artículo y como se escribe en el resto de Canone, y lo que sigue a la coma lo precisa. Si un bloque lleva el mismo software en dos filas, con versiones distintas, la precisión de cada una va sin coma, como «API de Android en `compileSdk`». «Para» enlaza la sección de la página que escribe cómo se usa.
 
 ## Python
 
@@ -212,17 +212,17 @@ Página: [android.md](plataformas/android.md).
 | Gradle | 9.9.2 | [Proyecto](plataformas/android.md#proyecto) |
 | AGP | 9.5.2 | [Proyecto](plataformas/android.md#proyecto) |
 | Kotlin | 2.4.21 | [Proyecto](plataformas/android.md#proyecto) |
-| La API de Android, en `compileSdk` | 37.2 | [Proyecto](plataformas/android.md#proyecto) |
-| La API de Android, en `targetSdk` | 37 | [Proyecto](plataformas/android.md#proyecto) |
-| La API de Android, en `minSdk` | 28 | [Passkeys](plataformas/android.md#passkeys) |
-| El plugin `org.jlleitschuh.gradle.ktlint` | 14.2.0 | [Estilo](plataformas/android.md#estilo) |
+| API de Android en `compileSdk` | 37.2 | [Proyecto](plataformas/android.md#proyecto) |
+| API de Android en `targetSdk` | 37 | [Proyecto](plataformas/android.md#proyecto) |
+| API de Android en `minSdk` | 28 | [Passkeys](plataformas/android.md#passkeys) |
+| ktlint-gradle, el plugin `org.jlleitschuh.gradle.ktlint` | 14.2.0 | [Estilo](plataformas/android.md#estilo) |
 | ktlint | 1.8.0 | [Estilo](plataformas/android.md#estilo) |
-| El plugin `com.autonomousapps.dependency-analysis` | 3.20.4 | [Proyecto](plataformas/android.md#proyecto) |
+| dependency-analysis, el plugin `com.autonomousapps.dependency-analysis` | 3.20.4 | [Proyecto](plataformas/android.md#proyecto) |
 | KSP | 2.3.14 | [Inyección de dependencias](plataformas/android.md#inyección-de-dependencias) |
 | Hilt | 2.60.1 | [Inyección de dependencias](plataformas/android.md#inyección-de-dependencias) |
 | `javax.inject` | 1, la que trae Hilt | [Inyección de dependencias](plataformas/android.md#inyección-de-dependencias) |
 | `androidx.hilt:hilt-lifecycle-viewmodel-compose` | 1.4.0 | [Inyección de dependencias](plataformas/android.md#inyección-de-dependencias) |
-| El BOM de Compose | 2026.11.01 | [Compose](plataformas/android.md#compose) |
+| BOM de Compose | 2026.11.01 | [Compose](plataformas/android.md#compose) |
 | `activity-compose` | 1.13.0 | [Compose](plataformas/android.md#compose) |
 | `androidx.core:core` | 1.19.1 | [Idiomas](plataformas/android.md#idiomas) |
 | Lifecycle | 2.11.1 | [Arquitectura](plataformas/android.md#arquitectura) |
@@ -234,14 +234,14 @@ Página: [android.md](plataformas/android.md).
 | OkHttp | 5.5.1 | [Arquitectura](plataformas/android.md#arquitectura) |
 | `converter-kotlinx-serialization` | 3.0.0 | [OpenAPI y clientes](plataformas/android.md#openapi-y-clientes) |
 | `kotlinx-serialization-json` | 1.13.0 | [OpenAPI y clientes](plataformas/android.md#openapi-y-clientes) |
-| El plugin `org.openapi.generator` | 7.27.0 | [OpenAPI y clientes](plataformas/android.md#openapi-y-clientes) |
+| openapi-generator, el plugin `org.openapi.generator` | 7.27.0 | [OpenAPI y clientes](plataformas/android.md#openapi-y-clientes) |
 | `logging-interceptor`, para lo que genera openapi-generator | 5.5.1 | [OpenAPI y clientes](plataformas/android.md#openapi-y-clientes) |
 | `converter-scalars`, para lo que genera openapi-generator | 3.0.0 | [OpenAPI y clientes](plataformas/android.md#openapi-y-clientes) |
 | DataStore | 1.3.0 | [Almacenamiento](plataformas/android.md#almacenamiento) |
 | `androidx.credentials`, con `credentials-play-services-auth` | 1.6.0 | [Passkeys](plataformas/android.md#passkeys) |
 | `play-services-auth-api-phone` | 18.3.1 | [Código por SMS](plataformas/android.md#código-por-sms) |
-| El BOM de Firebase | 35.2.0 | [Push](plataformas/android.md#push) |
-| El plugin `com.google.gms.google-services` | 4.6.0 | [Push](plataformas/android.md#push) |
+| BOM de Firebase | 35.2.0 | [Push](plataformas/android.md#push) |
+| google-services, el plugin `com.google.gms.google-services` | 4.6.0 | [Push](plataformas/android.md#push) |
 | MapLibre Android | 13.7.1 | [Mapas](plataformas/android.md#mapas) |
 | `stripe-android`, con Stripe | 23.26.0 | [Pagos](plataformas/android.md#pagos) |
 | JUnit | 4.13.2 | [Pruebas](plataformas/android.md#pruebas) |
@@ -259,7 +259,7 @@ Página: [flet.md](plataformas/flet.md). Se suma a [Python](#python), y en `pack
 | Flet, con los extras `cli` y `test` en `dev` | 1.1.3 | — |
 | Flutter, en lugar de la de [Flutter](#flutter) | 3.47.9, la que pide Flet 1.1.3 | [Proyecto](plataformas/flet.md#proyecto) |
 | AGP, en lugar del de [Android](#android) | 8.13.2, el de Flet 1.1.3 | [Código por SMS](plataformas/flet.md#código-por-sms) y [Passkeys](plataformas/flet.md#passkeys) |
-| La API de Android, en `compileSdk` de `packages/passkey/` | 36, la que encuentra AGP 8.13.2 | [Passkeys](plataformas/flet.md#passkeys) |
+| API de Android en `compileSdk` de `packages/passkey/` | 36, la que encuentra AGP 8.13.2 | [Passkeys](plataformas/flet.md#passkeys) |
 | flet-secure-storage | 1.1.3 | [Almacenamiento](plataformas/flet.md#almacenamiento) |
 | smart_auth, en `packages/sms/` | 4.0.0 | [Código por SMS](plataformas/flet.md#código-por-sms) |
 | httpx-ws | 0.10.0 | [WebSocket](plataformas/flet.md#websocket) |
@@ -275,7 +275,7 @@ Página: [qt.md](plataformas/qt.md). Se suma a [Python](#python).
 
 | Se usa | Versión | Para |
 | :--- | :--- | :--- |
-| PySide6 y Qt | 6.12.0 | [Proyecto](plataformas/qt.md#proyecto) |
+| PySide6 | 6.12.0, con el Qt 6.12.0 que trae | [Proyecto](plataformas/qt.md#proyecto) |
 | keyring | 25.7.0 | [Almacenamiento](plataformas/qt.md#almacenamiento) |
 | datamodel-code-generator, con el extra `ruff` | 0.102.0 | [OpenAPI y clientes](plataformas/qt.md#openapi-y-clientes) |
 | pytest-qt | 4.5.0 | [Pruebas](plataformas/qt.md#pruebas) |
@@ -292,7 +292,7 @@ Página: [runner.md](plataformas/runner.md).
 | Debian | 13 | [Máquina](plataformas/runner.md#máquina) |
 | `actions/runner`, la que registra `runner.py` | 2.339.0 | [Proyecto](plataformas/runner.md#proyecto) |
 | `actions/runner` en Windows, la que registra `runner.ps1` | 2.338.2, porque el paquete de Windows de la 2.339.0 no crea el servicio ([actions/runner#4929](https://github.com/actions/runner/issues/4929)) | [Windows](plataformas/runner.md#windows) |
-| Las herramientas de línea de comandos de Android | 16111833 | [Máquina](plataformas/runner.md#máquina) |
+| Herramientas de línea de comandos de Android | 16111833 | [Máquina](plataformas/runner.md#máquina) |
 | Git for Windows, en un runner Windows | 2.56.1.2 | [Windows](plataformas/runner.md#windows) |
 | Python, en un runner Windows, en lugar del de [Python](#python) | 3.13.17, la última 3.13 con instalador para Windows | [Windows](plataformas/runner.md#windows) |
 
@@ -311,7 +311,7 @@ Página: [repositorio.md](repositorio.md#ci). Los contenedores corresponden a De
 | `pnpm/action-setup` | v6 |
 | `gradle/actions/setup-gradle` | v6 |
 | `subosito/flutter-action` | v2 |
-| El contenedor `debian` | trixie |
+| `debian`, el contenedor | trixie |
 
 ## Cumplimiento
 
@@ -327,3 +327,4 @@ Página: [repositorio.md](repositorio.md#ci). Los contenedores corresponden a De
 | Las acciones y los contenedores de CI | [scripts/verificar.py](scripts/verificar.py) |
 | Que la plantilla y los scripts de Canone no declaran otra versión | `scripts/verificar.py --canone` en CI |
 | Una tecnología que está en dos bloques lleva la misma versión, salvo la fila que dice «en lugar de» | `scripts/verificar.py --canone` en CI |
+| La primera celda de una fila no empieza con un artículo | `scripts/verificar.py --canone` en CI |

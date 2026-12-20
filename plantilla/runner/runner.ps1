@@ -1,8 +1,8 @@
 <#
 runner.md: install or remove the runners of GitHub Actions of a Windows PC, one per repository.
 
-    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Prepare] [-Jobs <n>] [-Manual] [-Release] < tokens
-    .\runner.ps1 prepare [-Jobs <n>] [-Release]
+    .\runner.ps1 install -Owner <owner> -Repositories <repository>,... [-Prepare] [-Jobs <n>] [-Memory <cap>] [-Manual] [-Release] < tokens
+    .\runner.ps1 prepare [-Jobs <n>] [-Memory <cap>] [-Release]
     .\runner.ps1 remove -Owner <owner> [-Repositories <repository>,...] [-Uninstall] < tokens
     .\runner.ps1 list
     .\runner.ps1 status
@@ -20,9 +20,12 @@ and the user who runs this can start and stop it; without it, it starts with Win
 
 prepare installs Git for Windows and Python 3.13 if the PC has neither, and sets the PC for its
 runners; it registers none. The PC runs at most -Jobs jobs at a time, 1 if it is not given, adding
-all its runners: the others wait; each run sets it again, and the environment of the runners
-already here. With -Release it fails if the PC has no Build Tools with MSVC x64. A scheduled task
-deletes every week what the runners no longer use.
+all its runners: the others wait; each run sets it again, -Memory, and the environment of the
+runners already here. The jobs of the PC take together at most -Memory, a size like 4G or a
+percentage of the memory of the PC like 50%, 90% if it is not given: a process that asks for more
+gets an error, and the PC keeps answering. A new -Memory holds from the next job. With -Release it
+fails if the PC has no Build Tools with MSVC x64. A scheduled task deletes every week what the
+runners no longer use.
 
 mode sets the start of every runner of the PC, as -Manual of install. Without -Manual it also
 starts them; with it, it leaves them as they are.
@@ -48,6 +51,7 @@ param(
     [string] $Owner,
     [string[]] $Repositories = @(),
     [int] $Jobs = 1,
+    [string] $Memory = "90%",
     [switch] $Manual,
     [switch] $Prepare,
     [switch] $Release,
@@ -91,6 +95,10 @@ while ($process -and $process.Name -ne "Runner.Worker.exe") {
 }
 if (-not $process) { throw "job-started.ps1 runs in the job of a runner." }
 $worker = $process.ProcessId
+# runner.md, «Memoria»: the Runner.Worker of the job, and what it starts after, go in the job object
+# of the PC, which caps the memory of all its jobs together.
+Add-Type -Path (Join-Path $PSScriptRoot "memory.cs")
+[RunnerMemory]::Hold($worker, {memory})
 $taken = Join-Path $PSScriptRoot "_slots\taken-$worker"
 Remove-Item -LiteralPath $taken -ErrorAction Ignore
 $command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\slot.ps1`" $jobs $worker"
@@ -129,6 +137,76 @@ while ($job -and -not $job.HasExited) {
     Start-Sleep -Seconds 5
 }
 '@
+# runner.md, «Memoria»: a job object with a name, which the hook of each job opens, or creates if
+# none of the PC is alive. Its cap counts the memory that its processes commit, together: one that
+# asks for more gets an error, and the PC keeps answering. A job object lasts while a process is in
+# it or a handle is open.
+$memoryCode = @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class RunnerMemory {
+    [StructLayout(LayoutKind.Sequential)]
+    struct Basic {
+        public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass, SchedulingClass;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Counters { public ulong Reads, Writes, Others, ReadBytes, WriteBytes, OtherBytes; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Extended {
+        public Basic Limits;
+        public Counters Io;
+        public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
+    }
+
+    const int ExtendedLimitInformation = 9;
+    const uint LimitJobMemory = 0x200;
+    const uint SetQuotaAndTerminate = 0x0101;
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetInformationJobObject(IntPtr job, int kind, ref Extended info, int size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern IntPtr OpenProcess(uint access, bool inherit, int id);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+
+    [DllImport("kernel32.dll")]
+    static extern bool CloseHandle(IntPtr handle);
+
+    public static void Hold(int worker, long bytes) {
+        IntPtr job = CreateJobObject(IntPtr.Zero, "runner-memory");
+        if (job == IntPtr.Zero) Fail("CreateJobObject");
+        Extended info = new Extended();
+        info.Limits.LimitFlags = LimitJobMemory;
+        info.JobMemoryLimit = new UIntPtr((ulong) bytes);
+        if (!SetInformationJobObject(job, ExtendedLimitInformation, ref info, Marshal.SizeOf(info))) {
+            Fail("SetInformationJobObject");
+        }
+        IntPtr process = OpenProcess(SetQuotaAndTerminate, false, worker);
+        if (process == IntPtr.Zero) Fail("OpenProcess");
+        if (!AssignProcessToJobObject(job, process)) Fail("AssignProcessToJobObject");
+        CloseHandle(process);
+        CloseHandle(job);
+    }
+
+    static void Fail(string call) {
+        throw new InvalidOperationException(call + " failed with " + Marshal.GetLastWin32Error() + ".");
+    }
+}
+'@
+$memoryFile = Join-Path $root "memory.cs"
 # runner.md, «Disco»: every week, each version of a tool that is not its newest and did not change
 # in 30 days.
 $cleanupScript = @'
@@ -195,6 +273,20 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 if ($Jobs -lt 1) {
     throw "-Jobs is 1 or more."
 }
+# runner.md, «Memoria»: -Memory in bytes, a size or a percentage of the memory of the PC.
+function Get-MemoryCap([string] $Value) {
+    $text = ($Value -replace "\s", "").ToUpperInvariant() -replace "B$", ""
+    if ($text -match '^(100|[1-9]\d?)%$') {
+        $total = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+        return [long] ($total * [int] $Matches[1] / 100)
+    }
+    if ($text -match '^([1-9]\d*(\.\d+)?)([KMGT])$') {
+        $unit = @{ K = 1KB; M = 1MB; G = 1GB; T = 1TB }[$Matches[3]]
+        return [long] ([double] $Matches[1] * $unit)
+    }
+    throw "-Memory is a size, like 4G or 512M, or a percentage, like 50%; not $Value."
+}
+$memoryCap = Get-MemoryCap $Memory
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") {
     throw "runner.ps1 installs only on x64."
 }
@@ -307,8 +399,9 @@ if ($Action -eq "prepare" -or $Prepare) {
     # The runners run as NETWORK SERVICE (S-1-5-20): they open the slots and say there what they took.
     & icacls.exe $slots /grant "*S-1-5-20:(OI)(CI)M" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "icacls.exe ended with $LASTEXITCODE" }
-    Set-Content -LiteralPath $started -Value ($startedScript -replace "\{jobs\}", $Jobs) -Encoding UTF8
+    Set-Content -LiteralPath $started -Value ($startedScript -replace "\{jobs\}", $Jobs -replace "\{memory\}", $memoryCap) -Encoding UTF8
     Set-Content -LiteralPath $holder -Value $holderScript -Encoding UTF8
+    Set-Content -LiteralPath $memoryFile -Value $memoryCode -Encoding UTF8
     # A runner reads its .env when it starts: one already here takes this one's.
     foreach ($repository in Get-Here) {
         $file = Join-Path (Join-Path $root $repository) ".env"

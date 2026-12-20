@@ -6,7 +6,8 @@
 # deletes, in each tool, the versions that are not its newest and did not change in 30 days. The
 # hook of the start lets run at a time as many jobs as --jobs says, and the one of the end leaves
 # the folder of the job empty. In a container the machine gets no swap. runner.slice caps the
-# memory, and prepare puts in it the service of a runner already here. list names the repositories
+# memory, prepare puts in it the service of a runner already here, and a new --memory holds at once
+# without starting the runner again. list names the repositories
 # with a runner here, and status how the machine is set. remove --uninstall takes off the runner of
 # a repository not given, without unregistering it, and the runners off the machine. prepare
 # readies it again and registers no runner.
@@ -145,6 +146,14 @@ python3 "$program" prepare --jobs 2
 test "$(systemctl show "$unit" -p Slice --value)" = runner.slice
 systemctl is-active --quiet "$unit"
 
+step "a new --memory holds at once, without starting the runner again"
+pid=$(systemctl show "$unit" -p MainPID --value)
+python3 "$program" prepare --jobs 2 --memory 512M
+test "$(cat "/sys/fs/cgroup$(systemctl show runner.slice -p ControlGroup --value)/memory.max")" = 536870912
+test "$(systemctl show "$unit" -p MainPID --value)" = "$pid"
+fails python3 "$program" prepare --memory 4X
+grep -q "is a size" "$work/error"
+
 step "remove --uninstall takes off the runner of a repository not given, and the runners off the machine"
 python3 "$program" remove equipaggioe --uninstall < /dev/null > "$work/error" 2>&1
 grep -q "otro is not given" "$work/error"
@@ -158,6 +167,7 @@ test ! -e /etc/sysctl.d/runner.conf
 test ! -e /etc/systemd/system/runner-cleanup.timer
 test ! -e /etc/systemd/system/runner-cleanup.service
 test ! -e /etc/systemd/system/runner.slice
+test ! -e /run/systemd/system.control/runner.slice.d
 dpkg -s git postgresql valkey-server > /dev/null
 
 step "prepare readies the machine and registers no runner"

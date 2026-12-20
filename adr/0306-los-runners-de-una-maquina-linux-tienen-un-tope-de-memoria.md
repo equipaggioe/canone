@@ -1,6 +1,6 @@
 # ADR-0306 · Los runners de una máquina Linux tienen un tope de memoria
 
-- **Estado:** Aceptada. El usuario lo pidió (2026-12-18): un tope de memoria al servicio del runner
+- **Estado:** Aceptada. El usuario lo pidió (2026-12-18): un tope de memoria al servicio del runner. El punto 3 lo reemplaza el [ADR-0307](0307-el-tope-de-memoria-de-los-runners-lo-elige-cada-maquina.md)
 - **Fecha:** 2026-12-18
 - **Alcance:** [`runner.md`](../plataformas/runner.md), `plantilla/runner/runner.py` y `scripts/infra/runner.sh`
 

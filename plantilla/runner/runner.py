@@ -1,7 +1,7 @@
 r"""Install or remove the runners of GitHub Actions of a Debian 13 machine, one per repository.
 
-    sudo python3 runner.py install <owner> <repository>... [--prepare] [--jobs <n>] < tokens
-    sudo python3 runner.py prepare [--jobs <n>]
+    sudo python3 runner.py install <owner> <repository>... [--prepare] [--jobs <n>] [--memory <cap>] < tokens
+    sudo python3 runner.py prepare [--jobs <n>] [--memory <cap>]
     sudo python3 runner.py remove <owner> [<repository>...] [--uninstall] < tokens
     sudo python3 runner.py list
     sudo python3 runner.py status
@@ -17,13 +17,14 @@ first.
 
 prepare installs what the machines of GitHub bring and the jobs use, creates the account runner,
 without sudo, and sets the machine for its runners; it registers none. Each run brings the
-machine up to date with this runner.py: the packages, --jobs and the environment of the runners
-already here. The machine runs at most --jobs jobs at a time, 1 if it is not given: the others
-wait. The runners share one cache of tools, and each job leaves its folder empty. A timer deletes
-every week what the runners no longer use. Out of a container and of WSL, a machine without swap
-gets a swap file. The runners and their jobs run in runner.slice, which takes at most 90 % of the
-memory: a job that wants more is killed, and the machine keeps answering. In WSL, the disks of
-Windows are not mounted.
+machine up to date with this runner.py: the packages, --jobs, --memory and the environment of the
+runners already here. The machine runs at most --jobs jobs at a time, 1 if it is not given: the
+others wait. The runners share one cache of tools, and each job leaves its folder empty. A timer
+deletes every week what the runners no longer use. Out of a container and of WSL, a machine
+without swap gets a swap file. The runners and their jobs run in runner.slice, which takes at most
+--memory, a size like 4G or a percentage of the memory like 50 %, 90 % if it is not given: a job
+that wants more is killed, and the machine keeps answering. A new --memory holds at once, without
+starting the runners again. In WSL, the disks of Windows are not mounted.
 
 remove unregisters the runner of each repository and deletes its service and its folder. With
 --uninstall it then takes off the machine what install left for the runners: the account runner
@@ -49,6 +50,7 @@ import hashlib
 import os
 import platform
 import pwd
+import re
 import shutil
 import socket
 import subprocess
@@ -126,8 +128,11 @@ SLICE_UNIT = """[Unit]
 Description=The runners of GitHub Actions and their jobs
 
 [Slice]
-MemoryMax=90%
+MemoryMax={memory}
 """
+MEMORY = "90%"
+# What systemctl set-property leaves, until the machine starts again.
+SLICE_RUNTIME = Path("/run/systemd/system.control") / f"{SLICE}.d"
 # The drop-in that puts the service of a runner in the slice.
 CONFINE = f"""[Service]
 Slice={SLICE}
@@ -308,7 +313,15 @@ def swap() -> None:
             file.write(entry + "\n")
 
 
-def base(jobs: int) -> None:
+def memory_cap(value: str) -> str:
+    """Return --memory as MemoryMax takes it: a size with K, M, G or T, or a percentage."""
+    value = value.replace(" ", "").upper().removesuffix("B")
+    if not re.fullmatch(r"[1-9]\d*(\.\d+)?[KMGT]|(100|[1-9]\d?)%", value):
+        raise SystemExit(f"--memory is a size, like 4G or 512M, or a percentage, like 50%; not {value}.")
+    return value
+
+
+def base(jobs: int, memory: str = MEMORY) -> None:
     """Install the packages, the account and the settings that every runner of the machine uses."""
     env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
     subprocess.run(["apt-get", "update"], check=True, env=env)
@@ -359,7 +372,7 @@ def base(jobs: int) -> None:
     swap()
     (UNITS / "runner-cleanup.service").write_text(CLEANUP_SERVICE, encoding="utf-8")
     (UNITS / "runner-cleanup.timer").write_text(CLEANUP_TIMER, encoding="utf-8")
-    (UNITS / SLICE).write_text(SLICE_UNIT, encoding="utf-8")
+    (UNITS / SLICE).write_text(SLICE_UNIT.format(memory=memory), encoding="utf-8")
     # A runner reads its .env and its slice when it starts: one already here takes this one's.
     changed = []
     for repository in here():
@@ -367,6 +380,8 @@ def base(jobs: int) -> None:
         if environment(HOME / repository) | confine(HOME / repository):
             changed.append(repository)
     run("systemctl", "daemon-reload")
+    # daemon-reload does not change the cap of the slice while it runs: this does, now.
+    run("systemctl", "set-property", "--runtime", SLICE, f"MemoryMax={memory}")
     run("systemctl", "enable", "--now", "runner-cleanup.timer")
     for repository in changed:
         run("./svc.sh", "stop", cwd=HOME / repository)
@@ -415,13 +430,13 @@ def unconfine(name: str) -> None:
         shutil.rmtree(UNITS / f"{name}.d", ignore_errors=True)
 
 
-def install(owner: str, repositories: list[str], jobs: int, prepare: bool) -> None:
+def install(owner: str, repositories: list[str], jobs: int, prepare: bool, memory: str = MEMORY) -> None:
     machine = platform.machine()
     if machine not in CHECKSUMS:
         raise SystemExit(f"The runner {VERSION} has no archive for {machine}.")
     secrets = tokens(repositories)
     if prepare:
-        base(jobs)
+        base(jobs, memory)
     elif not STARTED.is_file():
         raise SystemExit("The machine is not prepared: run prepare, or install with --prepare.")
     architecture, checksum = CHECKSUMS[machine]
@@ -521,6 +536,7 @@ def machine() -> None:
     subprocess.run(["systemctl", "disable", "--now", "runner-cleanup.timer"], check=False)
     for unit in ("runner-cleanup.service", "runner-cleanup.timer", SLICE):
         (UNITS / unit).unlink(missing_ok=True)
+    shutil.rmtree(SLICE_RUNTIME, ignore_errors=True)
     run("systemctl", "daemon-reload")
     shutil.rmtree(LIB, ignore_errors=True)
     SYSCTL.unlink(missing_ok=True)
@@ -549,6 +565,7 @@ def main() -> None:
     parser.add_argument("owner", nargs="?")
     parser.add_argument("repositories", nargs="*")
     parser.add_argument("--jobs", type=int, default=1, help="jobs that the machine runs at a time")
+    parser.add_argument("--memory", default=MEMORY, help="memory that the runners take at most, like 4G or 50%%")
     parser.add_argument("--uninstall", action="store_true", help="then take the runners off the machine")
     parser.add_argument("--prepare", action="store_true", help="prepare the machine before installing")
     args = parser.parse_args()
@@ -556,16 +573,17 @@ def main() -> None:
         raise SystemExit("runner.py runs as root.")
     if args.jobs < 1:
         raise SystemExit("--jobs is 1 or more.")
+    memory = memory_cap(args.memory)
     if args.action == "list":
         print("\n".join(here()))
     elif args.action == "status":
         status()
     elif args.action == "prepare":
-        base(args.jobs)
+        base(args.jobs, memory)
     elif args.owner is None or not (args.repositories or (args.action == "remove" and args.uninstall)):
         raise SystemExit(f"{args.action} needs the owner and the repositories.")
     elif args.action == "install":
-        install(args.owner, args.repositories, args.jobs, args.prepare)
+        install(args.owner, args.repositories, args.jobs, args.prepare, memory)
     else:
         remove(args.repositories, args.uninstall)
 

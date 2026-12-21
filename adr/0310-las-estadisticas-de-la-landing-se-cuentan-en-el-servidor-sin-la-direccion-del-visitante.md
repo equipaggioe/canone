@@ -1,6 +1,6 @@
 # ADR-0310 · Las estadísticas de la landing se cuentan en el servidor, sin la dirección del visitante
 
-- **Estado:** Aceptada. El usuario la pidió (2026-12-20): contar sin banner ni permisos, con GoatCounter leyendo el registro de Caddy sin la IP, los ajustes en su panel, en la máquina de cada producto. Confirmó los puntos 8 a 11 el mismo día, y después pidió abrir el panel desde cualquier lugar, en `/stats/` detrás de la sesión del superadministrador (punto 5). Reemplaza el [ADR-0292](0292-las-estadisticas-de-uso-son-de-umami-en-las-maquinas-propias-y-anonimas.md)
+- **Estado:** Aceptada. El usuario la pidió (2026-12-20): contar sin banner ni permisos, con GoatCounter leyendo el registro de Caddy sin la IP, los ajustes en su panel, en la máquina de cada producto. Confirmó los puntos 8 a 11 el mismo día, y después pidió abrir el panel desde cualquier lugar, en `/stats/` detrás de la sesión del superadministrador (punto 5), y confirmó el punto 12. Reemplaza el [ADR-0292](0292-las-estadisticas-de-uso-son-de-umami-en-las-maquinas-propias-y-anonimas.md)
 - **Fecha:** 2026-12-20
 - **Alcance:** [`despliegue.md`](../plataformas/despliegue.md), [`autenticacion.md`](../plataformas/autenticacion.md), [`sveltekit.md`](../plataformas/sveltekit.md), [`stack.md`](../stack.md), `plantilla/infra/`, `plantilla/server/` y `scripts/infra/`
 
@@ -28,7 +28,7 @@ Lo que se comprobó de GoatCounter y de Caddy está en [comprobaciones/despliegu
 9. El usuario del panel es `<cuenta que administra>@<dominio>`, e `install.py` imprime su contraseña la primera vez.
 10. Sin landing, `install.py` apaga las unidades de las estadísticas, y su base, su cuenta y su registro quedan hasta `uninstall.py app`.
 11. La consulta de la URL queda en el registro: el filtro de Caddy no deja solo los `utm_*`, porque borra parámetros por su nombre y no por exclusión. GoatCounter guarda de ella solo el origen y la campaña.
-12. *(propuesta)* El tablero de GoatCounter es público detrás de esa puerta: el superadministrador lo ve sin otra contraseña, y los ajustes y el borrado piden la del usuario del panel de GoatCounter.
+12. El tablero de GoatCounter es público detrás de esa puerta: el superadministrador lo ve sin otra contraseña, y los ajustes y el borrado piden la del usuario del panel de GoatCounter.
 
 ## Consecuencias
 
@@ -37,7 +37,7 @@ Lo que se comprobó de GoatCounter y de Caddy está en [comprobaciones/despliegu
 - La navegación dentro de la landing no pide la página al servidor si SvelteKit la hace en el cliente: se cuentan sobre todo las entradas (sin probar).
 - Lo que Caddy escribe mientras el import no corre no se cuenta: sigue el registro desde su final.
 - El aviso de privacidad de cada landing lo dice, en una línea.
-- banditore y equipaggio nombran Umami en sus documentos: se pasa a ellos cuando el usuario lo indica.
+- banditore y equipaggio pasaron a las estadísticas de este ADR el 2026-12-21. Los demás repositorios con landing lo hacen cuando el usuario lo indica.
 
 ## Descartado
 

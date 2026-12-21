@@ -87,6 +87,8 @@ DEVELOPMENT = "/etc/PRODUCTO/development"
 # Where the account that administers logs in as the reader.
 HBA = Path("/etc/postgresql/17/main/pg_hba.conf")
 IDENT = Path("/etc/postgresql/17/main/pg_ident.conf")
+# despliegue.md, «Firewall»: the resolver that answers LLMNR, which an image may not bring.
+RESOLVED = Path("/usr/lib/systemd/system/systemd-resolved.service")
 # despliegue.md, «Firewall»: the daemon of mDNS that some images bring, and its units.
 AVAHI = Path("/usr/lib/systemd/system/avahi-daemon.service")
 AVAHI_UNITS = ("avahi-daemon.socket", "avahi-daemon.service")
@@ -947,7 +949,9 @@ def main() -> None:
     subprocess.run(["systemctl", "reload-or-restart", "nftables.service"], check=True)
     # despliegue.md, «Firewall»: no LLMNR nor mDNS. systemd-resolved reads resolved.conf when it
     # starts, and only if it runs; avahi-daemon, which some images bring, answers mDNS too.
-    subprocess.run(["systemctl", "try-restart", "systemd-resolved.service"], check=True)
+    # try-restart fails on a unit that is not installed.
+    if RESOLVED.exists():
+        subprocess.run(["systemctl", "try-restart", "systemd-resolved.service"], check=True)
     if AVAHI.exists():
         subprocess.run(["systemctl", "disable", "--now", *AVAHI_UNITS], check=True)
     # despliegue.md, «PostgreSQL»: each role logs in by peer, from the account of its name.

@@ -1,7 +1,9 @@
-"""How the email and the SMS leave: by the API of Equipaggio.
+"""How the email and the SMS leave, and email comes: by Equipaggio.
 
 fastapi.md, «Correo y SMS»: each repository declares here how they go
-out; deliveries.py sends them and keeps their status by their id.
+out; deliveries.py sends them and keeps their status by their id. An
+address of Equipaggio the server registers receives email, and the
+webhook passes each one to inbox.py.
 """
 
 from datetime import datetime
@@ -42,3 +44,30 @@ async def sms(message_id: UUID, to: str, text: str, expires: datetime) -> None:
     body = {"to": to, "body": text, "expiresAt": expires.isoformat()}
     response = await client.put(f"/sms/{message_id}", json=body)
     response.raise_for_status()
+
+
+async def register_address(address: str, expires: datetime | None) -> None:
+    """Receive email at an address of Equipaggio.
+
+    Until 'expires', or until release_address if it is None. Another
+    product's address is refused (409).
+    """
+    body = {"expiresAt": None if expires is None else expires.isoformat()}
+    response = await client.put(f"/email-addresses/{address}", json=body)
+    response.raise_for_status()
+
+
+async def release_address(address: str) -> None:
+    """Stop receiving email at an address."""
+    response = await client.delete(f"/email-addresses/{address}")
+    response.raise_for_status()
+
+
+async def received_email(email_id: UUID) -> bytes:
+    """Fetch the whole message of an email.received webhook.
+
+    Equipaggio keeps it 48 h.
+    """
+    response = await client.get(f"/email-received/{email_id}")
+    response.raise_for_status()
+    return response.content

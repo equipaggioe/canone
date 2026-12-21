@@ -17,7 +17,8 @@ from app import errors, store
 from app.config import settings
 from app.enums import MessageStatus, Role
 from app.models.account.account import Account
-from app.services import deliveries, notices, transport
+from app.schemas.messages import ReceivedEmail
+from app.services import deliveries, inbox, notices, transport
 
 EXPIRES = datetime(2030, 1, 1, tzinfo=UTC)
 
@@ -197,3 +198,48 @@ async def test_webhook_of_a_message_gone_is_logged(
     assert (await tell(client, signer, event(gone, "delivered"))).status_code == 204
     assert str(gone) in caplog.text
     assert (await client.get(f"/api/messages/{gone}")).status_code == 404
+
+
+def received_event(email_id: UUID) -> str:
+    """Write the body of a webhook of an email that came."""
+    data = {
+        "id": str(email_id),
+        "to": "ana.1@equipaggio.net",
+        "from": "citas@sat.gob.mx",
+        "subject": "Token",
+        "receivedAt": "2026-12-21T10:00:00Z",
+    }
+    payload = {"type": "email.received", "timestamp": "2026-12-21T10:00:00Z", "data": data}
+    return json.dumps(payload, separators=(",", ":"))
+
+
+@pytest.mark.usefixtures("database")
+async def test_an_email_that_came_goes_to_inbox_with_its_message(
+    client: AsyncClient,
+    signer: Ed25519PrivateKey,
+    sent: list[httpx.Request],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The webhook fetches the message once; a repeat does nothing."""
+    taken: list[tuple[ReceivedEmail, bytes]] = []
+
+    async def take(email: ReceivedEmail, message: bytes) -> None:
+        """Keep what inbox.py gets."""
+        taken.append((email, message))
+
+    monkeypatch.setattr(inbox, "received", take)
+    email_id = uuid4()
+    webhook_id = str(uuid4())
+    body = received_event(email_id)
+    assert (await tell(client, signer, body, webhook_id=webhook_id)).status_code == 204
+    assert (await tell(client, signer, body, webhook_id=webhook_id)).status_code == 204
+    (request,) = sent
+    assert request.url.path == f"/api/email-received/{email_id}"
+    ((email, message),) = taken
+    assert (email.id, email.to, email.sender, email.subject) == (
+        email_id,
+        "ana.1@equipaggio.net",
+        "citas@sat.gob.mx",
+        "Token",
+    )
+    assert message == b"{}"

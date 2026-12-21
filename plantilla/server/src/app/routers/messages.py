@@ -9,10 +9,13 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
 from app.dependencies import public
-from app.schemas.messages import MessageView, WebhookEvent
-from app.services import deliveries, webhooks
+from app.schemas.messages import MessageView, ReceivedEvent, WebhookEvent, WebhookKind
+from app.services import deliveries, inbox, transport, webhooks
 
 router = APIRouter(tags=["messages"])
+
+# The webhook of an email that came to an address of the server.
+RECEIVED = "email.received"
 
 
 async def monitor(message_id: UUID, response: Response) -> MessageView:
@@ -37,14 +40,22 @@ async def status(message_id: UUID) -> MessageView:
     "/webhooks/equipaggio", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)]
 )
 async def webhook(request: Request) -> None:
-    """Keep how a message ended, as Equipaggio tells it."""
+    """Keep how a message ended, or take an email that came.
+
+    An email.received fetches its message and passes it to inbox.py; if
+    that fails, the answer is not a 2xx and Equipaggio tries again.
+    """
     body = await request.body()
     webhook_id = webhooks.verify(request.headers, body, datetime.now(UTC))
     if await webhooks.seen(webhook_id):
         return
     try:
-        event = WebhookEvent.model_validate_json(body)
+        if WebhookKind.model_validate_json(body).type == RECEIVED:
+            email = ReceivedEvent.model_validate_json(body).data
+            await inbox.received(email, await transport.received_email(email.id))
+        else:
+            event = WebhookEvent.model_validate_json(body)
+            await deliveries.record(event.data.id, event.data.status, event.data.error)
     except ValidationError as error:
         raise RequestValidationError(error.errors()) from error
-    await deliveries.record(event.data.id, event.data.status, event.data.error)
     await webhooks.remember(webhook_id)

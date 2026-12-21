@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 
 from app.enums import MessageStatus
 from app.schemas.base import Schema, Timestamp
@@ -36,3 +36,33 @@ class WebhookEvent(Schema):
     type: str
     timestamp: Timestamp
     data: WebhookData
+
+
+class WebhookKind(Schema):
+    """The type of a webhook of Equipaggio, before reading its data."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: str
+
+
+class ReceivedEmail(Schema):
+    """An email that came to an address the server registered."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    to: str
+    sender: str = Field(alias="from")
+    subject: str
+    received_at: Timestamp
+
+
+class ReceivedEvent(Schema):
+    """The webhook email.received of Equipaggio."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: str
+    timestamp: Timestamp
+    data: ReceivedEmail

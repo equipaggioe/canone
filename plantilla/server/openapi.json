@@ -2306,7 +2306,7 @@
           "messages"
         ],
         "summary": "Webhook",
-        "description": "Keep how a message ended, as Equipaggio tells it.",
+        "description": "Keep how a message ended, or take an email that came.\n\nAn email.received fetches its message and passes it to inbox.py; if\nthat fails, the answer is not a 2xx and Equipaggio tries again.",
         "operationId": "messagesWebhook",
         "parameters": [
           {

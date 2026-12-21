@@ -46,3 +46,28 @@ async def test_sms_goes_to_the_api_of_equipaggio(sent: list[httpx.Request]) -> N
         "body": "Hola",
         "expiresAt": (EXPIRES + timedelta(minutes=1)).isoformat(),
     }
+
+
+async def test_an_address_is_registered_and_released(sent: list[httpx.Request]) -> None:
+    """PUT with its end, or null, and DELETE, with the key."""
+    address = "ana.1@equipaggio.net"
+    await transport.register_address(address, EXPIRES)
+    await transport.register_address(address, None)
+    await transport.release_address(address)
+    put, again, delete = sent
+    assert to_equipaggio(put, f"/api/email-addresses/{address}") == {
+        "expiresAt": EXPIRES.isoformat()
+    }
+    assert to_equipaggio(again, f"/api/email-addresses/{address}") == {"expiresAt": None}
+    assert (delete.method, delete.url.path) == ("DELETE", f"/api/email-addresses/{address}")
+    assert delete.headers["authorization"] == f"Bearer {settings.equipaggio_key}"
+
+
+async def test_a_received_email_is_fetched_whole(sent: list[httpx.Request]) -> None:
+    """GET of the id of the webhook gives the message as it came."""
+    email_id = uuid4()
+    content = await transport.received_email(email_id)
+    (request,) = sent
+    assert (request.method, request.url.path) == ("GET", f"/api/email-received/{email_id}")
+    assert request.headers["authorization"] == f"Bearer {settings.equipaggio_key}"
+    assert content == b"{}"

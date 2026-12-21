@@ -183,7 +183,7 @@ COMPLETABLES = [
     Path("server/src/app/services/cleanup.py"),
     Path("server/src/app/services/events.py"),
     Path("server/src/app/services/health.py"),
-    Path("server/src/app/services/inbox.py"),
+    Path("server/src/app/services/received_mail.py"),
     Path("server/src/app/services/transport.py"),
     Path("server/src/app/tasks.py"),
     Path("server/tests/conftest.py"),

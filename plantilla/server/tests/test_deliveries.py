@@ -18,7 +18,7 @@ from app.config import settings
 from app.enums import MessageStatus, Role
 from app.models.account.account import Account
 from app.schemas.messages import ReceivedEmail
-from app.services import deliveries, inbox, notices, transport
+from app.services import deliveries, notices, received_mail, transport
 
 EXPIRES = datetime(2030, 1, 1, tzinfo=UTC)
 
@@ -214,7 +214,7 @@ def received_event(email_id: UUID) -> str:
 
 
 @pytest.mark.usefixtures("database")
-async def test_an_email_that_came_goes_to_inbox_with_its_message(
+async def test_an_email_that_came_is_taken_with_its_message(
     client: AsyncClient,
     signer: Ed25519PrivateKey,
     sent: list[httpx.Request],
@@ -224,10 +224,10 @@ async def test_an_email_that_came_goes_to_inbox_with_its_message(
     taken: list[tuple[ReceivedEmail, bytes]] = []
 
     async def take(email: ReceivedEmail, message: bytes) -> None:
-        """Keep what inbox.py gets."""
+        """Keep what received_mail.py gets."""
         taken.append((email, message))
 
-    monkeypatch.setattr(inbox, "received", take)
+    monkeypatch.setattr(received_mail, "received", take)
     email_id = uuid4()
     webhook_id = str(uuid4())
     body = received_event(email_id)

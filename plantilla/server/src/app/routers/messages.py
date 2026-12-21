@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from app.dependencies import public
 from app.schemas.messages import MessageView, ReceivedEvent, WebhookEvent, WebhookKind
-from app.services import deliveries, inbox, transport, webhooks
+from app.services import deliveries, received_mail, transport, webhooks
 
 router = APIRouter(tags=["messages"])
 
@@ -42,8 +42,9 @@ async def status(message_id: UUID) -> MessageView:
 async def webhook(request: Request) -> None:
     """Keep how a message ended, or take an email that came.
 
-    An email.received fetches its message and passes it to inbox.py; if
-    that fails, the answer is not a 2xx and Equipaggio tries again.
+    An email.received fetches its message and passes it to
+    received_mail.py; if that fails, the answer is not a 2xx and
+    Equipaggio tries again.
     """
     body = await request.body()
     webhook_id = webhooks.verify(request.headers, body, datetime.now(UTC))
@@ -52,7 +53,7 @@ async def webhook(request: Request) -> None:
     try:
         if WebhookKind.model_validate_json(body).type == RECEIVED:
             email = ReceivedEvent.model_validate_json(body).data
-            await inbox.received(email, await transport.received_email(email.id))
+            await received_mail.received(email, await transport.received_email(email.id))
         else:
             event = WebhookEvent.model_validate_json(body)
             await deliveries.record(event.data.id, event.data.status, event.data.error)

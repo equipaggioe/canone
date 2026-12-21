@@ -94,6 +94,7 @@ server/
       problems.py
       recovery.py
       sms.py
+      stats.py
       web_push.py
       websocket.py
       <recurso>.py

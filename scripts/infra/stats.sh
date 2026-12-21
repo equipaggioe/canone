@@ -3,10 +3,10 @@
 # GoatCounter counts the pages and the downloads of the log of Caddy, and not the files of the
 # pages, the errors, the other methods nor the bots; it keeps totals, with no address of the
 # visitor, and keeps counting after the log rolls; the first run prints the password of the panel,
-# which answers on loopback, and the next ones keep the settings of the panel and give the import a
-# new key; the backup takes its dump, which pg_restore --clean brings back; without a landing its
-# units go and its data stays; and
-# uninstall.py app takes its database, its account and its log.
+# which answers on loopback under /stats, shows its dashboard without it and asks it for the
+# settings, and the next ones keep the settings of the panel and give the import a new key; the
+# backup takes its dump, which pg_restore --clean brings back; without a landing its units go and
+# its data stays; and uninstall.py app takes its database, its account and its log.
 #
 #     sh stats.sh <canone>
 set -eu
@@ -62,7 +62,7 @@ install > "$work/out"
 grep -q '^The panel of the statistics: operador@demo.example, with the password ' "$work/out"
 password=$(sed -n 's/^The panel of the statistics: .*, with the password //p' "$work/out")
 systemctl is-active --quiet demo-stats.service demo-stats-import.service
-test "$(stats "SELECT settings->>'data_retention', settings->>'collect' FROM sites")" = '760|6'
+test "$(stats "SELECT settings->>'data_retention', settings->>'collect', settings->>'public' FROM sites")" = '760|6|public'
 test "$(stat -c '%U %G %a' /var/log/demo-stats)" = 'caddy demo_stats 2750'
 
 step "It counts the pages and the downloads, and not the files, the errors, POST nor the bots"
@@ -93,12 +93,15 @@ sleep 2
 request GET /help 200 "$html" "$phone"
 counts /help 2
 
-step "The panel answers on loopback, with the password of the first run"
+step "The panel answers on loopback under /stats: the dashboard without the password, the settings with it"
+panel() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$@"; }
+test "$(panel http://localhost:8002/stats/)" = '200 '
+test "$(panel http://localhost:8002/stats/settings/main)" = '303 http://localhost:8002/stats/user/new'
 curl -s -D "$work/headers" -o /dev/null --data-urlencode email=operador@demo.example \
-    --data-urlencode "password=$password" http://localhost:8002/user/requestlogin
+    --data-urlencode "password=$password" http://localhost:8002/stats/user/requestlogin
 cookie=$(sed -n 's/^Set-Cookie: \(key=[^;]*\);.*/\1/p' "$work/headers")
 test -n "$cookie"
-test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" http://localhost:8002/)" = 200
+test "$(panel -H "Cookie: $cookie" http://localhost:8002/stats/settings/main)" = '200 '
 test "$(ss -Hltn 'sport = :8002' | awk '{print $4}')" = 127.0.0.1:8002
 
 step "A new run keeps the settings of the panel and gives the import a new key"

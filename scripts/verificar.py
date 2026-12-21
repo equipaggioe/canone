@@ -105,6 +105,7 @@ CUENTAS = [
     Path("server/src/app/routers/password.py"),
     Path("server/src/app/routers/recovery.py"),
     Path("server/src/app/routers/sms.py"),
+    Path("server/src/app/routers/stats.py"),
     Path("server/src/app/routers/web_push.py"),
     Path("server/src/app/routers/websocket.py"),
     Path("server/src/app/schemas/account.py"),

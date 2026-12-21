@@ -1,8 +1,8 @@
 # ADR-0310 · Las estadísticas de la landing se cuentan en el servidor, sin la dirección del visitante
 
-- **Estado:** Aceptada. El usuario la pidió (2026-12-20): contar sin banner ni permisos, con GoatCounter leyendo el registro de Caddy sin la IP, los ajustes en su panel, en la máquina de cada producto. Los puntos 8 a 11 son *(propuesta)*. Reemplaza el [ADR-0292](0292-las-estadisticas-de-uso-son-de-umami-en-las-maquinas-propias-y-anonimas.md)
+- **Estado:** Aceptada. El usuario la pidió (2026-12-20): contar sin banner ni permisos, con GoatCounter leyendo el registro de Caddy sin la IP, los ajustes en su panel, en la máquina de cada producto. Confirmó los puntos 8 a 11 el mismo día, y después pidió abrir el panel desde cualquier lugar, en `/stats/` detrás de la sesión del superadministrador (punto 5). Reemplaza el [ADR-0292](0292-las-estadisticas-de-uso-son-de-umami-en-las-maquinas-propias-y-anonimas.md)
 - **Fecha:** 2026-12-20
-- **Alcance:** [`despliegue.md`](../plataformas/despliegue.md), [`sveltekit.md`](../plataformas/sveltekit.md), [`stack.md`](../stack.md), `plantilla/infra/` y `scripts/infra/`
+- **Alcance:** [`despliegue.md`](../plataformas/despliegue.md), [`autenticacion.md`](../plataformas/autenticacion.md), [`sveltekit.md`](../plataformas/sveltekit.md), [`stack.md`](../stack.md), `plantilla/infra/`, `plantilla/server/` y `scripts/infra/`
 
 ## Contexto
 
@@ -21,13 +21,14 @@ Lo que se comprobó de GoatCounter y de Caddy está en [comprobaciones/despliegu
 2. **Se cuentan en el servidor, con GoatCounter, desde el registro de Caddy:** la página no lleva script, nada se guarda en el dispositivo y nadie recibe un identificador.
 3. **El registro no lleva la dirección del visitante:** el filtro de Caddy borra sus campos y las cabeceras que pueden traerla, en lugar de reemplazarla.
 4. **Caddy registra solo las páginas de la landing y las descargas**, en un archivo propio, fuera del journal, que dura a lo sumo dos días.
-5. **GoatCounter corre en la máquina de cada producto**, con su propia base en el PostgreSQL de la máquina, y su panel se abre solo por un túnel de `ssh`.
+5. **GoatCounter corre en la máquina de cada producto**, con su propia base en el PostgreSQL de la máquina, y su panel se abre en `<dominio>/stats/`, desde cualquier navegador, solo con la sesión de un superadministrador: Caddy le pregunta al servidor de la app antes de cada petición, y sin ella la petición no llega a GoatCounter.
 6. **La primera vez, `install.py` deja la retención en 25 meses** y lo que se recoge en el origen y el navegador. Después, el panel es la única fuente de esos ajustes.
 7. **Un programa que Debian 13 no trae sale del release de su proyecto, fijado por su SHA-256**, como uv y GoatCounter.
-8. *(propuesta)* El respaldo lleva el dump de las estadísticas. Se restaura con `pg_restore --clean`, y `install.py` le da al import una llave nueva en cada corrida.
-9. *(propuesta)* El usuario del panel es `<cuenta que administra>@<dominio>`, e `install.py` imprime su contraseña la primera vez.
-10. *(propuesta)* Sin landing, `install.py` apaga las unidades de las estadísticas, y su base, su cuenta y su registro quedan hasta `uninstall.py app`.
-11. *(propuesta)* La consulta de la URL queda en el registro: el filtro de Caddy no deja solo los `utm_*`, porque borra parámetros por su nombre y no por exclusión. GoatCounter guarda de ella solo el origen y la campaña.
+8. El respaldo lleva el dump de las estadísticas. Se restaura con `pg_restore --clean`, y `install.py` le da al import una llave nueva en cada corrida.
+9. El usuario del panel es `<cuenta que administra>@<dominio>`, e `install.py` imprime su contraseña la primera vez.
+10. Sin landing, `install.py` apaga las unidades de las estadísticas, y su base, su cuenta y su registro quedan hasta `uninstall.py app`.
+11. La consulta de la URL queda en el registro: el filtro de Caddy no deja solo los `utm_*`, porque borra parámetros por su nombre y no por exclusión. GoatCounter guarda de ella solo el origen y la campaña.
+12. *(propuesta)* El tablero de GoatCounter es público detrás de esa puerta: el superadministrador lo ve sin otra contraseña, y los ajustes y el borrado piden la del usuario del panel de GoatCounter.
 
 ## Consecuencias
 
@@ -44,6 +45,9 @@ Lo que se comprobó de GoatCounter y de Caddy está en [comprobaciones/despliegu
 - **Un script en la página, con GoatCounter o Umami:** en México pide la advertencia visible, y en la UE, una exención o el consentimiento.
 - **GoAccess:** está en Debian, pero no tiene panel para cambiar la retención ni borrar, y su informe pide un timer.
 - **Una instalación central en Equipaggio:** las estadísticas no piden la infraestructura especial que justifica centralizar el correo o el journal, y los datos de cada producto quedan con él.
+- **El panel solo por un túnel de `ssh`:** se abría solo desde una PC con la llave de la máquina, y no desde el celular ni desde otra PC.
+- **Una página propia del panel del producto, con la API de GoatCounter:** rehace y mantiene lo que GoatCounter ya muestra, con sus ajustes y su borrado.
+- **GoatCounter en un subdominio:** la cookie de sesión, `__Host-`, no llega a otro host, así que la única puerta sería la contraseña de GoatCounter, en internet.
 - **El país por la IP:** usar la IP pide la advertencia en México y, en general, el consentimiento en la UE.
 - **Reemplazar la IP por `0.0.0.0`:** el campo se borra, y GoatCounter no lo necesita.
 - **Estadísticas en las apps:** ningún producto pidió medir la app antes del login, y lo de las cuentas está en la base.

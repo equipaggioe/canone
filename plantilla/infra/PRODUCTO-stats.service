@@ -11,9 +11,9 @@ User=PRODUCTO_stats
 Group=PRODUCTO_stats
 # GoatCounter reads a GeoIP database from ./goatcounter-data, and the root has none.
 WorkingDirectory=/
-# despliegue.md, «Estadísticas»: its panel only through a tunnel of ssh, and a new version
-# migrates its database when it starts.
-ExecStart=/usr/local/bin/goatcounter serve -db "postgresql+host=/run/postgresql dbname=PRODUCTO_stats sslmode=disable" -listen 127.0.0.1:8002 -tls http -automigrate
+# despliegue.md, «Estadísticas»: its panel under /stats, where Caddy lets only a superadmin in,
+# and a new version migrates its database when it starts.
+ExecStart=/usr/local/bin/goatcounter serve -db "postgresql+host=/run/postgresql dbname=PRODUCTO_stats sslmode=disable" -listen 127.0.0.1:8002 -tls http -base-path /stats -automigrate
 Restart=on-failure
 # It listens on loopback and calls no one.
 IPAddressDeny=any

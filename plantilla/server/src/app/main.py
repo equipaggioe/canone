@@ -25,6 +25,7 @@ from app.routers import (
     problems,
     recovery,
     sms,
+    stats,
     web_push,
     websocket,
 )
@@ -76,6 +77,7 @@ def api_router(
         health.router,
         messages.router,
         problems.router,
+        stats.router,
         websocket.router,
     ):
         api.include_router(router)

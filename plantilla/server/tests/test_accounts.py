@@ -182,6 +182,16 @@ async def test_only_a_superadmin_manages_the_accounts(
     assert (other.disabled_at, other.email) == (None, "otra@example.com")
 
 
+async def test_only_a_superadmin_opens_the_statistics(
+    client: AsyncClient, session: AsyncSession, account: Account, headers: dict[str, str]
+) -> None:
+    """/stats/ opens to a superadmin: 403 to another, 401 to nobody."""
+    assert (await client.get("/api/stats/access", headers=headers)).status_code == 204
+    theirs = await opened(session, account)
+    assert (await client.get("/api/stats/access", headers=theirs)).status_code == 403
+    assert (await client.get("/api/stats/access")).status_code == 401
+
+
 async def test_superadmin_changes_ask_a_fresh_authentication(
     client: AsyncClient, session: AsyncSession, account: Account, headers: dict[str, str]
 ) -> None:

@@ -127,8 +127,9 @@ STATS = {
 STATS_UNIT = "PRODUCTO-stats"
 GOATCOUNTER = Path("/usr/local/bin/goatcounter")
 # What the panel keeps the first time: 25 months, and only the referrer and the browser, which
-# carry no address of the visitor (the flags of collect in settings.go of GoatCounter).
-STATS_SETTINGS = '{"data_retention": 760, "collect": 6}'
+# carry no address of the visitor (the flags of collect in settings.go of GoatCounter). Its
+# dashboard is public, since Caddy lets only a superadmin reach it; its settings ask the password.
+STATS_SETTINGS = '{"data_retention": 760, "collect": 6, "public": "public"}'
 # nat.md, «Caddy»: the PROXY header of the proxy of the provider, only with --proxy.
 PROXY = Path("/etc/caddy/nat/proxy.caddy")
 # The certificates of ca-certificates, which deploy.py checks GitHub against.

@@ -319,11 +319,12 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - El superadministrador cierra las sesiones de otra cuenta por `DELETE /api/accounts/{id}/sessions`, y las de todas menos la que llama, por `DELETE /api/accounts/sessions`.
 - Sobre su propia cuenta, las rutas de `/api/accounts/{id}` y `DELETE /api/account` le responden 403 al superadministrador.
 - Una cuenta sin `role` `superadmin` recibe 403 en `/api/accounts`.
+- `GET /api/stats/access` responde 204 al superadministrador, 403 a otra cuenta y 401 sin sesión: Caddy lo pregunta antes de cada petición al panel de las estadísticas, en `/stats/` ([despliegue.md](despliegue.md#estadísticas)).
 - Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse en ese momento ([ASVS 5.0 §7.5.3](../fuentes/owasp/ASVS_V7_Session_Management.md)).
 - El superadministrador cierra las sesiones de una cuenta o las de todas ([ASVS 5.0 §7.4.5](../fuentes/owasp/ASVS_V7_Session_Management.md)).
 - Si el producto usa la passkey, el superadministrador entra solo con una passkey que verificó al usuario, con el flag UV en los datos del autenticador, y el que se registra con el código de instalación vincula una al registrarse ([NIST SP 800-63B-4 §2.2.1](../fuentes/nist/sp800-63b-4.txt)).
 
-Plantilla: de [plantilla/server/](../plantilla/server/), `schemas/accounts.py`, `routers/accounts.py`, `services/accounts.py`, `superadmin` y `reauthenticated_superadmin` de `dependencies.py`, `tests/test_accounts.py`, `services/registration.py` y `tests/test_registration.py`.
+Plantilla: de [plantilla/server/](../plantilla/server/), `schemas/accounts.py`, `routers/accounts.py`, `services/accounts.py`, `routers/stats.py`, `superadmin` y `reauthenticated_superadmin` de `dependencies.py`, `tests/test_accounts.py`, `services/registration.py` y `tests/test_registration.py`.
 
 ## Token de acceso
 
@@ -503,6 +504,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Cerrar una sesión, por cualquier camino, y la purga de las vencidas llaman una vez a `closing` de `services/cleanup.py`, con cada sesión, antes de borrar su fila | `test_every_close_runs_the_cleanup_of_the_product` y `test_purge_runs_the_cleanup_of_the_product` |
 | Cambiar el correo o el teléfono pone en cero los fallos de su camino de recuperación y lo vuelve a habilitar | `test_new_address_starts_its_recovery_with_no_failures` |
 | Una cuenta sin `role` `superadmin` recibe 403 en `/api/accounts` | `test_only_a_superadmin_manages_the_accounts` |
+| `GET /api/stats/access` responde 204 al superadministrador, 403 a otra cuenta y 401 sin sesión | `test_only_a_superadmin_opens_the_statistics` |
 | Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse | `test_superadmin_changes_ask_a_fresh_authentication` |
 | Sobre su propia cuenta, las rutas de `/api/accounts/{id}` le responden 403 al superadministrador | `test_superadmin_does_not_act_on_itself` |
 | El superadministrador ve las cuentas en páginas, de la más vieja a la más nueva, y las busca con `email` o `phone` exactos | `test_superadmin_finds_the_accounts` |

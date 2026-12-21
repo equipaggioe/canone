@@ -10,6 +10,7 @@
 # Content-Length or cut by request_body, and never reaches the server whole, /downloads/ serves the
 # installers, and each app of mobile/ from /downloads/<name>, the only one also from /downloads/,
 # the log of the landing keeps its pages and the downloads, without the address of the visitor,
+# /stats/ reaches GoatCounter only with the session of a superadmin and stays out of the log,
 # without a landing the root goes to the web, or to the panel without a web, and a path that no
 # piece serves answers 404. Caddy signs its own certificates.
 #
@@ -69,6 +70,8 @@ mkdir -p /var/log/app-stats
 log=/var/log/app-stats/access.log
 # The server answers 200 with the size of the body it read, and logs each request. It sends
 # X-Powered-By, which Caddy takes away, and on /api/cached its own Cache-Control, which Caddy keeps.
+# Its /api/stats/access answers as the server of the template: 204 to the session of a superadmin,
+# here the cookie superadmin, 403 to another, and 401 without one.
 cat > "$work/server.py" <<'EOF'
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -90,6 +93,13 @@ class Handler(BaseHTTPRequestHandler):
     def answer(self) -> None:
         size = self.body()
         print(self.command, self.path, size, file=sys.stderr, flush=True)
+        if self.path == "/api/stats/access":
+            cookie = self.headers.get("Cookie", "")
+            code = 204 if "__Host-session=superadmin" in cookie else 403 if cookie else 401
+            self.send_response(code)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         text = str(size).encode()
         self.send_response(200)
         self.send_header("X-Powered-By", "server")
@@ -105,9 +115,12 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+HTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
 EOF
-python3 "$work/server.py" 2> "$work/server.log" &
+python3 "$work/server.py" 8000 2> "$work/server.log" &
+pids="$pids $!"
+# GoatCounter, on 8002, is the same server, with its own log.
+python3 "$work/server.py" 8002 2> "$work/stats.log" &
 pids="$pids $!"
 caddy run --config "$work/caddy/Caddyfile" > "$work/caddy.log" 2>&1 &
 pids="$pids $!"
@@ -247,6 +260,20 @@ for text in remote_ip client_ip remote_port 203.0.113.9 X-Forwarded-For Forwarde
     if grep -qF "$text" "$log"; then echo "$text in $log"; exit 1; fi
 done
 test "$(stat -c %a "$log")" = 640
+
+step "/stats/ reaches GoatCounter only with the session of a superadmin, and stays out of the log"
+test "$(status https://example.com/stats/)" = 401
+test "$(status -H 'Cookie: __Host-session=user' https://example.com/stats/)" = 403
+test "$(grep -c . "$work/stats.log" || true)" = 0
+fetch -H 'Cookie: __Host-session=superadmin' https://example.com/stats/settings
+headers "$work/clean"
+grep -qix 'x-robots-tag: noindex, nofollow' "$work/clean"
+grep -qx 'GET /stats/settings 0' "$work/stats.log"
+test "$(status -H 'Cookie: __Host-session=superadmin' -d x=1 https://example.com/stats/save)" = 200
+grep -qx 'POST /stats/save 3' "$work/stats.log"
+fetch https://example.com/stats
+grep -qx 'location: /stats/' "$work/clean"
+if grep -qF '"uri":"/stats' "$log"; then echo "/stats in $log"; exit 1; fi
 
 step "Each app of mobile/ downloads from /downloads/<name>, and the only one from /downloads/ too"
 # Writes the paths of install.py for the apps it receives, and reloads Caddy.

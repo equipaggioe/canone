@@ -29,6 +29,16 @@ log {
 # Only a page of the landing, without the extension of a file, or with .html, and a download.
 @uncounted not {
 	path_regexp ^/(downloads/[^/]+|[^.]*|.*\.html)$
-	not path /api/* /web /web/* /panel /panel/*
+	not path /api/* /web /web/* /panel /panel/* /stats /stats/*
 }
 log_skip @uncounted
+# despliegue.md, «Estadísticas»: the panel of GoatCounter, which a request reaches only with the
+# session of a superadmin. GoatCounter serves under /stats, with -base-path.
+redir /stats /stats/
+handle /stats/* {
+	forward_auth 127.0.0.1:8000 {
+		uri /api/stats/access
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:8002
+}

@@ -254,7 +254,7 @@ Estándar: [RFC 8656](../fuentes/rfc/rfc8656.txt).
 - El import entra con una llave de la API de GoatCounter que solo cuenta, cifrada en `/etc/credstore.encrypted/<app>-stats/api_key`. `install.py` la crea de nuevo en cada corrida: una base que trae un respaldo tiene la llave de otra. GoatCounter la toma solo de la variable `GOATCOUNTER_API_KEY`: la unidad la carga como credencial y el proceso la pone en la variable, que no queda en la unidad.
 - El dump de la base de las estadísticas lo hace `<app>-stats-dump.service`, en `/var/lib/<app>-stats-dump/`, y `<app>-backup.service.d/stats.conf` lo suma al respaldo ([Respaldos](#respaldos)). Se restaura con `<app>-stats.service` y `<app>-stats-import.service` detenidos, con `pg_restore --clean --if-exists --single-transaction`, como `<app>_stats`, sobre la base que crea `install.py`, y después se corre `install.py`, que los arranca y le da al import una llave de esa base.
 - Sin landing, con `--without landing`, no hay estadísticas: `install.py` apaga y borra sus unidades y su llave, y su base, su cuenta y su registro quedan hasta `uninstall.py app`.
-- El aviso de privacidad de la landing lo dice ([sveltekit.md](sveltekit.md#proyecto)).
+- Si la landing tiene aviso de privacidad, lo dice ([sveltekit.md](sveltekit.md#proyecto)).
 
 ## Firewall
 

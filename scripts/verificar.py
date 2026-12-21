@@ -8,6 +8,9 @@
 Con --canone comprueba las páginas, la plantilla, los workflows y las comprobaciones de canone, y
 lista aparte, sin contarlas, las filas de comprobaciones/ que están por volver a comprobarse.
 
+Con --repo o --todos lista aparte, sin contarlas, las recomendaciones que el repositorio no sigue:
+una regla que un documento escribe con «debería».
+
 Cada incumplimiento nombra el documento que escribe su regla. Falla con código 1 y la lista de
 incumplimientos. Un incumplimiento que un ADR aceptado del repositorio nombra en «Se aparta de» se
 informa aparte y no cuenta (documentacion.md, «Formato»).
@@ -857,6 +860,16 @@ def legales(superficie: Path) -> list[str]:
     if baja.exists() and not re.search(rf"\bDELETE\s*\(\s*{Q}/api/account{Q}", sin_comentarios(baja.read_text(encoding="utf-8"))):
         fallas.append("plataformas/sveltekit.md: landing/src/routes/delete-account/+page.svelte no borra la cuenta con DELETE /api/account")
     return fallas
+
+
+def recomendaciones(repo: Path) -> list[str]:
+    """Lo que un documento recomienda con «debería» y el repositorio no sigue: no cuenta."""
+    faltan = []
+    landing = repo / "landing"
+    # sveltekit.md, «Proyecto»: la landing debería llevar un aviso de privacidad.
+    if (landing / "package.json").exists() and not any((landing / "src").rglob("Privacy.svelte")):
+        faltan.append("plataformas/sveltekit.md: landing/ no tiene un aviso de privacidad")
+    return faltan
 
 
 def versiones_playwright(repo: Path) -> list[str]:
@@ -2282,6 +2295,11 @@ def main() -> int:
         for falla in fallas:
             if falla in apartados:
                 print(f"  · se aparta por docs/adr/{apartados[falla]}: {falla}")
+        sugeridas = recomendaciones(repo)
+        if sugeridas:
+            print(f"  Recomendaciones que no sigue, que no cuentan: {len(sugeridas)}")
+            for sugerida in sugeridas:
+                print(f"  · {sugerida}")
 
     return 1 if total else 0
 

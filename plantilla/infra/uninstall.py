@@ -42,6 +42,7 @@ FILES = (
     "/etc/ssh/sshd_config.d/PRODUCTO-receiver.conf",
     "/etc/postgresql/17/main/conf.d/PRODUCTO.conf",
     JOURNAL,
+    "/etc/systemd/resolved.conf.d/00-PRODUCTO.conf",
     "/etc/systemd/journal-upload.conf.d/00-PRODUCTO.conf",
     f"{UNITS}/systemd-journal-upload.service.d/PRODUCTO.conf",
     f"{UNITS}/systemd-journal-remote.socket.d/PRODUCTO.conf",
@@ -206,6 +207,8 @@ def remove_app(app: str) -> None:
     systemctl("daemon-reload")
     if journal_changed:
         systemctl("restart", "systemd-journald.service")
+    # despliegue.md, «Firewall»: systemd-resolved goes back to its LLMNR, if it runs.
+    systemctl("try-restart", "systemd-resolved.service")
     systemctl("reload", "caddy.service", "postgresql@17-main.service")
     # install.py: where ssh.socket hands the port to sshd, a reload cannot bind it again.
     systemctl("restart", "ssh.service")

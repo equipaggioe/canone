@@ -72,6 +72,7 @@ TARGETS = {
     "20auto-upgrades": "/etc/apt/apt.conf.d/20auto-upgrades",
     "52automatic-reboot": "/etc/apt/apt.conf.d/52automatic-reboot",
     "journald.conf": "/etc/systemd/journald.conf.d/00-PRODUCTO.conf",
+    "resolved.conf": "/etc/systemd/resolved.conf.d/00-PRODUCTO.conf",
     "postgresql.conf": "/etc/postgresql/17/main/conf.d/PRODUCTO.conf",
 }
 # The files that run, the file that holds the keys of the receivers, and the one that holds the
@@ -86,6 +87,9 @@ DEVELOPMENT = "/etc/PRODUCTO/development"
 # Where the account that administers logs in as the reader.
 HBA = Path("/etc/postgresql/17/main/pg_hba.conf")
 IDENT = Path("/etc/postgresql/17/main/pg_ident.conf")
+# despliegue.md, «Firewall»: the daemon of mDNS that some images bring, and its units.
+AVAHI = Path("/usr/lib/systemd/system/avahi-daemon.service")
+AVAHI_UNITS = ("avahi-daemon.socket", "avahi-daemon.service")
 # The files of coturn and its ports, only with --turn.
 TURN = {"turnserver.conf": "/etc/turnserver.conf", "turn.nft": "/etc/nftables.d/turn.nft"}
 # Postfix, its port and the program that hands its mail to the app, only with --mail.
@@ -941,6 +945,11 @@ def main() -> None:
     # despliegue.md, «Firewall»: what comes in is denied unless the ruleset lists it.
     subprocess.run(["systemctl", "enable", "nftables.service"], check=True)
     subprocess.run(["systemctl", "reload-or-restart", "nftables.service"], check=True)
+    # despliegue.md, «Firewall»: no LLMNR nor mDNS. systemd-resolved reads resolved.conf when it
+    # starts, and only if it runs; avahi-daemon, which some images bring, answers mDNS too.
+    subprocess.run(["systemctl", "try-restart", "systemd-resolved.service"], check=True)
+    if AVAHI.exists():
+        subprocess.run(["systemctl", "disable", "--now", *AVAHI_UNITS], check=True)
     # despliegue.md, «PostgreSQL»: each role logs in by peer, from the account of its name.
     create_database(app, arguments.extension)
     allow_reader(app, admin)

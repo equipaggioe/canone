@@ -317,4 +317,5 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0310](0310-las-estadisticas-de-la-landing-se-cuentan-en-el-servidor-sin-la-direccion-del-visitante.md) | Las estadísticas de la landing se cuentan en el servidor, sin la dirección del visitante | `despliegue.md`, `sveltekit.md`, `stack.md` y `plantilla/infra/` |
 | [0311](0311-el-aviso-de-privacidad-de-la-landing-es-una-recomendacion.md) | El aviso de privacidad de la landing es una recomendación | `sveltekit.md`, `despliegue.md` y `verificar.py` |
 | [0312](0312-el-servidor-recibe-correo-en-direcciones-de-equipaggio-y-lo-toma-en-received-mail-py.md) | El servidor recibe correo en direcciones de Equipaggio y lo toma en `received_mail.py` | `fastapi.md`, la plantilla del servidor y `verificar.py` |
+| [0313](0313-la-maquina-no-responde-llmnr-ni-mdns.md) | La máquina no responde LLMNR ni mDNS | `despliegue.md` y `plantilla/infra/` |
 | [0314](0314-el-firewall-del-proveedor-abre-los-mismos-puertos-que-el-de-la-maquina.md) | El firewall del proveedor abre los mismos puertos que el de la máquina | `despliegue.md` |

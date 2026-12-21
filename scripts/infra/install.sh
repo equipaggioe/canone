@@ -7,9 +7,10 @@
 # of --mobile downloads from its path, and
 # without a landing its root goes to the web, or to the panel without a web; credentials.py
 # encrypts each field where its unit loads it; Valkey opens only its socket, for the group of the
-# app, with its maxmemory; root has no password, and an account of the app does not administer; and
-# a name of the app that would make an account systemd does not take fails; the keys of the
-# account live in a file of root, and a weak key fails.
+# app, with its maxmemory; systemd-resolved answers neither LLMNR nor mDNS; root has no password,
+# and an account of the app does not administer; and a name of the app that would make an account
+# systemd does not take fails; the keys of the account live in a file of root, and a weak key
+# fails.
 # install.py runs as root, with an account that already administers, so it asks no password.
 #
 #     sh install.sh <canone>
@@ -183,6 +184,11 @@ test "$(setting maxmemory-policy)" = noeviction
 test "$(systemctl is-enabled valkey-server.service || true)" = disabled
 test "$(systemctl is-active valkey-server.service || true)" = inactive
 test "$(sysctl -n vm.overcommit_memory)" = 1
+
+step "systemd-resolved answers neither LLMNR nor mDNS"
+config=$(systemd-analyze cat-config systemd/resolved.conf)
+echo "$config" | grep -qx 'LLMNR=no'
+echo "$config" | grep -qx 'MulticastDNS=no'
 
 step "The keys of the account live in a file of root, and a weak key fails"
 test "$(stat -c '%U %a' /etc/ssh/authorized_keys/operador)" = "root 644"

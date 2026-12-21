@@ -1,6 +1,6 @@
 # ADR-0314 · El firewall del proveedor abre los mismos puertos que el de la máquina
 
-- **Estado:** Aceptada. El usuario lo pidió (2026-12-21): si es una elección, que se agregue
+- **Estado:** Reemplazada por [ADR-0315](0315-el-firewall-del-proveedor-deja-entrar-todo-y-filtra-solo-el-de-la-maquina.md)
 - **Fecha:** 2026-12-21
 - **Alcance:** [`despliegue.md`](../plataformas/despliegue.md)
 

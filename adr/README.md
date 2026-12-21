@@ -319,3 +319,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0312](0312-el-servidor-recibe-correo-en-direcciones-de-equipaggio-y-lo-toma-en-received-mail-py.md) | El servidor recibe correo en direcciones de Equipaggio y lo toma en `received_mail.py` | `fastapi.md`, la plantilla del servidor y `verificar.py` |
 | [0313](0313-la-maquina-no-responde-llmnr-ni-mdns.md) | La máquina no responde LLMNR ni mDNS | `despliegue.md` y `plantilla/infra/` |
 | [0314](0314-el-firewall-del-proveedor-abre-los-mismos-puertos-que-el-de-la-maquina.md) | El firewall del proveedor abre los mismos puertos que el de la máquina | `despliegue.md` |
+| [0315](0315-el-firewall-del-proveedor-deja-entrar-todo-y-filtra-solo-el-de-la-maquina.md) | El firewall del proveedor deja entrar todo, y filtra solo el de la máquina | `despliegue.md` |

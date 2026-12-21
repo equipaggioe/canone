@@ -266,7 +266,7 @@ Estándar: NIST SP 800-41 Rev. 1, [*Guidelines on Firewalls and Firewall Policy*
 - Entran el 22 y el 80 por TCP, y el 443 por TCP y por UDP, el del HTTP/3 de Caddy. Con TURN entran también los puertos de «Coturn»; con `--mail`, el 25 por TCP, el de «Correo», y con `--central`, el 51820 por UDP, el del túnel de «Registros», y el 19532 por TCP solo desde ese túnel.
 - Lo que sale no se filtra: la app habla con dominios de terceros, cuyas direcciones cambian.
 - De ICMPv6 entra lo que el [RFC 4890 §4.4.1 y §4.4.2](https://www.rfc-editor.org/rfc/rfc4890.txt) no deja descartar, y de ICMPv4, el tipo 3 y el ping, como en IPv6: la máquina no tiene una red interna que esconder.
-- Si el proveedor filtra además con un firewall propio, fuera de la máquina, ese firewall abre los mismos puertos que esta sección abre a internet, y ningún otro ([NIST SP 800-41 §5.1](../fuentes/nist/sp800-41r1.txt), [ADR-0314](../adr/0314-el-firewall-del-proveedor-abre-los-mismos-puertos-que-el-de-la-maquina.md)).
+- Si el proveedor filtra además con un firewall propio, fuera de la máquina, ese firewall deja entrar todo: filtra solo el de la máquina ([NIST SP 800-41 §3.4](../fuentes/nist/sp800-41r1.txt), [ADR-0315](../adr/0315-el-firewall-del-proveedor-deja-entrar-todo-y-filtra-solo-el-de-la-maquina.md)).
 - Lo que entra se descarta salvo lo que deja entrar esta sección, con las mismas reglas en IPv4 y en IPv6 ([NIST SP 800-41 §4](../fuentes/nist/sp800-41r1.txt), [§4.1.2](../fuentes/nist/sp800-41r1.txt) y [§4.1.3](../fuentes/nist/sp800-41r1.txt)).
 - Entran solo TCP, UDP e ICMP ([NIST SP 800-41 §4.1](../fuentes/nist/sp800-41r1.txt)).
 - De ICMP entran solo los tipos que nombra esta sección ([NIST SP 800-41 §4.1.4](../fuentes/nist/sp800-41r1.txt)).

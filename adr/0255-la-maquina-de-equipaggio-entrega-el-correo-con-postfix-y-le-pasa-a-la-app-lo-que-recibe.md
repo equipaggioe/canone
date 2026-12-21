@@ -4,8 +4,8 @@
   Postfix de Debian con `install.py --mail`, su `main.cf` y su `master.cf`, el 25 con `mail.nft`,
   `smtp_discard_ehlo_keywords = dsn` y un certificado propio para STARTTLS. El 2026-11-28, también
   por el desarrollador: Postfix le pasa lo que recibe a un programa que lo manda a la API con un
-  secreto de `install.py`. Los puntos marcados *(propuesta)* se eligieron al construirlo, sin
-  preguntar.
+  secreto de `install.py`. Los puntos 4 a 7 se eligieron al construirlo, sin
+  preguntar, y el usuario los confirmó el 2026-12-21.
 - **Fecha:** 2026-11-28
 - **Alcance:** [`plataformas/despliegue.md`](../plataformas/despliegue.md), «Correo», «Configuración»,
   «Firewall» y «Máquina»; `install.py`, `packages.py`, `credentials.py`, `uninstall.py`, `main.cf`,
@@ -32,11 +32,11 @@ Canone no tiene una unidad para un proceso que escucha en un puerto, como el ser
 3. Postfix recibe en el 25 solo el correo para `<host>`, y se lo pasa a la app por loopback: un
    programa de `install.py` lo manda a la API con un secreto que genera `install.py`. Nada en
    Python abre el 25.
-4. *(propuesta)* Un solo host: Postfix se presenta con él, y es el dominio de los avisos y de los
+4. Un solo host: Postfix se presenta con él, y es el dominio de los avisos y de los
    rebotes. El PTR de la máquina, su registro A y su MX nombran lo mismo.
-5. *(propuesta)* Postfix envía solo por IPv4.
-6. *(propuesta)* El certificado de STARTTLS es el de `ssl-cert`.
-7. *(propuesta)* El programa manda el mensaje a `POST /api/email-notices`, como `message/rfc822`,
+5. Postfix envía solo por IPv4.
+6. El certificado de STARTTLS es el de `ssl-cert`.
+7. El programa manda el mensaje a `POST /api/email-notices`, como `message/rfc822`,
    con `X-Original-To`, y sale con 75 si la app no responde con 2xx.
 
 ## Consecuencias

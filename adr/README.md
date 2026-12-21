@@ -314,3 +314,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0307](0307-el-tope-de-memoria-de-los-runners-lo-elige-cada-maquina.md) | El tope de memoria de los runners lo elige cada máquina | `runner.md`, `runner.py` y `runner.ps1` |
 | [0308](0308-se-comprueba-cuando-hace-falta-y-una-fila-de-otra-version-no-se-descarta.md) | Se comprueba cuando hace falta, y una fila de otra versión no se descarta | Canone |
 | [0309](0309-una-fila-de-stack-md-empieza-con-el-nombre-del-software.md) | Una fila de `stack.md` empieza con el nombre del software | `stack.md`, `comprobaciones/` y `verificar.py` |
+| [0310](0310-las-estadisticas-de-la-landing-se-cuentan-en-el-servidor-sin-la-direccion-del-visitante.md) | Las estadísticas de la landing se cuentan en el servidor, sin la dirección del visitante | `despliegue.md`, `sveltekit.md`, `stack.md` y `plantilla/infra/` |

@@ -1,11 +1,11 @@
-r"""Undo what install.py, credentials.py, deploy.py, packages.py, swap.py and uv.py leave.
+r"""Undo what install.py, credentials.py, deploy.py and the installers of the machine leave.
 
     sudo python3 uninstall.py <app> database|app|machine [--dry-run]
 
 database drops the database, its roles, their credentials and the files of the users, and stops
 what uses them: install.py creates them again. app also takes every file, unit, account and
-folder of the app. machine also takes the swap, uv, the files install.py writes for the whole
-machine and the journal tunnel. --dry-run prints what it would do, and does nothing.
+folder of the app, with the database of its statistics. machine also takes the swap, uv,
+GoatCounter, the files install.py writes for the whole machine and the journal tunnel. --dry-run prints what it would do, and does nothing.
 
 The packages stay, with the files install.py overwrote in them, like the Caddyfile or
 nftables.conf: what the image brought is not known. To leave the machine as the provider delivers
@@ -47,6 +47,10 @@ FILES = (
     f"{UNITS}/systemd-journal-remote.socket.d/PRODUCTO.conf",
     f"{UNITS}/systemd-journal-remote.service.d/PRODUCTO.conf",
     "/etc/tmpfiles.d/PRODUCTO-central.conf",
+    "/etc/sysusers.d/PRODUCTO-stats.conf",
+    "/etc/tmpfiles.d/PRODUCTO-stats.conf",
+    "/var/log/PRODUCTO-stats",
+    "/var/lib/PRODUCTO-stats-dump",
     "/usr/local/lib/PRODUCTO",
     "/usr/local/sbin/PRODUCTO-deploy",
     "/usr/local/sbin/PRODUCTO-database",
@@ -71,6 +75,7 @@ MACHINE = (
     "/etc/caddy/nat",
     "/usr/local/bin/uv",
     "/root/.cache/uv",
+    "/usr/local/bin/goatcounter",
 )
 # The tunnel of --logs, and the end and the receiver of --central, which install.py enables.
 TUNNEL = (
@@ -183,6 +188,10 @@ def remove_app(app: str) -> None:
     """Disable and delete the units, sites, files, credentials and accounts of the app."""
     units = [path.name for path in owned(UNITS, app) if path.is_file()] + instances(app)
     systemctl("disable", "--now", f"valkey-server@{app}.service", *units)
+    # despliegue.md, «Estadísticas»: the database of GoatCounter, apart from the one of the app.
+    if shutil.which("psql") is not None:
+        drop("DATABASE", (f"{app}_stats",), "pg_database", "datname")
+        drop("ROLE", (f"{app}_stats",), "pg_roles", "rolname")
     for path in [*owned(UNITS, app), *owned(SITES, app), *owned(CREDENTIALS, app)]:
         delete(path)
     journal = Path(JOURNAL.replace("PRODUCTO", app))
@@ -191,7 +200,7 @@ def remove_app(app: str) -> None:
     journal_changed = journal.exists()
     for name in FILES:
         delete(Path(name.replace("PRODUCTO", app)))
-    for account in (app, f"{app}_owner", f"{app}-receiver"):
+    for account in (app, f"{app}_owner", f"{app}-receiver", f"{app}_stats"):
         if subprocess.run(["id", account], capture_output=True, check=False).returncode == 0:
             run("userdel", account)
     systemctl("daemon-reload")

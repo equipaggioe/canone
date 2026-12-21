@@ -1,6 +1,6 @@
 # ADR-0292 · Las estadísticas de uso son de Umami v3, en las máquinas propias, y anónimas
 
-- **Estado:** Aceptada el 2026-12-10 por el desarrollador. El punto 5 es *(propuesta)*
+- **Estado:** Reemplazada por [ADR-0310](0310-las-estadisticas-de-la-landing-se-cuentan-en-el-servidor-sin-la-direccion-del-visitante.md)
 - **Fecha:** 2026-12-10
 - **Alcance:** `transversal.md`, `stack.md`, `despliegue.md` y los clientes: landing, web, panel y
   apps

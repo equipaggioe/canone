@@ -161,6 +161,15 @@ jobs:
       - run: apt-get update && apt-get install --yes --no-install-recommends ca-certificates curl python3
       - run: sh scripts/infra/uv.sh "$PWD"
 
+  goatcounter:
+    runs-on: ubuntu-latest
+    # The Python of Debian 13 runs goatcounter.py, which downloads GoatCounter from GitHub.
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update && apt-get install --yes --no-install-recommends ca-certificates curl python3
+      - run: sh scripts/infra/goatcounter.sh "$PWD"
+
   packages:
     runs-on: ubuntu-latest
     # The apt of Debian 13 installs each package packages.py names.
@@ -185,7 +194,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [install.sh, install-logs.sh, mail.sh, central.sh, deploy.sh, backup.sh, uninstall.sh, java.sh, browser.sh]
+        script: [install.sh, install-logs.sh, mail.sh, central.sh, deploy.sh, backup.sh, uninstall.sh, java.sh, browser.sh, stats.sh]
     steps:
       - uses: actions/checkout@v7
       # install.py asks for as much swap as memory, and the machine sees those of the runner.
@@ -215,6 +224,10 @@ jobs:
           ${{ matrix.script == 'java.sh' && '--java ping' || '' }}
           ${{ matrix.script == 'mail.sh' && '--mail mail.demo.example' || '' }}
           ${{ matrix.script == 'central.sh' && '--central' || '' }}
+      # despliegue.md, «Estadísticas»: install.py with a landing needs GoatCounter, from its release.
+      - run: >-
+          sudo systemd-nspawn --directory=/var/lib/machines/machine --bind-ro="$PWD:/canone"
+          python3 /canone/plantilla/infra/goatcounter.py
       # java.md: the piece of java.sh, built outside the machine with the JDK of the CI, as
       # release.yml builds it.
       - if: matrix.script == 'java.sh'

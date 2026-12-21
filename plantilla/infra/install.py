@@ -27,6 +27,11 @@ reaches it from that address, one --proxy for each; without it, Caddy takes none
 
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
+With a landing, GoatCounter counts its pages and downloads from the log of Caddy, with the binary
+of goatcounter.py. The first time it creates its site and the user of its panel, and prints the
+password; afterwards the panel holds its settings. Without a landing, its units go and its data
+stays.
+
 From canone: plataformas/despliegue.md, and plataformas/nat.md behind a NAT.
 """
 
@@ -39,10 +44,12 @@ import pwd
 import re
 import secrets
 import shutil
+import socket
 import subprocess
+import time
 from pathlib import Path
 
-from database import create_database
+from database import create_database, psql
 
 HERE = Path(__file__).parent
 UNITS = Path("/etc/systemd/system")
@@ -110,6 +117,18 @@ CENTRAL = {
 }
 RECEIVER = Path("/usr/lib/systemd/systemd-journal-remote")
 PEERS_UNIT = "PRODUCTO-peers."
+# despliegue.md, «Estadísticas»: the account, the folder of the log and the backup of GoatCounter,
+# only with a landing. Its units are PRODUCTO-stats*.
+STATS = {
+    "stats-sysusers.conf": "/etc/sysusers.d/PRODUCTO-stats.conf",
+    "stats-tmpfiles.conf": "/etc/tmpfiles.d/PRODUCTO-stats.conf",
+    "stats-backup.conf": f"{UNITS}/PRODUCTO-backup.service.d/stats.conf",
+}
+STATS_UNIT = "PRODUCTO-stats"
+GOATCOUNTER = Path("/usr/local/bin/goatcounter")
+# What the panel keeps the first time: 25 months, and only the referrer and the browser, which
+# carry no address of the visitor (the flags of collect in settings.go of GoatCounter).
+STATS_SETTINGS = '{"data_retention": 760, "collect": 6}'
 # nat.md, «Caddy»: the PROXY header of the proxy of the provider, only with --proxy.
 PROXY = Path("/etc/caddy/nat/proxy.caddy")
 # The certificates of ca-certificates, which deploy.py checks GitHub against.
@@ -597,6 +616,75 @@ def check_central(arguments: argparse.Namespace) -> None:
         )
 
 
+def goatcounter(app: str, *arguments: str) -> None:
+    """Run goatcounter db with arguments on the database of the statistics, as its account."""
+    database = f"postgresql+host=/run/postgresql dbname={app}_stats sslmode=disable"
+    command = ["runuser", "-u", f"{app}_stats", "--", str(GOATCOUNTER), "db", *arguments]
+    subprocess.run([*command, "-db", database], stdout=subprocess.DEVNULL, cwd="/", check=True)
+
+
+def install_stats(app: str, domain: str, admin: str) -> None:
+    """Create the database, the site and the panel of the statistics, and the key of the import."""
+    database = f"{app}_stats"
+    psql(
+        f"SELECT 'CREATE ROLE {database} LOGIN' WHERE NOT EXISTS "
+        f"(SELECT FROM pg_roles WHERE rolname = '{database}') \\gexec\n"
+        f"SELECT 'CREATE DATABASE {database} OWNER {database} TEMPLATE template0 "
+        "ENCODING ''UTF8'' LOCALE ''C.UTF-8''' "
+        f"WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '{database}') \\gexec\n"
+    )
+    # -createdb creates the tables in a database that has none.
+    goatcounter(app, "migrate", "all", "-createdb")
+    # despliegue.md, «Estadísticas»: the panel holds the settings after the first time.
+    if psql("SELECT count(*) FROM sites;", database).strip() == "0":
+        email, password = f"{admin}@{domain}", secrets.token_urlsafe(18)
+        # With =: a password that starts with - would be read as a flag.
+        user = [f"-user.email={email}", f"-user.password={password}"]
+        goatcounter(app, "create", "site", f"-vhost={domain}", *user)
+        psql(f"UPDATE sites SET settings = settings || '{STATS_SETTINGS}'::jsonb;", database)
+        print(f"The panel of the statistics: {email}, with the password {password}")
+    # A new key on each run: a database that a backup brought back has the key of another one.
+    psql("DELETE FROM api_tokens WHERE name = 'import';", database)
+    user = psql("SELECT min(user_id) FROM users;", database).strip()
+    goatcounter(app, "create", "apitoken", "-user", user, "-perm", "count", "-name", "import")
+    token = psql("SELECT token FROM api_tokens WHERE name = 'import';", database).strip()
+    target = CREDENTIALS / f"{app}-stats" / "api_key"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["systemd-creds", "encrypt", "--name=api_key", "-", str(target)],
+        input=token,
+        text=True,
+        check=True,
+    )
+
+
+def wait_stats(unit: str) -> None:
+    """Wait until GoatCounter answers on its port, for 30 seconds."""
+    for _ in range(30):
+        try:
+            socket.create_connection(("127.0.0.1", 8002), 1).close()
+            return
+        except OSError:
+            time.sleep(1)
+    raise SystemExit(f"GoatCounter does not answer on 127.0.0.1:8002: see journalctl -u {unit}.")
+
+
+def remove_stats(app: str) -> None:
+    """Stop and delete the units of the statistics of a machine without a landing.
+
+    Their database, their account and their log stay, until uninstall.py app.
+    """
+    prefix = STATS_UNIT.replace("PRODUCTO", app)
+    units = sorted(UNITS.glob(f"{prefix}*.service"))
+    if units:
+        names = [unit.name for unit in units]
+        subprocess.run(["systemctl", "disable", "--now", *names], check=True)
+    for unit in units:
+        unit.unlink()
+    Path(STATS["stats-backup.conf"].replace("PRODUCTO", app)).unlink(missing_ok=True)
+    shutil.rmtree(CREDENTIALS / f"{prefix}", ignore_errors=True)
+
+
 def write_proxy(proxies: list[ipaddress.IPv4Network | ipaddress.IPv6Network]) -> None:
     """Write the PROXY header of Caddy for the proxies, or delete it without them."""
     # nat.md, «Caddy»: without --proxy, nobody puts a header in front, and Caddy reads none.
@@ -693,6 +781,9 @@ def main() -> None:
         raise SystemExit("openjdk-21-jre-headless is not installed, and --java needs it.")
     if arguments.browser and not CHROMIUM.is_file():
         raise SystemExit("chromium-headless-shell is not installed, and --browser needs it.")
+    stats = "landing" not in arguments.without
+    if stats and not GOATCOUNTER.is_file():
+        raise SystemExit("GoatCounter is not installed, and the landing needs it: goatcounter.py.")
     check_logs(arguments)
     check_central(arguments)
     check_tasks(arguments.task + arguments.browser, arguments.worker)
@@ -778,6 +869,9 @@ def main() -> None:
         skipped += (WORKER_UNIT,)
     if not arguments.central:
         skipped += (PEERS_UNIT,)
+    if not stats:
+        skipped += (STATS_UNIT,)
+        remove_stats(app)
     if "landing" not in arguments.without or not entry:
         skipped += (ROOT_SITE,)
     # despliegue.md, «Caddy»: the sites of the app are only those of this run. What an earlier run
@@ -809,6 +903,9 @@ def main() -> None:
     triggers += install_tasks(app, TASK_UNIT, arguments.task)
     triggers += install_tasks(app, BROWSER_UNIT, arguments.browser)
     install_workers(app, arguments.worker)
+    if stats:
+        for name, target in STATS.items():
+            write(HERE / name, Path(target.replace("PRODUCTO", app)), values)
     subprocess.run(["systemd-sysusers"], check=True)
     # Postfix hands the mail for the machine to the app, and its program holds the secret.
     if arguments.mail:
@@ -836,6 +933,9 @@ def main() -> None:
         for suffix in ("service", "path"):
             (UNITS / f"{PEERS_UNIT.replace('PRODUCTO', app)}{suffix}").unlink(missing_ok=True)
     subprocess.run(["systemd-tmpfiles", "--create", f"/etc/tmpfiles.d/{app}.conf"], check=True)
+    if stats:
+        tmpfiles = STATS["stats-tmpfiles.conf"].replace("PRODUCTO", app)
+        subprocess.run(["systemd-tmpfiles", "--create", tmpfiles], check=True)
     subprocess.run(["sysctl", "--system"], check=True)
     # despliegue.md, «Firewall»: what comes in is denied unless the ruleset lists it.
     subprocess.run(["systemctl", "enable", "nftables.service"], check=True)
@@ -864,6 +964,17 @@ def main() -> None:
     subprocess.run(["systemctl", "enable", "--now", *triggers], check=True)
     # A Caddy that a broken site left stopped starts with the sites of this run.
     subprocess.run(["systemctl", "reload-or-restart", "caddy.service"], check=True)
+    # despliegue.md, «Estadísticas»: after Caddy, which opens the log the import follows. They
+    # restart with the key of this run, and with the binary goatcounter.py left.
+    if stats:
+        install_stats(app, arguments.domain, admin)
+        server, reader = f"{app}-stats.service", f"{app}-stats-import.service"
+        subprocess.run(["systemctl", "enable", server, reader], check=True)
+        subprocess.run(["systemctl", "restart", server], check=True)
+        # The import follows the log from its end: started before GoatCounter answers, it ends and
+        # starts again, and what Caddy writes meanwhile is not counted.
+        wait_stats(server)
+        subprocess.run(["systemctl", "restart", reader], check=True)
     if arguments.turn:
         subprocess.run(["systemctl", "enable", "coturn.service"], check=True)
         subprocess.run(["systemctl", "restart", "coturn.service"], check=True)

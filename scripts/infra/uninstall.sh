@@ -1,8 +1,9 @@
 #!/bin/sh
 # Runs uninstall.py on a Debian 13 that install.py set up, one level at a time and installing again
 # after each: database drops the database, its roles, their credentials and its line of pg_hba, and
-# keeps the rest of the app; app takes every unit, site, credential, account and folder of the app;
-# machine takes the swap, uv and the files install.py writes for the whole machine, keeps the
+# keeps the rest of the app; app takes every unit, site, credential, account and folder of the app,
+# with the database of its statistics; machine takes the swap, uv, GoatCounter and the files
+# install.py writes for the whole machine, keeps the
 # packages and what install.py overwrote in them, and install.py runs again on it. A reinstall that
 # does not change the configuration of journald does not restart it. Every level
 # keeps the account that administers, its keys and 00-<app>.conf, and root locked.
@@ -75,22 +76,26 @@ step "app takes every unit, site, credential, account and folder of the app"
 uninstall app
 test -z "$(find /etc/systemd/system /etc/caddy/sites /etc/credstore.encrypted -name 'demo*')"
 for path in /etc/demo /srv/demo /var/lib/demo /usr/local/lib/demo /usr/local/sbin/demo-deploy /usr/local/sbin/demo-database /etc/sysusers.d/demo.conf \
-    /etc/valkey/valkey-demo.conf /etc/ssh/sshd_config.d/demo-receiver.conf; do
+    /etc/valkey/valkey-demo.conf /etc/ssh/sshd_config.d/demo-receiver.conf /var/log/demo-stats \
+    /var/lib/demo-stats-dump /etc/sysusers.d/demo-stats.conf /etc/tmpfiles.d/demo-stats.conf; do
     test ! -e "$path"
 done
-for account in demo demo_owner demo-receiver; do fails id "$account"; done
+for account in demo demo_owner demo-receiver demo_stats; do fails id "$account"; done
 test "$(systemctl is-active valkey-server@demo.service || true)" != active
-test -z "$(sql "SELECT 1 FROM pg_database WHERE datname = 'demo'")"
+test -z "$(sql "SELECT 1 FROM pg_database WHERE datname IN ('demo', 'demo_stats')")"
+test -z "$(sql "SELECT 1 FROM pg_roles WHERE rolname = 'demo_stats'")"
 kept
 sshd -t
 
-step "machine takes uv and the files of install.py for the machine, and keeps the packages"
+step "machine takes uv, GoatCounter and the files of install.py for the machine, and keeps the packages"
 install
 # What uv.py leaves; this machine has no network to download it.
 touch /usr/local/bin/uv
+# What goatcounter.py left before the machine booted, which install.py needs again.
+cp /usr/local/bin/goatcounter "$work/goatcounter"
 uninstall machine
-for path in /usr/local/bin/uv /etc/apt/apt.conf.d/52automatic-reboot /etc/sysctl.d/valkey.conf \
-    /etc/demo /srv/demo; do
+for path in /usr/local/bin/uv /usr/local/bin/goatcounter /etc/apt/apt.conf.d/52automatic-reboot \
+    /etc/sysctl.d/valkey.conf /etc/demo /srv/demo; do
     test ! -e "$path"
 done
 for name in caddy postgresql valkey-server nftables unattended-upgrades python3 sudo; do
@@ -106,6 +111,7 @@ step "and install.py installs the app again on it"
 # Each level restarted journald, and systemd allows five starts in ten seconds: a machine is not
 # uninstalled and installed five times in that time, the test is.
 sleep 10
+cp "$work/goatcounter" /usr/local/bin/goatcounter
 install
 test "$(sql "SELECT 1 FROM pg_database WHERE datname = 'demo'")" = 1
 test "$(sysctl -n vm.overcommit_memory)" = 1

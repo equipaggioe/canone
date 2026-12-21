@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs a backup on a Debian 13 that install.py set up, asked by a receiver in another namespace
-# with plantilla/receiver/backup.sh: without the tunnel nothing starts, the receiver keeps the dump
-# and the files and the server cannot delete them, the key of the receiver opens no shell nor
+# with plantilla/receiver/backup.sh: without the tunnel nothing starts, the receiver keeps the dump,
+# the files and the dump of the statistics and the server cannot delete them, the key of the receiver opens no shell nor
 # another tunnel, a backup cut in the middle does not stop the next, a backup cut by its time limit
 # fails, what restic restores goes back on the database install.py creates, the receiver forgets
 # a backup older than a year, and its check fails without a pack of its copy. The receiver logs
@@ -151,6 +151,8 @@ runuser -u demo_owner -- pg_restore --single-transaction --dbname=demo "$work/re
 runuser -u demo_owner -- psql -X -v ON_ERROR_STOP=1 --dbname=demo -c ANALYZE
 test "$(runuser -u demo_owner -- psql -XAt --dbname=demo -c "SELECT name FROM place")" = "first-$$"
 test "$(cat "$work/restore/var/lib/demo/files/one")" = "file-$$"
+# despliegue.md, «Estadísticas»: with the landing, the dump of its statistics too.
+test -s "$work/restore/var/lib/demo-stats-dump/demo_stats.dump"
 
 step "The receiver forgets a backup older than a year"
 receptora env RESTIC_PASSWORD_FILE="$work/password" restic --no-cache --repo "$repo/demo" backup --quiet --host old --time "2020-01-01 00:00:00" /etc/hostname

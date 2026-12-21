@@ -9,6 +9,7 @@
 # no-store unless the server set its own Cache-Control, a body over its limit gets 413, by its
 # Content-Length or cut by request_body, and never reaches the server whole, /downloads/ serves the
 # installers, and each app of mobile/ from /downloads/<name>, the only one also from /downloads/,
+# the log of the landing keeps its pages and the downloads, without the address of the visitor,
 # without a landing the root goes to the web, or to the panel without a web, and a path that no
 # piece serves answers 404. Caddy signs its own certificates.
 #
@@ -63,6 +64,9 @@ for piece in web panel landing; do
 done
 mkdir -p /srv/app/downloads
 echo installer > /srv/app/downloads/desktop-linux.bin
+# despliegue.md, «Estadísticas»: the folder of the log of the landing, which tmpfiles.d creates.
+mkdir -p /var/log/app-stats
+log=/var/log/app-stats/access.log
 # The server answers 200 with the size of the body it read, and logs each request. It sends
 # X-Powered-By, which Caddy takes away, and on /api/cached its own Cache-Control, which Caddy keeps.
 cat > "$work/server.py" <<'EOF'
@@ -222,6 +226,27 @@ if grep -q 'POST /api/chunked 1000001' "$work/server.log"; then exit 1; fi
 
 step "/downloads/ serves the installers"
 test "$(https https://example.com/downloads/desktop-linux.bin)" = installer
+
+step "The log of the landing has its pages and the downloads, without the address of the visitor"
+mkdir -p /srv/app/current/landing/_app
+echo 'x' > /srv/app/current/landing/_app/start.js
+https -o /dev/null -H 'X-Forwarded-For: 203.0.113.9' -H 'Forwarded: for=203.0.113.9' \
+    -H 'X-Real-IP: 203.0.113.9' -H 'Cookie: __Host-session=secret' \
+    -H 'Authorization: Bearer secret' -H 'Referer: https://l.facebook.com/' \
+    'https://example.com/help?utm_source=whatsapp'
+https -o /dev/null https://example.com/privacy.html
+https -o /dev/null https://example.com/_app/start.js
+https -o /dev/null https://example.com/web/
+https -o /dev/null https://example.com/api/ping
+grep -qF '"uri":"/help?utm_source=whatsapp"' "$log"
+grep -qF '"Referer":["https://l.facebook.com/"]' "$log"
+grep -qF '"uri":"/privacy.html"' "$log"
+grep -qF '"uri":"/downloads/desktop-linux.bin"' "$log"
+for text in remote_ip client_ip remote_port 203.0.113.9 X-Forwarded-For Forwarded X-Real-Ip \
+    Cookie Authorization secret '"uri":"/_app' '"uri":"/web' '"uri":"/api' '"uri":"/panel'; do
+    if grep -qF "$text" "$log"; then echo "$text in $log"; exit 1; fi
+done
+test "$(stat -c %a "$log")" = 640
 
 step "Each app of mobile/ downloads from /downloads/<name>, and the only one from /downloads/ too"
 # Writes the paths of install.py for the apps it receives, and reloads Caddy.

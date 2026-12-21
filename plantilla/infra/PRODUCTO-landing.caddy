@@ -3,3 +3,32 @@ handle {
 	# Only the landing is public.
 	header X-Robots-Tag "index, follow"
 }
+# despliegue.md, «Estadísticas»: GoatCounter counts the pages of the landing and the downloads from
+# this log, which keeps no address of the visitor. The log goes to a file of its own, not to the
+# journal, and lasts two days at most.
+log {
+	output file /var/log/PRODUCTO-stats/access.log {
+		mode 0640
+		roll_interval 24h
+		roll_keep 1
+	}
+	format filter {
+		wrap json
+		fields {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers>X-Forwarded-For delete
+			request>headers>Forwarded delete
+			request>headers>X-Real-Ip delete
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+		}
+	}
+}
+# Only a page of the landing, without the extension of a file, or with .html, and a download.
+@uncounted not {
+	path_regexp ^/(downloads/[^/]+|[^.]*|.*\.html)$
+	not path /api/* /web /web/* /panel /panel/*
+}
+log_skip @uncounted

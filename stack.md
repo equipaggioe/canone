@@ -96,7 +96,7 @@ Página: [postgres.md](plataformas/postgres.md). PostgreSQL y PostGIS son los de
 
 ## Despliegue
 
-Página: [despliegue.md](plataformas/despliegue.md). Cada programa es el de los paquetes de Debian 13, salvo Caddy, que sale de su repositorio APT, y rest-server, que sale de su release de GitHub y corre en la receptora y en el CI.
+Página: [despliegue.md](plataformas/despliegue.md). Cada programa es el de los paquetes de Debian 13, salvo Caddy, que sale de su repositorio APT, y GoatCounter y rest-server, que salen de su release de GitHub; rest-server corre en la receptora y en el CI.
 
 | Se usa | Versión | Para |
 | :--- | :--- | :--- |
@@ -113,6 +113,7 @@ Página: [despliegue.md](plataformas/despliegue.md). Cada programa es el de los 
 | WireGuard | 1.0.20210914 | [Registros](plataformas/despliegue.md#registros) |
 | restic | 0.18.0 | [Respaldos](plataformas/despliegue.md#respaldos) |
 | rest-server | 0.15.0 | [Respaldos](plataformas/despliegue.md#respaldos) |
+| GoatCounter, en la máquina con landing | 2.7.0 | [Estadísticas](plataformas/despliegue.md#estadísticas) y [Máquina](plataformas/despliegue.md#máquina) |
 | Chromium, en la máquina con una tarea que maneja un navegador | 156 | [Procesos](plataformas/despliegue.md#procesos) |
 
 ## Java

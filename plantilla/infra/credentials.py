@@ -5,7 +5,7 @@ r"""Encrypt the credentials of an app, read from stdin as one field=value per li
 A field of Settings goes to /etc/credstore.encrypted/<app>/<field>, encrypted as app_<field>, the
 name the units load it with. restic_password goes to <app>-backup/ and github_token to
 <app>-deploy/, each encrypted under its own name. The value is the rest of the line, without
-quotes. It writes only the fields it reads, and restarts the server if it runs.
+quotes. It writes only the fields it reads, and restarts the server and its workers that run.
 
 From canone: plataformas/despliegue.md.
 """
@@ -59,7 +59,7 @@ def encrypt(target: Path, name: str, value: str) -> None:
 
 
 def main() -> None:
-    """Encrypt each credential in its folder, and restart the server so it reads them."""
+    """Encrypt each credential in its folder, and restart what runs so it reads them."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("app", help="the name of the repository")
     app = parser.parse_args().app
@@ -70,7 +70,10 @@ def main() -> None:
             # despliegue.md, «Configuración»: the units load the folder with the prefix
             # app.
             encrypt(CREDENTIALS / app / field, f"app_{field}", value)
-    subprocess.run(["systemctl", "try-restart", f"{app}.service"], check=True)
+    # despliegue.md, «Procesos»: a worker reads the credentials of the server when it starts.
+    subprocess.run(
+        ["systemctl", "try-restart", f"{app}.service", f"{app}-worker@*.service"], check=True
+    )
 
 
 if __name__ == "__main__":

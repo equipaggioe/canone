@@ -41,6 +41,15 @@ Estándar: [*Publishing a Flet app*](../fuentes/flet/publish.md) de Flet.
       <dominio>/
         __init__.py
         <módulo>.py
+      database/         la base local, si la app tiene una
+        __init__.py
+        <módulo>.py
+        alembic/        sus migraciones, como las crea alembic init
+          env.py
+          README
+          script.py.mako
+          versions/
+            <revisión>_<cambio>.py
     locales/
       <idioma>/LC_MESSAGES/<pieza>.po
     views/              una vista por ruta
@@ -117,6 +126,7 @@ Estándar: [*Packaging app for Windows*](../fuentes/flet/publish-windows.md) de 
 - `SharedPreferences` guarda solo preferencias, y ningún dato de la app que no pueda perderse. [Flet 1.1.3](https://raw.githubusercontent.com/flet-dev/flet/v1.1.3/website/docs/cookbook/client-storage.md)
 - Un servicio, como `SharedPreferences` o `SecureStorage`, se crea una vez, y la app guarda su referencia mientras lo usa: Flet lo da de baja cuando no queda ninguna. [Flet 1.1.3](https://raw.githubusercontent.com/flet-dev/flet/v1.1.3/website/docs/cookbook/client-storage.md)
 - La app guarda sus archivos en `FLET_APP_STORAGE_DATA`, nunca junto a `__file__`: la carpeta donde se instala la app puede no admitir escritura ([Packaging app for Windows, *Distributing*](../fuentes/flet/publish-windows.md)).
+- Una base local va en `services/database/`, y sus migraciones de Alembic, en `services/database/alembic/`, con lo que crea `alembic init`, como el `alembic/` del servidor: `flet build` empaqueta solo `src/`, y la app las aplica a la base que guarda en `FLET_APP_STORAGE_DATA` ([ADR-0316](../adr/0316-la-base-local-de-una-app-de-flet-y-sus-migraciones-van-en-services-database.md)).
 
 ## Código de autorización
 

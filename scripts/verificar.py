@@ -1391,6 +1391,8 @@ ARBOLES = {
             r"assets/icon\.png",
             r"api/([^/]+\.py|ruff\.toml)",
             r"services/([^/]+\.py|[^/]+/[^/]+\.py)",
+            # flet.md, «Almacenamiento»: las migraciones de la base local.
+            r"services/database/alembic/(env\.py|README|script\.py\.mako|versions/[^/]+\.py)",
             r"locales/[^/]+/LC_MESSAGES/{pieza}\.po",
             r"views/[^/]+\.py",
         ],

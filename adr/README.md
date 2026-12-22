@@ -320,3 +320,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0313](0313-la-maquina-no-responde-llmnr-ni-mdns.md) | La máquina no responde LLMNR ni mDNS | `despliegue.md` y `plantilla/infra/` |
 | [0314](0314-el-firewall-del-proveedor-abre-los-mismos-puertos-que-el-de-la-maquina.md) | El firewall del proveedor abre los mismos puertos que el de la máquina | `despliegue.md` |
 | [0315](0315-el-firewall-del-proveedor-deja-entrar-todo-y-filtra-solo-el-de-la-maquina.md) | El firewall del proveedor deja entrar todo, y filtra solo el de la máquina | `despliegue.md` |
+| [0316](0316-la-base-local-de-una-app-de-flet-y-sus-migraciones-van-en-services-database.md) | La base local de una app de Flet y sus migraciones van en `services/database/` | `flet.md` y `scripts/verificar.py` |

@@ -1,5 +1,6 @@
-// comprobaciones/sveltekit.md: presetIcons carga sola una colección instalada en Linux, y en
-// Windows deja el icono vacío salvo que uno.config.ts la declare en collections.
+// comprobaciones/sveltekit.md: presetIcons carga sola una colección instalada, salvo con
+// VSCODE_CWD en el entorno, como en una terminal de VS Code: ahí deja el icono vacío, salvo que
+// uno.config.ts la declare en collections.
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,7 +11,10 @@ import { build } from 'vite';
 const COLECCION =
 	'collections: { lucide: () => import("@iconify-json/lucide/icons.json").then((m) => m.default) }';
 
-async function construir(nombre, opciones) {
+async function construir(nombre, opciones, vscode) {
+	// presetIcons lee VSCODE_CWD al armar su cargador: se pone o se quita solo para este build.
+	if (vscode) process.env.VSCODE_CWD = '/vscode';
+	else delete process.env.VSCODE_CWD;
 	const raiz = join(import.meta.dirname, '.casos', nombre);
 	await rm(raiz, { recursive: true, force: true });
 	await mkdir(raiz, { recursive: true });
@@ -33,10 +37,14 @@ async function construir(nombre, opciones) {
 	return /\.i-lucide-house\{[^}]*svg/.test(css ? await readFile(join(salida, css), 'utf8') : '');
 }
 
-test('sin collections, el icono sale solo en Linux', async () => {
-	assert.equal(await construir('sola', ''), process.platform !== 'win32');
+test('sin collections, el icono sale', async () => {
+	assert.equal(await construir('sola', '', false), true);
 });
 
-test('con collections, el icono sale en todo sistema', async () => {
-	assert.equal(await construir('declarada', COLECCION), true);
+test('sin collections y con VSCODE_CWD, el icono sale vacío', async () => {
+	assert.equal(await construir('vscode', '', true), false);
+});
+
+test('con collections y con VSCODE_CWD, el icono sale', async () => {
+	assert.equal(await construir('declarada', COLECCION, true), true);
 });

@@ -24,7 +24,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest
 
-  # comprobaciones/sveltekit.md: the icons of UnoCSS behave differently on Linux and on Windows.
+  # comprobaciones/sveltekit.md: the icons of UnoCSS, checked on each system of its row.
   sveltekit:
     strategy:
       matrix:

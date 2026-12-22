@@ -1,12 +1,12 @@
 #!/bin/sh
 # Runs install.py --mail on a Debian 13 with systemd running, with the internet in another
-# namespace: Postfix takes from outside, over STARTTLS, only the mail for its host, and hands it to
-# the app with its secret; the app hands it email on 127.0.0.1:25, Postfix delivers it unchanged to
-# the server of the recipient and sends the app a notice of each result, also when that server
-# announces DSN, which it does not without its two options; it takes the largest email of the API
-# and refuses a bigger one; with the app down it keeps the notice
-# and delivers it once the app is back; a second run keeps the secret, and a run without --mail
-# closes 25 and takes the program.
+# namespace: Postfix takes from outside, over STARTTLS, only the mail for its host and for the
+# domain of --mail-domain, and hands it to the app with its secret; the app hands it email on
+# 127.0.0.1:25, Postfix delivers it unchanged to the server of the recipient and sends the app a
+# notice of each result, also when that server announces DSN, which it does not without its two
+# options; it takes the largest email of the API and refuses a bigger one; with the app down it
+# keeps the notice and delivers it once the app is back; a second run keeps the secret, and a run
+# without --mail closes 25 and takes the program.
 #
 #     sh mail.sh <canone>
 set -eu
@@ -14,6 +14,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 install=$1/plantilla/infra/install.py
 work=$(mktemp -d)
 host=mail.demo.example
+domain=demo.example
 program=/usr/local/lib/demo/mail
 pids=
 app=
@@ -58,10 +59,14 @@ step "--mail takes a host name"
 fails run --mail Mail_Demo
 grep -qF 'is not a host name in lowercase' "$work/error"
 
-step "install.py --mail installs Postfix for its host, with the program of the app and its secret"
-run --mail "$host"
+step "--mail-domain needs --mail"
+fails run --mail-domain "$domain"
+grep -qF -- '--mail-domain needs --mail' "$work/error"
+
+step "install.py --mail installs Postfix for its host and its domain, with the program and secret"
+run --mail "$host" --mail-domain "$domain"
 test "$(postconf -h myhostname)" = "$host"
-test "$(postconf -h relay_domains)" = "$host"
+test "$(postconf -h relay_domains)" = "$host, $domain"
 test "$(stat -c '%a %U %G' "$program")" = '750 root demo'
 test -n "$(secret)"
 systemd-creds decrypt --name=app_mail_secret /etc/credstore.encrypted/demo/mail_secret - |
@@ -71,7 +76,7 @@ test -e /etc/nftables.d/mail.nft
 
 step "A second run keeps the secret"
 before=$(secret)
-run --mail "$host"
+run --mail "$host" --mail-domain "$domain"
 test "$(secret)" = "$before"
 
 step "The internet, at 192.0.2.1, with the server of the recipients"
@@ -85,7 +90,7 @@ ip -n outside link set outside up
 ip netns exec outside python3 "$here/mailserver.py" mx "$work/received" &
 pids="$pids $!"
 # The test has no DNS: remote.example goes to that server.
-postconf -e "transport_maps = inline:{ $host=notice:, remote.example=smtp:[192.0.2.1]:25 }"
+postconf -e "transport_maps = inline:{ remote.example=smtp:[192.0.2.1]:25 }"
 postfix reload
 serve
 
@@ -93,6 +98,11 @@ step "From outside, over STARTTLS, the mail for the host reaches the app, with X
 send sender@remote.example "rebote+late@$host" 'late bounce'
 arrives "$work/notices" "X-Original-To: rebote+late@$host"
 arrives "$work/notices" 'late bounce'
+
+step "From outside, the mail for the domain of --mail-domain reaches the app too"
+send sender@remote.example "ana.1@$domain" 'to an address'
+arrives "$work/notices" "X-Original-To: ana.1@$domain"
+arrives "$work/notices" 'to an address'
 
 step "From outside, the mail for another domain is refused"
 fails send sender@remote.example someone@remote.example 'relay'

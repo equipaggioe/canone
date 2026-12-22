@@ -5,7 +5,8 @@
   `smtp_discard_ehlo_keywords = dsn` y un certificado propio para STARTTLS. El 2026-11-28, también
   por el desarrollador: Postfix le pasa lo que recibe a un programa que lo manda a la API con un
   secreto de `install.py`. Los puntos 4 a 7 se eligieron al construirlo, sin
-  preguntar, y el usuario los confirmó el 2026-12-21.
+  preguntar, y el usuario los confirmó el 2026-12-21. El punto 3 lo reemplaza el
+  [ADR-0317](0317-postfix-recibe-tambien-para-los-dominios-de-mail-domain.md).
 - **Fecha:** 2026-11-28
 - **Alcance:** [`plataformas/despliegue.md`](../plataformas/despliegue.md), «Correo», «Configuración»,
   «Firewall» y «Máquina»; `install.py`, `packages.py`, `credentials.py`, `uninstall.py`, `main.cf`,

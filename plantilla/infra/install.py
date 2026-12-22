@@ -3,7 +3,7 @@ r"""Install the users, database, units, Valkey, Caddy, firewall, journal, coturn
     python3 install.py <app> <domain> <memory> --admin <name> --key <key> --key <key> \
         --signer <key> --signer <key> --owner <owner> [--private] [--desktop linux|windows|macos] [--mobile <piece>] \
         [--without sweep|web|panel|landing] [--allow <feature>] [--extension <name>] \
-        [--turn [--turn-ip <public ipv4>]] [--mail <host>] [--central] \
+        [--turn [--turn-ip <public ipv4>]] [--mail <host> [--mail-domain <domain>]] [--central] \
         [--logs <host:port> --logs-key <key of equipaggio> --logs-ip <address in the tunnel>] \
         [--java <piece>] [--task <task>=<OnCalendar>] [--browser <task>=<OnCalendar>] \
         [--worker <task>] [--proxy <address>] [--development]
@@ -18,9 +18,9 @@ runs with sudo from that account, and --admin, --key and --signer only add keys.
 its own unit, and a worker that no --worker names any more loses its unit.
 
 --mail installs Postfix, for the machine of equipaggio: it delivers the email of the app, and hands
-the mail it receives for <host> to the app. --central installs, for the same machine, the end
-of the tunnel of the machines that send their journal, its receiver, and the program that applies
-the [Peer] the app writes.
+the mail it receives for <host>, and for each --mail-domain, to the app. --central installs, for
+the same machine, the end of the tunnel of the machines that send their journal, its receiver, and
+the program that applies the [Peer] the app writes.
 
 --proxy takes, on a machine behind the NAT of its provider, the PROXY header of the TCP proxy that
 reaches it from that address, one --proxy for each; without it, Caddy takes none (nat.md).
@@ -399,6 +399,13 @@ def parse() -> argparse.Namespace:
     )
     parser.add_argument(
         "--mail", type=mail_host, help="the host Postfix answers as and receives for"
+    )
+    parser.add_argument(
+        "--mail-domain",
+        action="append",
+        default=[],
+        type=mail_host,
+        help="another domain Postfix receives for, like the domain of the addresses",
     )
     parser.add_argument(
         "--central", action="store_true", help="the machine receives the journal of the others"
@@ -793,6 +800,8 @@ def main() -> None:
         raise SystemExit("--turn-ip needs --turn.")
     if arguments.mail and (shutil.which("postfix") is None or not SNAKEOIL.is_file()):
         raise SystemExit("postfix or ssl-cert is not installed, and --mail needs them.")
+    if arguments.mail_domain and not arguments.mail:
+        raise SystemExit("--mail-domain needs --mail.")
     if arguments.java and shutil.which("java") is None:
         raise SystemExit("openjdk-21-jre-headless is not installed, and --java needs it.")
     if arguments.browser and not CHROMIUM.is_file():
@@ -820,6 +829,7 @@ def main() -> None:
         "MEMORIA": arguments.memory,
         "SECRETO": turn_secret() if arguments.turn else "",
         "CORREO": arguments.mail or "",
+        "DESTINOS": ", ".join([arguments.mail, *arguments.mail_domain]) if arguments.mail else "",
         "CLAVE": mail_secret(app) if arguments.mail else "",
         "LLAVE": logs_key() if arguments.logs else "",
         "TUNEL": str(arguments.logs_ip),

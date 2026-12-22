@@ -1,10 +1,11 @@
 #!/bin/sh
 # Runs install.py --central on a Debian 13 with systemd running: the end of the tunnel comes up with
 # its key, which a second run keeps, and its receiver listens only there; the program applies the
-# [Peer] the app writes, each time it writes them and each time the interface comes up, and refuses a
-# file with any other line; a machine in another namespace sends its journal through the tunnel, and
-# it arrives in the file of its address; --central with --logs fails, and so does a run without
-# --central on a machine that receives; uninstall.py machine takes it all.
+# [Peer] the app writes, each time it writes them and each time the interface comes up, takes those
+# it no longer names, and refuses a file with any other line; a machine in another namespace sends
+# its journal through the tunnel, and it arrives in the file of its address; --central with --logs
+# fails, and so does a run without --central on a machine that receives; uninstall.py machine takes
+# it all.
 #
 #     sh central.sh <canone>
 set -eu
@@ -96,6 +97,10 @@ sleep 5
 peered "$product" yes
 peered "$other" no
 test "$(wg show central listen-port)" = 51820
+
+step "A [Peer] the app no longer names leaves the interface"
+printf '# by the app\n' | publish
+peered "$product" no
 
 step "A machine sends its journal through the tunnel, and it arrives in the file of its address"
 printf '[Peer]\nPublicKey = %s\nAllowedIPs = 10.77.0.2/32\n' "$product" | publish

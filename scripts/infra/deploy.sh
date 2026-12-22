@@ -154,8 +154,12 @@ WORKERS["beat"] = 1
 
 '''
 text = path.read_text(encoding="utf-8")
-text = text.replace("import argparse\n", "import argparse\nimport getpass\n", 1)
-text = text.replace("async def run(task: str)", task + "async def run(task: str)", 1)
+# A place that moved fails here, and not later as a task that does not exist.
+places = (("import argparse\n", "import argparse\nimport getpass\n"), ("async def run(", task + "async def run("))
+for old, new in places:
+    if old not in text:
+        sys.exit(f"{path} has no {old!r}")
+    text = text.replace(old, new, 1)
 path.write_text(text, encoding="utf-8")
 EOF
 }
@@ -384,8 +388,15 @@ systemctl is-active --quiet demo-worker@beat.service
 # It read the credentials when it started: credentials.py restarts it with the server.
 before=$(systemctl show -p InvocationID --value demo-worker@beat.service)
 echo health_token=test-health-token | python3 "$canone/plantilla/infra/credentials.py" demo
-test "$(systemctl show -p InvocationID --value demo-worker@beat.service)" != "$before"
+now=$(systemctl show -p InvocationID --value demo-worker@beat.service)
+test "$now" != "$before"
 systemctl is-active --quiet demo-worker@beat.service
+# The worker takes SIGTERM once its rounds start: before, Python is still loading the app, and
+# the signal kills it.
+for attempt in $(seq 30); do
+    journalctl _SYSTEMD_INVOCATION_ID="$now" --output=cat | grep -qx 'beat as demo' && break
+    sleep 1
+done
 systemctl stop demo-worker@beat.service
 # A worker that SIGTERM killed would end with CLD_KILLED, 2, and status 15.
 test "$(systemctl show -p ExecMainCode --value demo-worker@beat.service)" = 1

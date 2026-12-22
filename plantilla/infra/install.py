@@ -81,6 +81,9 @@ EXECUTABLES = ("backup-request", "deploy.py", "database.py")
 RECEIVERS = "/etc/PRODUCTO/receivers"
 # The keys of each account that logs in, which sshd.conf names.
 KEYS = Path("/etc/ssh/authorized_keys")
+# What sshd reads only when it starts; the keys it reads at each login.
+SSHD_CONFIG = Path("/etc/ssh/sshd_config")
+SSHD_INCLUDED = Path("/etc/ssh/sshd_config.d")
 SIGNERS = "/etc/PRODUCTO/allowed_signers"
 # The mark of a machine in development, which database.py asks for.
 DEVELOPMENT = "/etc/PRODUCTO/development"
@@ -343,6 +346,12 @@ FEATURES = (
     "window-management",
     "xr-spatial-tracking",
 )
+
+
+def sshd_files() -> dict[Path, bytes]:
+    """Return what sshd reads when it starts, by file."""
+    included = sorted(SSHD_INCLUDED.iterdir()) if SSHD_INCLUDED.is_dir() else []
+    return {path: path.read_bytes() for path in (SSHD_CONFIG, *included) if path.is_file()}
 
 
 def write(source: Path, target: Path, values: dict[str, str]) -> None:
@@ -829,6 +838,7 @@ def main() -> None:
     }
     journal = Path(TARGETS["journald.conf"].replace("PRODUCTO", app))
     journal_before = journal.read_bytes() if journal.is_file() else None
+    sshd_before = sshd_files()
     for name, target in TARGETS.items():
         path = Path(target.replace("PRODUCTO", app))
         write(HERE / name, path, values)
@@ -1016,8 +1026,11 @@ def main() -> None:
     subprocess.run(["sshd", "-t"], check=True)
     # A reload fails where ssh.socket hands the port to sshd: on SIGHUP sshd runs itself again and
     # cannot bind the port systemd holds. Seen on 2026-11-30 on a Debian 13.8 of a provider. A
-    # restart keeps the open sessions.
-    subprocess.run(["systemctl", "restart", "ssh.service"], check=True)
+    # restart keeps the open sessions. Like journald, it restarts only when what it reads changed
+    # or it is not running: systemd refuses a sixth start in ten seconds.
+    running = subprocess.run(["systemctl", "is-active", "--quiet", "ssh.service"], check=False)
+    if sshd_files() != sshd_before or running.returncode != 0:
+        subprocess.run(["systemctl", "restart", "ssh.service"], check=True)
     # despliegue.md, «SSH»: the console of the provider takes the account that administers, not
     # root.
     subprocess.run(["passwd", "--lock", "root"], check=True)

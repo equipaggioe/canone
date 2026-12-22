@@ -11,8 +11,8 @@ from collections.abc import Awaitable, Callable
 from opentelemetry import trace
 
 from app import tracing
-from app.database import engine, migrate, mock
-from app.services import codes, events, files, recovery, sessions, web_push
+from app.database import SessionFactory, engine, migrate, mock
+from app.services import codes, contact, events, files, recovery, sessions, web_push
 
 logger = logging.getLogger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -24,7 +24,14 @@ async def purge() -> None:
     await sessions.purge()
 
 
+async def contact_notices() -> None:
+    """Notify the superadmins, and delete the old requests."""
+    async with SessionFactory() as session:
+        await contact.hourly(session)
+
+
 TASKS: dict[str, Callable[[], Awaitable[None]]] = {
+    "contact": contact_notices,
     "migrate": migrate,
     "mock": mock,
     "purge": purge,
@@ -44,7 +51,7 @@ async def reset_passkeys(address: str) -> None:
 # server runs by hand, with the address of an account.
 COMMANDS: dict[str, Callable[[str], Awaitable[None]]] = {"reset-passkeys": reset_passkeys}
 # fastapi.md: the calendar of each other task, as OnCalendar=.
-TIMERS: dict[str, str] = {"recover": "minutely"}
+TIMERS: dict[str, str] = {"contact": "hourly", "recover": "minutely"}
 # fastapi.md: each worker, with the seconds between its rounds.
 WORKERS: dict[str, float] = {}
 

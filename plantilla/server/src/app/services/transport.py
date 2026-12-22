@@ -22,11 +22,20 @@ client = httpx.AsyncClient(
 )
 
 
-async def email(message_id: UUID, to: str, subject: str, text: str, html: str) -> None:
+async def email(
+    message_id: UUID,
+    to: str,
+    subject: str,
+    text: str,
+    html: str,
+    reply_to: str | None = None,
+    in_reply_to: str | None = None,
+) -> None:
     """Queue an email in Equipaggio, with its text and its HTML.
 
     It has no deadline: the Postfix of Equipaggio decides how long it
-    tries it.
+    tries it. An answer of the contact goes with the address of the
+    replies and the Message-ID it answers (fastapi.md, «Contacto»).
     """
     body: dict[str, object] = {
         "to": to,
@@ -35,6 +44,10 @@ async def email(message_id: UUID, to: str, subject: str, text: str, html: str) -
         "html": html,
         "attachments": [],
     }
+    if reply_to is not None:
+        body["replyTo"] = reply_to
+    if in_reply_to is not None:
+        body["inReplyTo"] = in_reply_to
     response = await client.put(f"/email/{message_id}", json=body)
     response.raise_for_status()
 

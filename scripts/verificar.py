@@ -163,6 +163,7 @@ CUENTAS = [
 # Lo demás de plantilla/server/, que cada repositorio completa.
 COMPLETABLES = [
     Path("server/alembic/versions/82f87036a005_accounts.py"),
+    Path("server/alembic/versions/8701682cc865_contact.py"),
     Path("server/alembic/versions/d34c1b992b0b_event_log.py"),
     Path("server/openapi.json"),
     Path("server/pyproject.toml"),
@@ -194,6 +195,19 @@ COMPLETABLES = [
 
 # transversal.md, «Mapas»: el estilo oscuro, en un servidor que lo entrega.
 OSCURO = [Path("server/src/app/map_dark.json")]
+
+# plataformas/fastapi.md, «Contacto»: los de un servidor que lo adopta, el que tiene routers/contact.py.
+CONTACTO = [
+    Path("server/src/app/models/contact/__init__.py"),
+    Path("server/src/app/models/contact/contact_address.py"),
+    Path("server/src/app/models/contact/contact_message.py"),
+    Path("server/src/app/models/contact/contact_notice.py"),
+    Path("server/src/app/models/contact/contact_request.py"),
+    Path("server/src/app/routers/contact.py"),
+    Path("server/src/app/schemas/contact.py"),
+    Path("server/src/app/services/contact.py"),
+    Path("server/tests/test_contact.py"),
+]
 
 # plataformas/flet.md, «Código por SMS»: la extensión de Flet que lee el código del SMS.
 SMS = [
@@ -487,9 +501,24 @@ def textos(po: Path) -> dict[str, str]:
     return encontrados
 
 
+def de_contacto(po: Path) -> set[str]:
+    """Los msgid que el catálogo marca como del contacto, con un comentario «#. fastapi.md, «Contacto»»."""
+    return {
+        msgid.group(1)
+        for entrada in re.split(r"\n\s*\n", po.read_text(encoding="utf-8"))
+        if "#. fastapi.md, «Contacto»" in entrada and (msgid := re.search(r'^msgid "(.*)"$', entrada, re.M))
+    }
+
+
 def catalogos(repo: Path) -> list[str]:
-    """Comprueba que el catálogo de cada idioma del repositorio tenga los textos de la plantilla."""
+    """Comprueba que el catálogo de cada idioma del repositorio tenga los textos de la plantilla.
+
+    Los del contacto, solo en un servidor que lo adopta (fastapi.md, «Contacto»).
+    """
     esperados = textos(PLANTILLA / LOCALE / "es" / CATALOGO)
+    if not (repo / "server/src/app/routers/contact.py").exists():
+        for texto in de_contacto(PLANTILLA / LOCALE / "es" / CATALOGO):
+            esperados.pop(texto, None)
     idiomas = {"es"} | {p.name for p in (repo / LOCALE).glob("*") if p.is_dir()}
     fallas: list[str] = []
     for idioma in sorted(idiomas):
@@ -532,7 +561,7 @@ def repetidas() -> list[str]:
 
 def sin_clasificar() -> list[str]:
     """Los archivos de plantilla/server/ que ninguna lista nombra: nadie compararía su copia."""
-    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES, *OSCURO)}
+    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES, *OSCURO, *CONTACTO)}
     hallados = {rel for rel in listar(PLANTILLA) if rel.startswith("server/") and (PLANTILLA / rel).is_file()}
     return [f"plantilla/README.md: plantilla/{rel} no está en ninguna lista de verificar.py" for rel in sorted(hallados - listados)] + [
         f"plantilla/README.md: verificar.py nombra plantilla/{rel}, que no existe" for rel in sorted(listados - hallados)
@@ -1667,6 +1696,10 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
         pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in CUENTAS)
 
     pares.append((".gitattributes", PLANTILLA / ".gitattributes"))
+
+    # fastapi.md, «Contacto»: en el servidor que lo adopta.
+    if (repo / "server/src/app/routers/contact.py").exists():
+        pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in CONTACTO)
 
     # transversal.md, «Mapas»: el estilo oscuro, en el servidor que lo entrega.
     for rel in OSCURO:

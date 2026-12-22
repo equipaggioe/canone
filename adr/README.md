@@ -323,3 +323,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0316](0316-la-base-local-de-una-app-de-flet-y-sus-migraciones-van-en-services-database.md) | La base local de una app de Flet y sus migraciones van en `services/database/` | `flet.md` y `scripts/verificar.py` |
 | [0317](0317-postfix-recibe-tambien-para-los-dominios-de-mail-domain.md) | Postfix recibe también para los dominios de `--mail-domain` | `despliegue.md` y `plantilla/infra/` |
 | [0318](0318-la-copia-del-journal-se-corta-en-una-carpeta-por-dia.md) | La copia del journal se corta en una carpeta por día | `despliegue.md` y `plantilla/infra/` |
+| [0319](0319-la-plantilla-trae-la-api-del-contacto-y-cada-producto-hace-su-formulario-y-su-pantalla.md) | La plantilla trae la API del contacto, y cada producto hace su formulario y su pantalla | `fastapi.md`, `plantilla/server/` y `verificar.py` |

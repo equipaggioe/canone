@@ -127,3 +127,11 @@ msgstr "Cambió el rol de tu cuenta"
 
 msgid "An administrator changed what your account may do. If you did not expect it, write to {contact}."
 msgstr "Un administrador cambió lo que puede hacer tu cuenta. Si no lo esperabas, escribe a {contact}."
+
+#. fastapi.md, «Contacto»: only a server with the contact.
+msgid "Your message to {domain}"
+msgstr "Tu mensaje a {domain}"
+
+#. fastapi.md, «Contacto»: only a server with the contact.
+msgid "{count} new messages to the contact of {domain}. Read them in the panel: {panel}"
+msgstr "{count} mensajes nuevos en el contacto de {domain}. Léelos en el panel: {panel}"

@@ -292,6 +292,26 @@ Contrato: [transversal.md](transversal.md#archivos).
 - Subir un archivo exige una sesión y el permiso de su recurso, y bajarlo, el permiso de su recurso ([File Upload, *User Permissions*](../fuentes/owasp/File_Upload.md)).
 - Un archivo se responde con `Content-Disposition: attachment`, y con `application/octet-stream` si su tipo es desconocido o binario ([HTTP Security Response Headers Cheat Sheet, *Secure File Download Headers*](../fuentes/owasp/HTTP_Headers.md)).
 
+## Contacto
+
+Opcional: lo lleva el servidor con cuentas que lo adopta, el que tiene `routers/contact.py` ([ADR-0319](../adr/0319-la-plantilla-trae-la-api-del-contacto-y-cada-producto-hace-su-formulario-y-su-pantalla.md)).
+
+- La plantilla trae la API; cada producto hace el formulario de su landing y la pantalla de su panel contra ella.
+- `POST /api/contact-requests` recibe el formulario sin sesión: `name` (1 a 200), `email`, `message` (1 a 5000), `privacyAccepted`, que tiene que ser `true`, y `website`, el campo que el formulario oculta. Responde 204 y abre una solicitud, con el idioma de `Accept-Language`.
+- Un `website` con algo responde el mismo 204 y no guarda nada: un bot no sabe que lo detectaron. No hay captcha ni recursos de terceros.
+- Cada dirección IP manda a lo sumo 5 solicitudes por hora, con el límite de [Límite de tasa](#límite-de-tasa).
+- El superadministrador ve las solicitudes en `GET /api/contact-requests`, paginadas, primero la del mensaje más nuevo, cada una con `waiting` en `true` si la persona escribió la última; y una con sus mensajes en `GET /api/contact-requests/{id}`, del más viejo al más nuevo.
+- Contesta con `POST /api/contact-requests/{id}/replies`, que responde 201 con el mensaje. La respuesta sale por correo dentro de la petición, con `services/deliveries.py`, desde la dirección de las respuestas como `replyTo`; si la persona escribió por correo, en el hilo de su último mensaje, con su `Message-ID` como `inReplyTo`. Sin una dirección de las respuestas, 409.
+- El id de una respuesta es el de su correo en Equipaggio, que lo escribe en su `Message-ID`, `<id>@<dominio>`.
+- El producto recibe correo en las direcciones que el superadministrador agrega con `PUT /api/contact-addresses/{dirección}`, que la registra en Equipaggio sin vencimiento, y quita con `DELETE`, que la suelta. Una dirección que Equipaggio no da (409 o 422) responde lo mismo. Una sola lleva `reply` en `true`: marcar otra desmarca la anterior. `GET /api/contact-addresses` las lista.
+- `received` de `services/received_mail.py` le pasa a `contact.received` el correo que llega a una de esas direcciones: si su `In-Reply-To` o sus `References` traen el id de una respuesta, se suma a esa solicitud; si no, abre una con el nombre y la dirección del `From`. Guarda el texto plano, o el HTML si no lo tiene, hasta 20000 caracteres.
+- Cada superadministrador elige en `PUT /api/contact-notice` cómo se entera de los mensajes nuevos: `email`, el de por defecto, `sms`, si su cuenta tiene teléfono, o `none`. Un canal sin su dirección en la cuenta responde 422.
+- La tarea `contact`, cada hora, le manda a cada superadministrador un aviso con cuántos mensajes llegaron desde el anterior y el enlace al panel, sin el nombre ni el mensaje de nadie: a lo sumo uno por hora, y el SMS no gasta el límite de los códigos con cada mensaje. Un aviso que no sale espera a la hora siguiente.
+- La misma tarea borra cada solicitud, con sus mensajes, 365 días después de su último mensaje, como `event_log`.
+- Los textos del correo y del aviso están en el catálogo de cada idioma, con el comentario `#. fastapi.md, «Contacto»`: solo un servidor con el contacto los traduce.
+
+Plantilla: de [plantilla/server/](../plantilla/server/), se copian sin editar `models/contact/`, `routers/contact.py`, `schemas/contact.py`, `services/contact.py` y `tests/test_contact.py`. El servidor que lo adopta completa `main.py`, con `contact.router`; `tasks.py`, con la tarea `contact` en `TASKS` y `"contact": "hourly"` en `TIMERS`; `received_mail.py`, que le pasa el correo a `contact.received`; `email` de `transport.py`, con `reply_to` e `in_reply_to`; su catálogo, con los textos del contacto; y su migración, como la de la plantilla, `8701682cc865_contact.py`.
+
 ## Correo y SMS
 
 Estándares: el [*Webhook Security Cheat Sheet*](../fuentes/owasp/Webhook_Security.md) de OWASP y [RFC 9110](../fuentes/rfc/rfc9110.txt).
@@ -561,6 +581,13 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 | :--- | :--- |
 | Los archivos que se copian sin editar coinciden con la plantilla | `verificar.py --repo` |
 | El catálogo de cada idioma traduce los textos de los archivos de las cuentas | `verificar.py --repo` |
+| El servidor con el contacto copia sus archivos sin editar, y solo él traduce sus textos | `verificar.py --repo` |
+| El formulario abre una solicitud; el campo oculto, el aviso de privacidad y el límite por IP | `test_the_form_opens_a_request_and_the_superadmin_lists_it`, `test_a_bot_privacy_unaccepted_and_too_many_requests` |
+| Solo el superadministrador lee el contacto | `test_only_a_superadmin_reads_the_contact` |
+| La respuesta sale con `replyTo` y en el hilo; la respuesta de la persona vuelve a su solicitud | `test_an_answer_goes_from_the_address_of_the_replies`, `test_an_email_opens_a_request_and_its_reply_joins_it` |
+| Una sola dirección lleva las respuestas, y quitarla la suelta en Equipaggio | `test_one_address_takes_the_replies_and_another_is_released` |
+| Un aviso por hora como máximo, por el canal que elige cada superadministrador | `test_each_superadmin_hears_at_most_once_an_hour` |
+| Una solicitud se borra 365 días después de su último mensaje | `test_a_request_goes_365_days_after_its_last_message` |
 | Todo campo de `Settings` es obligatorio | `test_settings_are_required` |
 | Las dependencias y los parámetros con `Depends`, `Query`, `Path`, `Header`, `Cookie`, `Body`, `Form` o `File` se declaran con `Annotated` | ruff `FAST002` |
 | El commit corre antes de enviar la respuesta | `test_failed_commit_is_a_server_error` |

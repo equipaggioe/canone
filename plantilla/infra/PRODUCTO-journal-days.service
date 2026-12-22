@@ -1,0 +1,27 @@
+[Unit]
+Description=PRODUCTO days of the central log
+
+# despliegue.md, «Registros»: it stops and starts the receiver, and moves and deletes its folders.
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/PRODUCTO/journal-days
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/log/journal
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+UMask=0022

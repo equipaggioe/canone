@@ -3,7 +3,9 @@
 # its key, which a second run keeps, and its receiver listens only there; the program applies the
 # [Peer] the app writes, each time it writes them and each time the interface comes up, takes those
 # it no longer names, and refuses a file with any other line; a machine in another namespace sends
-# its journal through the tunnel, and it arrives in the file of its address; --central with --logs
+# its journal through the tunnel, and it arrives in the file of its address; each day the copy
+# closes in a folder of its date, what comes after goes to a new one, and the days past 365 go;
+# --central with --logs
 # fails, and so does a run without --central on a machine that receives; uninstall.py machine takes
 # it all.
 #
@@ -124,6 +126,32 @@ ls /var/log/journal/remote | grep -q '^remote-10\.77\.0\.2'
 journalctl --directory=/var/log/journal/remote --output=cat MESSAGE=through-the-tunnel |
     grep -qxF through-the-tunnel
 
+step "Each day the copy closes in the folder of its date, and the days past 365 go"
+days=/var/log/journal/remote-days
+today=$(date -u +%F)
+kept=$(date -u -d '364 days ago' +%F)
+gone=$(date -u -d '365 days ago' +%F)
+mkdir -p "$days/$kept" "$days/$gone" "$days/not-a-date"
+systemctl is-active --quiet demo-journal-days.timer
+systemctl start demo-journal-days.service
+journalctl --directory="$days/$today" --output=cat MESSAGE=through-the-tunnel |
+    grep -qxF through-the-tunnel
+test ! -e "$days/$gone"
+test -d "$days/$kept"
+test -d "$days/not-a-date"
+test ! -e /var/log/journal/remote
+systemctl is-active --quiet systemd-journal-remote.socket
+# What the machine sends after goes to a new folder.
+printf '__REALTIME_TIMESTAMP=%s000000\n__MONOTONIC_TIMESTAMP=2\n_BOOT_ID=%s\nMESSAGE=%s\n\n' \
+    "$(date +%s)" "$(tr -d - < /proc/sys/kernel/random/boot_id)" after-the-day |
+    /usr/lib/systemd/systemd-journal-remote --output="$work/after.journal" -
+timeout --signal=KILL 20 ip netns exec product /usr/lib/systemd/systemd-journal-upload \
+    --url=http://10.77.0.1:19532 --file="$work/after.journal" --follow=no
+test "$(journalctl --directory=/var/log/journal/remote --output=cat)" = after-the-day
+# A second run the same day keeps the folder of today, and the new one waits for tomorrow.
+systemctl start demo-journal-days.service
+journalctl --directory=/var/log/journal/remote --output=cat | grep -qxF after-the-day
+
 step "A run without --central fails on a machine that receives"
 fails run
 grep -qF 'needs --central' "$work/error"
@@ -131,6 +159,7 @@ grep -qF 'needs --central' "$work/error"
 step "uninstall.py machine takes the end of the tunnel, its receiver and the program"
 python3 "$1/plantilla/infra/uninstall.py" demo machine > /dev/null
 for path in /etc/wireguard/central.conf /etc/nftables.d/central.nft /usr/local/lib/demo/peers \
+    /usr/local/lib/demo/journal-days /etc/systemd/system/demo-journal-days.timer \
     /etc/systemd/system/systemd-journal-remote.socket.d/demo.conf \
     /etc/systemd/system/systemd-journal-remote.service.d/demo.conf \
     /etc/tmpfiles.d/demo-central.conf /etc/systemd/system/demo-peers.path "$peers"; do

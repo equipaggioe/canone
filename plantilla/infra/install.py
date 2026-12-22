@@ -19,8 +19,8 @@ its own unit, and a worker that no --worker names any more loses its unit.
 
 --mail installs Postfix, for the machine of equipaggio: it delivers the email of the app, and hands
 the mail it receives for <host>, and for each --mail-domain, to the app. --central installs, for
-the same machine, the end of the tunnel of the machines that send their journal, its receiver, and
-the program that applies the [Peer] the app writes.
+the same machine, the end of the tunnel of the machines that send their journal, its receiver, the
+program that applies the [Peer] the app writes, and the timer that closes each day of the copy.
 
 --proxy takes, on a machine behind the NAT of its provider, the PROXY header of the TCP proxy that
 reaches it from that address, one --proxy for each; without it, Caddy takes none (nat.md).
@@ -113,8 +113,8 @@ LOGS = {
     "journal-upload-retry.conf": f"{UNITS}/systemd-journal-upload.service.d/PRODUCTO.conf",
 }
 UPLOADER = Path("/usr/lib/systemd/systemd-journal-upload")
-# The end of the tunnel, its receiver and the program that applies the [Peer] of the app, only
-# with --central.
+# The end of the tunnel, its receiver, the program that applies the [Peer] of the app and the one
+# that closes each day of the copy, only with --central.
 CENTRAL = {
     "central.conf": "/etc/wireguard/central.conf",
     "central.nft": "/etc/nftables.d/central.nft",
@@ -123,9 +123,11 @@ CENTRAL = {
     "central-tmpfiles.conf": "/etc/tmpfiles.d/PRODUCTO-central.conf",
     "central-server.conf": f"{UNITS}/PRODUCTO.service.d/central.conf",
     "peers": "/usr/local/lib/PRODUCTO/peers",
+    "journal-days": "/usr/local/lib/PRODUCTO/journal-days",
 }
 RECEIVER = Path("/usr/lib/systemd/systemd-journal-remote")
 PEERS_UNIT = "PRODUCTO-peers."
+DAYS_UNIT = "PRODUCTO-journal-days."
 # despliegue.md, «Estadísticas»: the account, the folder of the log and the backup of GoatCounter,
 # only with a landing. Its units are PRODUCTO-stats*.
 STATS = {
@@ -895,7 +897,7 @@ def main() -> None:
     if not arguments.worker:
         skipped += (WORKER_UNIT,)
     if not arguments.central:
-        skipped += (PEERS_UNIT,)
+        skipped += (PEERS_UNIT, DAYS_UNIT)
     if not stats:
         skipped += (STATS_UNIT,)
         remove_stats(app)
@@ -951,6 +953,7 @@ def main() -> None:
             write(HERE / name, Path(target.replace("PRODUCTO", app)), values)
         Path(CENTRAL["central.conf"]).chmod(0o600)
         Path(CENTRAL["peers"].replace("PRODUCTO", app)).chmod(0o755)
+        Path(CENTRAL["journal-days"].replace("PRODUCTO", app)).chmod(0o755)
         subprocess.run(
             ["systemd-tmpfiles", "--create", f"/etc/tmpfiles.d/{app}-central.conf"], check=True
         )
@@ -959,6 +962,8 @@ def main() -> None:
             Path(target.replace("PRODUCTO", app)).unlink(missing_ok=True)
         for suffix in ("service", "path"):
             (UNITS / f"{PEERS_UNIT.replace('PRODUCTO', app)}{suffix}").unlink(missing_ok=True)
+        for suffix in ("service", "timer"):
+            (UNITS / f"{DAYS_UNIT.replace('PRODUCTO', app)}{suffix}").unlink(missing_ok=True)
     subprocess.run(["systemd-tmpfiles", "--create", f"/etc/tmpfiles.d/{app}.conf"], check=True)
     if stats:
         tmpfiles = STATS["stats-tmpfiles.conf"].replace("PRODUCTO", app)

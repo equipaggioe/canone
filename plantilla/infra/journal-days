@@ -1,0 +1,60 @@
+#!/usr/bin/python3
+"""Close the day of the copy of the journal of the other machines, and delete the days past 365.
+
+systemd-journal-remote writes the same file of each machine while it keeps sending, and journalctl
+--vacuum-time= deletes only archived files: the copy would never go. Each day this program stops
+the receiver, moves its folder to remote-days/<date it closed>, and starts it again; the uploaders
+retry meanwhile, without a limit. Then it deletes each day whose newest entry is 365 days old, as
+journald deletes a whole file on each machine.
+
+From canone: plataformas/despliegue.md, «Registros».
+"""
+
+import shutil
+import subprocess
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+REMOTE = Path("/var/log/journal/remote")
+DAYS = Path("/var/log/journal/remote-days")
+KEPT = timedelta(days=365)
+RECEIVER = ("systemd-journal-remote.socket", "systemd-journal-remote.service")
+
+
+def close(today: date) -> None:
+    """Move what arrived until now to the folder of today, once a day."""
+    target = DAYS / today.isoformat()
+    if target.exists() or not REMOTE.is_dir() or not any(REMOTE.iterdir()):
+        return
+    subprocess.run(["systemctl", "stop", *RECEIVER], check=True)
+    try:
+        DAYS.mkdir(mode=0o755, exist_ok=True)
+        REMOTE.rename(target)
+    finally:
+        # The socket starts the receiver with the next machine, and its LogsDirectory= makes the
+        # folder again.
+        subprocess.run(["systemctl", "start", RECEIVER[0]], check=True)
+
+
+def forget(today: date) -> None:
+    """Delete each folder closed KEPT or more ago; a name that is not a date stays."""
+    if not DAYS.is_dir():
+        return
+    for folder in DAYS.iterdir():
+        try:
+            closed = date.fromisoformat(folder.name)
+        except ValueError:
+            continue
+        if today - closed >= KEPT:
+            shutil.rmtree(folder)
+
+
+def main() -> None:
+    """Close today and forget the old days, by the date in UTC."""
+    today = datetime.now(UTC).date()
+    close(today)
+    forget(today)
+
+
+if __name__ == "__main__":
+    main()

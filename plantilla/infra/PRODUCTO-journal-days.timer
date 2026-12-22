@@ -1,0 +1,10 @@
+[Unit]
+Description=PRODUCTO days of the central log, daily
+
+# despliegue.md, «Registros»: the day closes at midnight UTC, the date of its folder.
+[Timer]
+OnCalendar=*-*-* 00:00:00 UTC
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

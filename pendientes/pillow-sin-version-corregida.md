@@ -12,5 +12,5 @@ Tema pendiente: **decidido; se cierra cuando salga Pillow 13.1.0**.
 
 ## Al cerrarlo
 
-Subir la fila de Pillow de [stack.md](../stack.md#python) a 13.1.0, quitar el `--ignore-vuln` de los
+Subir la fila de Pillow de [stack.md](../stack.md#fastapi) a 13.1.0, quitar el `--ignore-vuln` de los
 dos workflows y de cada repo que copió el `ci.yml`, y borrar este archivo.

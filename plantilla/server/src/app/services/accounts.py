@@ -156,6 +156,8 @@ async def approve(
     row.details = {"from": previous.value, "to": role.value, "approved": True}
     session.add(row)
     admin_event(session, principal, client, "user_approved", ("account", str(target.id)))
+    name = await tenants.name_of(session, target.tenant_id)
+    await notices.notify(session, target, notices.Notice.ACCOUNT_APPROVED, name=name)
 
 
 async def create(
@@ -203,12 +205,16 @@ async def set_role(
 ) -> None:
     """Give another account a role; it rules from its next request.
 
-    The same role changes nothing.
+    The same role changes nothing. The account of a tenant gives only a
+    role it gives (tenants.grants).
     """
     if target.role == role:
         return
     if target.tenant_id is not None and role == Role.SUPERADMIN:
         raise HTTPException(HTTPStatus.CONFLICT, "The superadmin has no tenant")
+    actor = principal.account
+    if actor.role != Role.SUPERADMIN and not tenants.grants(actor, role):
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The caller does not give the role")
     previous, target.role = target.role, role
     row = changed("authz_change", EventLevel.WARN, principal, client, target)
     row.details = {"from": previous.value, "to": role.value}
@@ -257,9 +263,16 @@ async def enable(
 async def delete(
     session: AsyncSession, principal: Principal, target: Account, client: Client
 ) -> None:
-    """Delete another account, with every address notified."""
+    """Delete another account, with every address notified.
+
+    Deleting one that waits for its approval is rejecting it.
+    """
     admin_event(session, principal, client, "user_deleted", ("account", str(target.id)))
-    await account.erase(session, target, client, principal.account)
+    notice = (notices.Notice.ACCOUNT_DELETED, "")
+    if target.approved_at is None:
+        name = await tenants.name_of(session, target.tenant_id)
+        notice = (notices.Notice.ACCOUNT_REJECTED, name)
+    await account.erase(session, target, client, principal.account, notice)
 
 
 async def set_address(

@@ -19,7 +19,7 @@ from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.account.tenant import Tenant
 from app.models.event.event_log import EventLog
-from app.services import events, sessions
+from app.services import events, scope, sessions
 from app.services.sessions import Client, Principal
 
 
@@ -41,12 +41,14 @@ async def holders(
     """Return the accounts of an address, of tenant_id if it came.
 
     Without it, those of every tenant: the search of signing in and of
-    recovering.
+    recovering, which crosses them (scope.crossing).
     """
     query = sa.select(Account).where(column)
     if tenant_id is not None:
         query = query.where(Account.tenant_id == tenant_id)
-    return list(await session.scalars(query.order_by(Account.created_at, Account.id)))
+    async with scope.crossing(session):
+        found = await session.scalars(query.order_by(Account.created_at, Account.id))
+        return list(found)
 
 
 async def required(session: AsyncSession, found: list[Account]) -> AppError:
@@ -69,8 +71,14 @@ async def label(session: AsyncSession, tenant_id: UUID | None, address: str) -> 
     """
     if tenant_id is None:
         return address
-    tenant = await session.get_one(Tenant, tenant_id)
-    return f"{address} · {tenant.name}"
+    return f"{address} · {await name_of(session, tenant_id)}"
+
+
+async def name_of(session: AsyncSession, tenant_id: UUID | None) -> str:
+    """Return the name of the tenant of an account; none, empty."""
+    if tenant_id is None:
+        return ""
+    return (await session.get_one(Tenant, tenant_id)).name
 
 
 def permissions(role: Role) -> frozenset[str]:

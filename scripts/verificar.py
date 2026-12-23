@@ -140,6 +140,7 @@ CUENTAS = [
     Path("server/src/app/services/push.py"),
     Path("server/src/app/services/recovery.py"),
     Path("server/src/app/services/registration.py"),
+    Path("server/src/app/services/scope.py"),
     Path("server/src/app/services/sessions.py"),
     Path("server/src/app/services/sms.py"),
     Path("server/src/app/services/tenants.py"),

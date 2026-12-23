@@ -40,6 +40,8 @@ class Notice(StrEnum):
     ACCOUNT_DELETED = "account_deleted"
     ACCOUNT_CREATED = "account_created"
     ROLE_CHANGED = "role_changed"
+    ACCOUNT_APPROVED = "account_approved"
+    ACCOUNT_REJECTED = "account_rejected"
 
 
 # Each notice says what happened, what to do and whom to write to, if
@@ -130,6 +132,16 @@ TEXTS = {
         "The role of your account changed",
         "An administrator changed what your account may do. If you did not expect it, write to "
         "{contact}.",
+    ),
+    Notice.ACCOUNT_APPROVED: (
+        "Your account was approved",
+        "Your account in {name} was approved: you can sign in now. If you did not ask to join, "
+        "write to {contact}.",
+    ),
+    Notice.ACCOUNT_REJECTED: (
+        "Your account was not approved",
+        "Your request to join {name} was not approved, and its account was deleted. If you think "
+        "it is a mistake, ask whoever sent you the link.",
     ),
 }
 

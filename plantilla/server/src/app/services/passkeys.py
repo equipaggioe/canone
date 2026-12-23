@@ -31,7 +31,7 @@ from app.schemas.auth import (
     PasskeyOptions,
     PasskeyRegistration,
 )
-from app.services import authenticators, events, notices
+from app.services import authenticators, events, notices, scope
 from app.services.authenticators import WAIT_FROM
 from app.services.sessions import Client
 
@@ -144,7 +144,8 @@ async def find(
         .where(Passkey.credential_id == credential_id)
         .with_for_update(of=Passkey)
     )
-    return (await session.execute(query)).one_or_none()
+    async with scope.crossing(session):
+        return (await session.execute(query)).one_or_none()
 
 
 def check_client(extension_results: dict[str, Any], data: dict[str, Any]) -> None:
@@ -225,6 +226,8 @@ async def fail(
             event("authn_login_lock", EventLevel.WARN, client, passkey, {"reason": "failures"})
         )
     if refused.details["reason"] == "sign_count":
+        # The signature holds: its holder hears it, in its tenant.
+        await scope.of(session, account)
         await notices.notify(session, account, notices.Notice.PASSKEY_CLONED, name=passkey.name)
     return KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
 

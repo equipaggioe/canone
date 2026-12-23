@@ -1102,7 +1102,7 @@
           "accounts"
         ],
         "summary": "Delete",
-        "description": "Delete another account, its authenticators and its sessions.\n\nWhoever approves in a tenant deletes only an account that waits:\nthat is rejecting it.",
+        "description": "Delete another account, its authenticators and its sessions.\n\nDeleting one that waits for its approval is rejecting it.",
         "operationId": "accountsDelete",
         "security": [
           {
@@ -1582,7 +1582,7 @@
           "accounts"
         ],
         "summary": "Put Role",
-        "description": "Give another account a role.",
+        "description": "Give another account a role, one the caller gives.",
         "operationId": "accountsPutRole",
         "security": [
           {
@@ -7159,6 +7159,9 @@
             "pattern": "^[0-9]{6}$",
             "title": "Code"
           },
+          "data": {
+            "$ref": "#/components/schemas/JoinData"
+          },
           "passkeyName": {
             "anyOf": [
               {
@@ -7198,10 +7201,11 @@
         "type": "object",
         "required": [
           "tenantId",
-          "code"
+          "code",
+          "data"
         ],
         "title": "Join",
-        "description": "One who joins a tenant: the verified address, an authenticator.\n\nThe account waits for its approval. The authenticator is a named\npasskey or a password; a phone may come without one, where the\nproduct offers the SMS code."
+        "description": "One who joins a tenant: the verified address, an authenticator.\n\nThe account waits for its approval. The authenticator is a named\npasskey or a password; a phone may come without one, where the\nproduct offers the SMS code. data is what the product asks for."
       },
       "JoinCode": {
         "properties": {
@@ -7241,6 +7245,13 @@
         ],
         "title": "JoinCode",
         "description": "The address of one who joins a tenant by its link."
+      },
+      "JoinData": {
+        "properties": {},
+        "additionalProperties": false,
+        "type": "object",
+        "title": "JoinData",
+        "description": "What one who joins a tenant writes, besides the address.\n\nautenticacion.md, «Tenants»: the fields the product asks for, as the\nname; POST /api/auth/join takes them in data."
       },
       "JoinTenant": {
         "properties": {

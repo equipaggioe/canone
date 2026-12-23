@@ -15,12 +15,17 @@ from app import store
 from app.database import SessionFactory, engine
 from app.main import app
 from app.models.event.event_log import EventLog
-from app.services import transport
+from app.services import scope, transport
 
 # The roles of the server and of the owner of the schema, as
 # install.py creates them.
 SERVER = "PRODUCTO"
 OWNER = "PRODUCTO_owner"
+# The test sets up and reads its rows across the tenants, like a task;
+# each request of the app sets its own scope (scope.py).
+PLATFORM = sa.text(
+    "SELECT set_config('app.tenant_id', 'none', true), set_config('app.scope', 'platform', true)"
+)
 
 
 @event.listens_for(engine.sync_engine, "connect")
@@ -48,6 +53,7 @@ async def database(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncConnec
     await valkey.flushdb()
     async with engine.connect() as connection:
         transaction = await connection.begin()
+        await connection.execute(PLATFORM)
         monkeypatch.setitem(SessionFactory.kw, "bind", connection)
         monkeypatch.setitem(SessionFactory.kw, "join_transaction_mode", "create_savepoint")
         yield connection
@@ -68,13 +74,24 @@ async def owner(database: AsyncConnection) -> None:
 async def session(database: AsyncConnection) -> AsyncIterator[AsyncSession]:
     """Open a session of the test, inside its transaction."""
     async with SessionFactory() as session:
+        session.info[scope.KEY] = (scope.NONE, scope.PLATFORM)
         yield session
 
 
 @pytest.fixture
 async def client(database: AsyncConnection) -> AsyncIterator[AsyncClient]:
-    """Call the app in process, inside the transaction of the test."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    """Call the app in process, inside the transaction of the test.
+
+    The scope of the test comes back after each request.
+    """
+
+    async def back(_: httpx.Response) -> None:
+        """Put back the scope of the test, which the request changed."""
+        await database.execute(PLATFORM)
+
+    asgi = ASGITransport(app=app)
+    hooks = {"response": [back]}
+    async with AsyncClient(transport=asgi, base_url="http://test", event_hooks=hooks) as client:
         yield client
 
 

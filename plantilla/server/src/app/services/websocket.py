@@ -23,7 +23,7 @@ from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.schemas.base import InputSchema
 from app.schemas.websocket import CLIENT, AccessTokenMessage, ErrorMessage, MessageProblem
-from app.services import channel, events, limits, sessions
+from app.services import channel, events, limits, scope, sessions
 from app.services.limits import Rule
 from app.services.sessions import Client, Principal
 
@@ -71,6 +71,7 @@ class Connection:
     def __init__(self, row: AccountSession) -> None:
         """Start a connection that has nothing to send."""
         self.account_id = row.account_id
+        self.tenant_id = row.tenant_id
         self.session_id = row.id
         self.kind = row.kind
         self.deadline = row.token_expires_at or row.last_used_at + sessions.IDLE
@@ -241,6 +242,7 @@ async def serve(socket: WebSocket, principal: Principal, caller: Client) -> None
 async def last_use(connection: Connection) -> datetime | None:
     """Return the last use of the session, or none if it ended."""
     async with SessionFactory() as session:
+        await scope.tenant(session, connection.tenant_id)
         row = await session.get(AccountSession, connection.session_id)
         account = await session.get(Account, connection.account_id)
     if row is None or account is None or account.disabled_at is not None:

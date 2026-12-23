@@ -17,7 +17,7 @@ from app.models.account.account import Account
 from app.models.account.password import Password
 from app.models.event.event_log import EventLog
 from app.schemas.auth import PasswordLogin
-from app.services import authenticators, events, notices, tenants
+from app.services import authenticators, events, notices, scope, tenants
 from app.services.authenticators import WAIT_FROM
 from app.services.sessions import Client, Principal
 
@@ -61,7 +61,8 @@ async def find(session: AsyncSession, login: PasswordLogin) -> list[tuple[Accoun
     )
     if login.tenant_id is not None:
         query = query.where(Account.tenant_id == login.tenant_id)
-    return [(account, password) for account, password in await session.execute(query)]
+    async with scope.crossing(session):
+        return [(account, password) for account, password in await session.execute(query)]
 
 
 def event(

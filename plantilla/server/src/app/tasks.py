@@ -13,7 +13,7 @@ from opentelemetry import trace
 
 from app import tracing
 from app.database import SessionFactory, engine, migrate, mock
-from app.services import codes, contact, events, files, recovery, sessions, web_push
+from app.services import codes, contact, events, files, recovery, scope, sessions, web_push
 
 logger = logging.getLogger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -28,6 +28,7 @@ async def purge() -> None:
 async def contact_notices() -> None:
     """Notify the superadmins, and delete the old requests."""
     async with SessionFactory() as session:
+        await scope.platform(session)
         await contact.hourly(session)
 
 

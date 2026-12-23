@@ -26,7 +26,7 @@ from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.event.event_log import EventLog
 from app.schemas.websocket import ErrorMessage, MessageProblem
-from app.services import channel, events, limits, sessions, websocket
+from app.services import channel, events, limits, scope, sessions, websocket
 from app.services.sessions import Client, Issued
 
 URL = "http://test/api/websocket"
@@ -155,6 +155,8 @@ async def test_no_session_is_4401(
     for headers in wrong:
         async with aconnect_ws(URL, wired, headers=headers) as socket:
             assert await closed(socket) == 4401, headers
+    # The handshakes left the transaction of the test without a tenant.
+    await scope.platform(session)
     past = datetime.now(UTC) - timedelta(seconds=1)
     await session.execute(
         sa.update(AccountSession)

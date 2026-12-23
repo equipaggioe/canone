@@ -47,6 +47,7 @@ from app.services import (
     messages,
     notices,
     passwords,
+    scope,
     sessions,
     tenants,
 )
@@ -240,6 +241,8 @@ async def check(
     if not await codes.take(PURPOSE, proof.address, proof.code, keep=True):
         raise fail(session, row, client, account, address_of(proof).value)
     authenticators.succeed(row)
+    # The code proved the account: the transaction goes on in its scope.
+    await scope.of(session, account)
     found_saved = await check_saved(session, account, saved, client) if saved is not None else None
     return account, found_saved
 
@@ -541,6 +544,7 @@ async def reset_passkeys(address: str, tenant_id: UUID | None = None) -> str:
     identifier = Identifier.model_validate({field: address})
     client = Client(ip_address=None, user_agent=None)
     async with SessionFactory.begin() as session:
+        await scope.platform(session)
         found = await find(session, identifier, tenant_id)
         if not found:
             raise LookupError(f"No account has {identifier.address}")
@@ -565,6 +569,7 @@ async def apply_due() -> None:
     """Apply the recoveries whose 24 hours ended: the task recover."""
     client = Client(ip_address=None, user_agent=None)
     async with SessionFactory.begin() as session:
+        await scope.platform(session)
         due = await session.scalars(
             sa.select(Recovery)
             .where(Recovery.applies_at <= datetime.now(UTC))

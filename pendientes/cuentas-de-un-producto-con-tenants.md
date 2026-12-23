@@ -49,11 +49,8 @@ Cada regla, con sus opciones y la recomendación (propuesta).
 ## Después de decidir
 
 1. **Hecho (2026-12-22):** «Tenants» de `autenticacion.md`, el rol con sus permisos y los datos del producto en la sesión en «Cuentas» y «Sesión», «Aislamiento por tenant» de `postgres.md`, el [ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md), y la plantilla del servidor con sus pruebas (`tests/test_tenants.py`). **Falta:**
-   Lo que sigue está **decidido y escrito** en «Tenants» y en `postgres.md` (usuario, 2026-12-22); **falta construirlo** en la plantilla, con sus pruebas y sus filas de «Cumplimiento»:
-   - **RLS en `account` y `account_session`**, con su política, y la prueba de `postgres.md` que recorre las tablas con `tenant_id`.
-   - **Fijar el tenant en cada transacción:** `app.tenant_id` con el de la sesión, `app.scope = 'platform'` para el superadministrador, y el alcance de plataforma solo para buscar la cuenta por su dirección o por el hash de su token, al entrar, al recuperar, al darse de alta, al resolver la sesión y al renovarla.
-   - **Los datos del producto al darse de alta:** `POST /api/auth/join` los recibe y el repositorio los guarda con una función de `methods.py`.
-   - **El aviso al aprobar y al rechazar.**
-   - **Quien tiene `approve` maneja las cuentas aprobadas que alcanza:** cambiar el rol, deshabilitar, habilitar y borrar. Hoy la plantilla lo deja solo al superadministrador.
-2. Cada repositorio con tenants se ajusta a lo que canone decida: Posta (C2 de su `canone.md`), presenze (C1 a C6 de su `alineacion_con_canone.md`), navetta y servizio.
+   **Hecho (2026-12-23):** RLS en `account` y `account_session` con la política `TENANT`, el tenant de cada transacción (`services/scope.py`), las pruebas de `postgres.md`, los datos del producto al darse de alta (`JoinData` y `joined` de `methods.py`), el aviso al aprobar y al rechazar, y que quien tiene `approve` maneje las cuentas que alcanza. **Falta:**
+   - **El arranque que se niega con un rol que cruza la política** (`postgres.md`): el servidor no comprueba al arrancar que su rol no sea dueño, superusuario ni `BYPASSRLS`. La prueba sí lo comprueba. El CI y una prueba de telemetría conectan como `postgres` y bajan al rol de la app con `SET ROLE`, así que esa comprobación pide cambiar antes sus credenciales.
+   - **Las tablas hijas de la cuenta sin `tenant_id`:** `passkey`, `password`, `phone`, `push_fid`, `push_subscription`, `recovery`, `recovery_address` y `recovery_code` guardan datos de cuentas de un tenant sin `tenant_id` ni RLS, y `postgres.md` pide `tenant_id` en toda tabla con datos de un tenant. Sin decidir.
+2. Cada repositorio con tenants se ajusta a lo que canone decida, desde su propio repositorio (lo hace el usuario): Posta (C2 de su `canone.md`), presenze (C1 a C6 de su `alineacion_con_canone.md`), navetta y servizio.
 3. [plantilla-de-autenticacion.md](plantilla-de-autenticacion.md) se revisa contra el resultado, y [ADR-0276](../adr/0276-un-producto-con-tenants-los-guarda-en-tablas-compartidas-con-rls-y-el-duenio-las-cruza.md), que sigue en propuesta, se confirma o se corrige.

@@ -29,6 +29,7 @@ from app.services import (
     notices,
     recovery,
     rows,
+    scope,
     sessions,
     sms,
     tenants,
@@ -210,14 +211,20 @@ async def enable(
     await notices.notify(session, account, notices.Notice.PASSKEY_ENABLED, name=row.name)
 
 
-async def erase(session: AsyncSession, account: Account, client: Client, actor: Account) -> None:
+async def erase(
+    session: AsyncSession,
+    account: Account,
+    client: Client,
+    actor: Account,
+    notice: tuple[notices.Notice, str] = (notices.Notice.ACCOUNT_DELETED, ""),
+) -> None:
     """Delete an account, its authenticators and its sessions.
 
     The product settles first what the base does not delete. Every
-    address hears it.
+    address hears the notice, with its name.
     """
     await cleanup.erasing(session, account)
-    await notices.notify(session, account, notices.Notice.ACCOUNT_DELETED)
+    await notices.notify(session, account, notice[0], name=notice[1])
     target = ("account", str(account.id))
     session.add(
         events.event(
@@ -241,10 +248,12 @@ async def check_free(
     """Answer 409 if an account already has the email or the phone.
 
     One of the tenant, or one without a tenant; for an account without
-    a tenant, any (tenants.contested).
+    a tenant, any (tenants.contested). It crosses the tenants to look.
     """
     taken = tenants.contested(tenant_id, column)
-    if await session.scalar(sa.select(Account.id).where(taken).limit(1)) is not None:
+    async with scope.crossing(session):
+        found = await session.scalar(sa.select(Account.id).where(taken).limit(1))
+    if found is not None:
         raise HTTPException(HTTPStatus.CONFLICT, "An account has it")
 
 

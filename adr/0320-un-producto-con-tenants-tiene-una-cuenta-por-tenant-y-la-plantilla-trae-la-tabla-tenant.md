@@ -9,9 +9,13 @@
   maneje las cuentas aprobadas que alcanza; RLS en `account` y `account_session`, con el alcance de
   plataforma solo para buscar la cuenta antes de saber su tenant; que la plantilla fije el tenant de
   cada transacción; los datos del producto al darse de alta, con una función de `methods.py`; y el
-  aviso al aprobar y al rechazar. Se eligieron al construirlo *(propuesta)*: los nombres `approve` y
-  `recover`; el nombre del tenant en `user.name` de la passkey; que deshabilitar un tenant cierre
-  las sesiones de sus cuentas, y que sus rutas pidan volver a autenticarse; y `GET /api/tenants`.
+  aviso al aprobar y al rechazar. El 2026-12-23 confirmó que una cuenta sin tenant ve solo las filas
+  sin tenant, y que el alta con el enlace fija el tenant del enlace; y confirmó lo que se eligió al
+  construirlo: que comprobar que una dirección está libre también cruce los tenants, la política
+  única `TENANT` de la migración de las cuentas, que cada petición empiece sin tenant, los nombres
+  `approve` y `recover`, el nombre del tenant en `user.name` de la passkey, que deshabilitar un
+  tenant cierre las sesiones de sus cuentas y que sus rutas pidan volver a autenticarse, y
+  `GET /api/tenants`.
 - **Fecha:** 2026-12-22
 - **Alcance:** [`plataformas/autenticacion.md`](../plataformas/autenticacion.md), «Cuentas»,
   «Sesión» y «Tenants»; [`plataformas/postgres.md`](../plataformas/postgres.md), «Aislamiento por
@@ -56,9 +60,11 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
 11. `tenant_id` es nulo solo en una fila de la plataforma, que la política deja ver solo con el
     alcance de plataforma.
 12. La cuenta y la sesión llevan RLS, como toda tabla con `tenant_id`. Buscar una cuenta antes de
-    saber su tenant, por su dirección exacta o por el hash del token de su sesión, corre con el
-    alcance de plataforma, y la transacción sigue con el tenant de la cuenta encontrada. Así, las
-    rutas del administrador de un tenant quedan protegidas también por la base.
+    saber su tenant, por lo que presenta quien entra, corre con el alcance de plataforma, y la
+    transacción sigue con el tenant de la cuenta encontrada. Así, las rutas del administrador de un
+    tenant quedan protegidas también por la base. Una cuenta sin tenant ve solo las filas sin
+    tenant: el alcance de plataforma queda para el superadministrador, las tareas y esas búsquedas.
+    El alta con el enlace fija el tenant del enlace, porque la cuenta que crea es de ese tenant.
 
 ## Consecuencias
 
@@ -100,3 +106,7 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
   de un tenant son datos del tenant.
 - **Funciones `SECURITY DEFINER` para cada búsqueda previa:** cierran también esa búsqueda, pero
   suman una función por cada forma de entrar, fuera del ORM.
+- **Alcance de plataforma para toda sesión sin tenant:** una cuenta de plataforma que no es
+  superadministrador vería todos los tenants, y en un producto sin tenants cada petición cruzaría.
+- **Alcance de plataforma para insertar la cuenta del alta:** la transacción vería todos los tenants
+  mientras inserta, y el alcance de plataforma serviría también para escribir.

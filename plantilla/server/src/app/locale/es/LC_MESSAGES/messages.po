@@ -128,6 +128,18 @@ msgstr "Cambió el rol de tu cuenta"
 msgid "An administrator changed what your account may do. If you did not expect it, write to {contact}."
 msgstr "Un administrador cambió lo que puede hacer tu cuenta. Si no lo esperabas, escribe a {contact}."
 
+msgid "Your account was approved"
+msgstr "Tu cuenta fue aprobada"
+
+msgid "Your account in {name} was approved: you can sign in now. If you did not ask to join, write to {contact}."
+msgstr "Tu cuenta en {name} fue aprobada: ya puedes entrar. Si no pediste unirte, escribe a {contact}."
+
+msgid "Your account was not approved"
+msgstr "Tu cuenta no fue aprobada"
+
+msgid "Your request to join {name} was not approved, and its account was deleted. If you think it is a mistake, ask whoever sent you the link."
+msgstr "Tu solicitud para unirte a {name} no fue aprobada, y su cuenta se borró. Si crees que es un error, pregunta a quien te mandó el enlace."
+
 #. fastapi.md, «Contacto»: only a server with the contact.
 msgid "Your message to {domain}"
 msgstr "Tu mensaje a {domain}"

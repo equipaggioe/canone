@@ -25,6 +25,7 @@ from app.services import (
     events,
     limits,
     passwords,
+    scope,
     sms,
     tenants,
 )
@@ -67,7 +68,9 @@ async def check_new(
         else Account.phone == identifier.phone
     )
     taken = tenants.contested(tenant_id, column)
-    if await session.scalar(sa.select(Account.id).where(taken).limit(1)) is None:
+    async with scope.crossing(session):
+        found = await session.scalar(sa.select(Account.id).where(taken).limit(1))
+    if found is None:
         return
     rule = Rule(f"register:conflict:{client.ip_address}", CONFLICTS, CONFLICT_WINDOW, "")
     if await limits.hit(rule):
@@ -129,7 +132,9 @@ async def setup_pending(session: AsyncSession) -> bool:
 
     It does while the database has none.
     """
-    taken = await session.scalar(sa.select(sa.exists().where(Account.role == Role.SUPERADMIN)))
+    async with scope.untenanted(session):
+        query = sa.select(sa.exists().where(Account.role == Role.SUPERADMIN))
+        taken = await session.scalar(query)
     return not taken
 
 
@@ -200,6 +205,7 @@ async def register(
     account_role = await role(session, body.setup_code)
     if account_role == Role.SUPERADMIN and created is not None and not created.user_verified:
         raise AppError(USER_VERIFICATION_REQUIRED)
+    await scope.tenant(session, None)
     account = Account(email=body.email, phone=body.phone, role=account_role, language=language)
     if created is not None:
         account.user_handle = created.user_handle
@@ -257,6 +263,8 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
     if not await codes.take(JOIN, joining(body), body.code):
         raise AppError(INVALID_CODE)
     await check_new(session, body, client, tenant.id)
+    # postgres.md: the account is of the tenant of its link.
+    await scope.tenant(session, tenant.id)
     account = Account(
         tenant_id=tenant.id,
         email=body.email,
@@ -285,4 +293,5 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
         )
     )
     await equip(session, account, body, (created, client))
+    await methods.joined(session, account, body.data)
     return account

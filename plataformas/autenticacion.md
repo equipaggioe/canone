@@ -341,12 +341,13 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - Al entrar con contraseña o con el código por SMS, el servidor busca la dirección en todos los tenants. Si la credencial coincide en una cuenta, abre su sesión; si coincide en varias, responde 409 de tipo `tenant-required`, sin sesión, con los tenants en `tenants`, cada uno con su `id` y su `name`, y el cliente repite la petición con `tenantId`. La lista nombra solo los tenants donde coincidió la credencial, y esa respuesta no gasta el código. Una cuenta deshabilitada, o cuyo autenticador está deshabilitado o espera, no cuenta.
 - La passkey ya identifica su cuenta: entrar con ella no lleva lista. Cada cuenta tiene sus passkeys, y el `user.name` de sus opciones lleva el nombre del tenant, para elegir entre las de dos cuentas.
 - La recuperación es de una cuenta: con una dirección que está en varios tenants, presentar el código sin `tenantId` responde el mismo 409, como al entrar, y el código queda para la petición que lo nombra.
-- `account` y `account_session` llevan RLS, como toda tabla con `tenant_id` ([postgres.md](postgres.md#aislamiento-por-tenant)). Buscar una cuenta antes de saber su tenant, por su dirección al entrar, al recuperar o al darse de alta, o por el hash del token de su sesión, es lo único que corre con `app.scope = 'platform'` sin un superadministrador verificado. Encontrada la cuenta, la transacción sigue con su tenant.
-- La plantilla fija `app.tenant_id` con el tenant de la sesión al empezar cada transacción, y `app.scope = 'platform'` para el superadministrador.
+- `account` y `account_session` llevan RLS, como toda tabla con `tenant_id` ([postgres.md](postgres.md#aislamiento-por-tenant)).
+- Cada petición empieza sin tenant. Al reconocer la sesión, la transacción toma el tenant de su cuenta, y el superadministrador, `app.scope = 'platform'`. Una cuenta sin tenant ve solo las filas sin tenant.
+- Sin un superadministrador verificado, cruzan los tenants solo dos búsquedas: la de una cuenta antes de saber su tenant, por lo que presenta quien entra (su dirección exacta, el ID de su passkey, o el hash de un token o de un código del servidor), y la que comprueba que ninguna otra cuenta tiene una dirección. Terminada la búsqueda, la transacción vuelve al alcance que tenía, y sigue con el tenant de la cuenta que encontró.
 - El superadministrador ve los tenants en `GET /api/tenants`, del más viejo al más nuevo, crea un tenant o cambia su nombre por `PUT /api/tenants/{id}`, lo deshabilita por `POST /api/tenants/{id}/disable` y lo vuelve a habilitar por `POST /api/tenants/{id}/enable`, después de volver a autenticarse.
 - Una cuenta de un tenant deshabilitado no entra, con 403 de tipo `tenant-disabled`, y deshabilitar el tenant cierra las sesiones de sus cuentas.
 - Una cuenta de un tenant no se da de alta con el registro abierto ni la crea un superadministrador por `PUT /api/accounts/{id}`: se da de alta con el enlace de su tenant, y la aprueba una cuenta del tenant con `approve`, o un superadministrador, que le da el rol al aprobarla ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)).
-- Una persona que se da de alta con el enlace verifica su correo o su teléfono con un código, como en [Cuentas](#cuentas), antes de que la aprueben, y escribe sus datos si el producto los pide. `POST /api/auth/join` los recibe, y el repositorio los valida y los guarda en su tabla con una función que declara en `methods.py`, en la misma transacción que crea la cuenta: quien aprueba sabe a quién aprueba.
+- Una persona que se da de alta con el enlace verifica su correo o su teléfono con un código, como en [Cuentas](#cuentas), antes de que la aprueben, y escribe sus datos si el producto los pide. `POST /api/auth/join` los recibe en `data`, con los campos de `JoinData` de `methods.py`, y `joined` de `methods.py` los guarda en la tabla del repositorio, en la misma transacción que crea la cuenta y en su tenant: quien aprueba sabe a quién aprueba.
 - La cuenta que se da de alta con el enlace nace con `approved_at` nulo y el rol `user`, y no entra hasta que la aprueban: entrar responde 403 de tipo `approval-pending`. Las demás cuentas nacen aprobadas.
 - El enlace lleva a la pieza que da de alta con el id del tenant: `GET /api/auth/join/{tenantId}` responde su nombre, `POST /api/auth/join/code` manda el código a la dirección, y `POST /api/auth/join` crea la cuenta con el código y su primer autenticador, como el registro, y responde 202 sin sesión. Un tenant que no existe o está deshabilitado responde 404.
 - Quien aprueba ve las cuentas que esperan en `GET /api/accounts?pending=true`, aprueba una por `POST /api/accounts/{id}/approve` con su rol, y la rechaza borrándola por `DELETE /api/accounts/{id}`. Aprobar y rechazar avisan al titular, a su dirección verificada, y aprobar otra vez responde 409.
@@ -360,7 +361,7 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant por `PUT /api/accounts/{id}/email` o `/phone`, que es recuperarla, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
 - `reset-passkeys` nombra una dirección de varios tenants con el id de su tenant delante: `python -m app.tasks reset-passkeys <tenant>/<correo o teléfono>`.
 
-Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS` de `methods.py` y `tests/test_tenants.py`.
+Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS`, `JoinData` y `joined` de `methods.py`, `services/scope.py` y `tests/test_tenants.py`.
 
 ## Token de acceso
 
@@ -580,7 +581,13 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Quien se da de alta con el enlace espera sin sesión, entrar responde `approval-pending`, y quien aprueba le da el rol | `test_one_who_joins_by_the_link_waits_for_the_approval` |
 | El enlace de un tenant deshabilitado, o de ninguno, responde 404 | `test_a_disabled_tenant_takes_no_one` |
 | Un rol da y alcanza solo roles cuyos permisos tiene, y nadie da el superadministrador | `test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has`, `test_whoever_approves_gives_no_role_it_does_not_give` |
-| Quien aprueba borra solo una cuenta que espera | `test_whoever_approves_rejects_only_an_account_that_waits` |
+| Quien tiene `approve` cambia el rol, deshabilita, habilita y borra las cuentas que alcanza | `test_whoever_approves_manages_the_accounts_it_reaches` |
+| Quien tiene `approve` da solo un rol cuyos permisos tiene | `test_whoever_approves_gives_only_a_role_it_gives` |
+| Aprobar y rechazar avisan al titular, con el nombre del tenant | `test_approving_and_rejecting_tell_the_holder` |
+| `POST /api/auth/join` pide `data` y `joined` la recibe con la cuenta, en su tenant | `test_the_product_keeps_what_one_who_joins_writes` |
+| Un tenant lee y escribe solo sus filas, una cuenta sin tenant solo las sin tenant, y sin alcance la consulta falla | `test_a_tenant_reads_and_writes_only_its_rows` |
+| Cruzar los tenants dura solo la búsqueda | `test_crossing_the_tenants_lasts_only_the_search` |
+| La política limita al tenant aunque la ruta olvide filtrarlo | `test_the_policy_holds_without_the_filter_of_the_code` |
 | Quien recupera cambia la dirección solo en su tenant, y una de otro responde 404 | `test_whoever_recovers_gives_an_address_only_in_its_tenant` |
 | Una cuenta de un tenant ve solo las cuentas de su tenant | `test_the_account_of_a_tenant_lists_only_its_tenant` |
 | Una cuenta sin `approve` ni `recover` no maneja cuentas | `test_an_account_without_permissions_manages_no_account` |

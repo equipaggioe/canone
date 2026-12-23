@@ -5,7 +5,11 @@ autenticacion.md: each repository chooses them, any of them.
 
 from enum import StrEnum
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.enums import Method, Role
+from app.models.account.account import Account
+from app.schemas.base import InputSchema
 
 METHODS: frozenset[Method] = frozenset({Method.PASSKEY, Method.PASSWORD, Method.SMS})
 
@@ -22,3 +26,19 @@ OPEN_REGISTRATION = True
 # product's own. A role grants, and reaches, only the roles whose
 # permissions it has.
 PERMISSIONS: dict[Role, frozenset[StrEnum]] = {Role.USER: frozenset()}
+
+
+class JoinData(InputSchema):
+    """What one who joins a tenant writes, besides the address.
+
+    autenticacion.md, «Tenants»: the fields the product asks for, as the
+    name; POST /api/auth/join takes them in data.
+    """
+
+
+async def joined(session: AsyncSession, account: Account, data: JoinData) -> None:
+    """Keep what one who joins wrote, in a table of the product.
+
+    In the transaction that creates the account, in its tenant.
+    """
+    del session, account, data

@@ -8,6 +8,7 @@ import phonenumbers
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
 
 from app.enums import TokenErrorCode
+from app.methods import JoinData
 from app.schemas.base import InputSchema, Schema
 
 # autenticacion.md: the server lowers the email when it receives it.
@@ -295,10 +296,11 @@ class Join(JoinCode):
 
     The account waits for its approval. The authenticator is a named
     passkey or a password; a phone may come without one, where the
-    product offers the SMS code.
+    product offers the SMS code. data is what the product asks for.
     """
 
     code: Code
+    data: JoinData
     passkey_name: PasskeyName | None = None
     credential: PasskeyRegistration | None = None
     password: NewPassword | None = None

@@ -13,7 +13,7 @@ import pytest
 import sqlalchemy as sa
 from fastapi import HTTPException
 from httpx import AsyncClient
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import methods
@@ -27,7 +27,7 @@ from app.models.account.password import Password
 from app.models.account.phone import Phone
 from app.models.account.tenant import Tenant
 from app.services import account as account_service
-from app.services import passwords, recovery, sessions, tenants
+from app.services import accounts, passwords, recovery, scope, sessions, tenants
 from app.services.sessions import Client
 
 EMAIL = "ana@example.com"
@@ -36,6 +36,11 @@ PASSWORD = "Correct horse battery"
 OTHER_PASSWORD = "Another horse battery"
 HOST = settings.domain
 CLIENT = Client("127.0.0.1", "test")
+# postgres.md: the tables with tenant_id and without RLS, shared on
+# purpose; the template has none.
+SHARED: frozenset[str] = frozenset()
+# What one who joins writes: the template asks for nothing.
+NO_DATA: dict[str, str] = {}
 needs_password = pytest.mark.skipif(
     Method.PASSWORD not in METHODS, reason="the product offers no password"
 )
@@ -101,9 +106,13 @@ async def superadmin(session: AsyncSession) -> Account:
 
 
 async def opened(session: AsyncSession, account: Account) -> dict[str, str]:
-    """Open an app session as a login would; return its header."""
+    """Open an app session as a login would; return its header.
+
+    The test goes on across the tenants.
+    """
     issued = await sessions.open_app(session, account, CLIENT, "es")
     await session.flush()
+    await scope.platform(session)
     return {"Authorization": f"Bearer {issued.access_token}"}
 
 
@@ -341,7 +350,7 @@ async def test_one_who_joins_by_the_link_waits_for_the_approval(
     joining = {"email": "luis@example.com", "tenantId": str(shop.id)}
     asked = await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
     assert asked.status_code == HTTPStatus.ACCEPTED
-    body = {**joining, "code": code_in(sent[-1]), "password": PASSWORD}
+    body = {**joining, "code": code_in(sent[-1]), "password": PASSWORD, "data": NO_DATA}
     joined = await client.post("/api/auth/join", json=body)
     assert joined.status_code == HTTPStatus.ACCEPTED
     assert joined.content == b""
@@ -436,20 +445,89 @@ async def test_whoever_approves_gives_no_role_it_does_not_give(
     assert refused.status_code == HTTPStatus.FORBIDDEN
 
 
-async def test_whoever_approves_rejects_only_an_account_that_waits(
+async def test_whoever_approves_manages_the_accounts_it_reaches(
     client: AsyncClient, session: AsyncSession, managers: None
 ) -> None:
-    """Rejecting deletes one that waits; only that one."""
+    """It changes the role, disables, enables and deletes them."""
     shop = await tenant(session, "Tacos Juan")
-    waiting = await member(session, shop, email="luis@example.com")
-    waiting.approved_at = None
-    approved = await member(session, shop, email="eva@example.com")
+    clerk = await member(session, shop, email="luis@example.com")
+    headers = await opened(session, await member(session, shop, email="jefa@example.com"))
+    path = f"/api/accounts/{clerk.id}"
+    given = await client.put(f"{path}/role", json={"role": "user"}, headers=headers)
+    assert given.status_code == HTTPStatus.NO_CONTENT
+    assert (await client.post(f"{path}/disable", headers=headers)).status_code == 204
+    assert (await client.post(f"{path}/enable", headers=headers)).status_code == 204
+    assert (await client.delete(path, headers=headers)).status_code == 204
+    assert await session.get(Account, clerk.id, populate_existing=True) is None
+
+
+async def test_whoever_approves_gives_only_a_role_it_gives(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A role with a permission the caller has not is a 403."""
+    permissions = {
+        Role.USER: frozenset(),
+        ADMIN: frozenset({Permission.APPROVE, Permission.RECOVER}),
+        HR: frozenset({Permission.APPROVE}),
+    }
+    monkeypatch.setattr(methods, "PERMISSIONS", permissions)
+    shop = await tenant(session, "Tacos Juan")
+    clerk = await member(session, shop, email="luis@example.com")
+    hr = Account(id=uuid4(), tenant_id=shop.id, role=HR)
+    principal = sessions.Principal(account=hr, session=AccountSession(id=uuid4()))
+    with pytest.raises(HTTPException) as refused:
+        await accounts.set_role(session, principal, clerk, ADMIN, CLIENT)
+    assert refused.value.status_code == HTTPStatus.FORBIDDEN
+
+
+async def test_approving_and_rejecting_tell_the_holder(
+    client: AsyncClient, session: AsyncSession, sent: list[httpx.Request], managers: None
+) -> None:
+    """Each one hears it at its address, with the name of the tenant."""
+    shop = await tenant(session, "Tacos Juan")
+    taken = await member(session, shop, email="luis@example.com")
+    left = await member(session, shop, email="eva@example.com")
+    taken.approved_at = left.approved_at = None
     approver = await opened(session, await member(session, shop, email="jefa@example.com"))
-    kept = await client.delete(f"/api/accounts/{approved.id}", headers=approver)
-    assert kept.status_code == HTTPStatus.FORBIDDEN
-    gone = await client.delete(f"/api/accounts/{waiting.id}", headers=approver)
+    approved = await client.post(
+        f"/api/accounts/{taken.id}/approve", json={"role": "user"}, headers=approver
+    )
+    assert approved.status_code == HTTPStatus.NO_CONTENT
+    told: dict[str, Any] = json.loads(sent[-1].content)
+    assert "luis@example.com" in str(told)
+    assert "Tu cuenta en Tacos Juan fue aprobada" in str(told)
+    gone = await client.delete(f"/api/accounts/{left.id}", headers=approver)
     assert gone.status_code == HTTPStatus.NO_CONTENT
-    assert await session.get(Account, waiting.id, populate_existing=True) is None
+    told = json.loads(sent[-1].content)
+    assert "eva@example.com" in str(told)
+    assert "Tu solicitud para unirte a Tacos Juan no fue aprobada" in str(told)
+
+
+@needs_password
+async def test_the_product_keeps_what_one_who_joins_writes(
+    client: AsyncClient,
+    session: AsyncSession,
+    sent: list[httpx.Request],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """methods.joined gets the data, with the account in its tenant."""
+    kept: list[tuple[UUID, UUID | None, methods.JoinData]] = []
+
+    async def joined(_: AsyncSession, account: Account, data: methods.JoinData) -> None:
+        kept.append((account.id, account.tenant_id, data))
+
+    monkeypatch.setattr(methods, "joined", joined)
+    shop = await tenant(session, "Tacos Juan")
+    joining = {"email": "luis@example.com", "tenantId": str(shop.id)}
+    await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
+    body = {**joining, "code": code_in(sent[-1]), "password": PASSWORD}
+    missing = await client.post("/api/auth/join", json=body)
+    assert missing.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    joined_now = await client.post("/api/auth/join", json={**body, "data": NO_DATA})
+    assert joined_now.status_code == HTTPStatus.ACCEPTED
+    new = await session.scalar(sa.select(Account).where(Account.email == "luis@example.com"))
+    assert new is not None
+    assert kept == [(new.id, shop.id, methods.JoinData())]
 
 
 async def test_whoever_recovers_gives_an_address_only_in_its_tenant(
@@ -524,3 +602,101 @@ async def test_the_superadmin_approves_in_any_tenant(
     row = await session.get_one(Account, first.id, populate_existing=True)
     assert row.approved_at is not None
     assert datetime.now(UTC) - row.approved_at < timedelta(minutes=1)
+
+
+async def test_every_table_with_a_tenant_has_its_policy(session: AsyncSession) -> None:
+    """Each table with tenant_id has RLS and a policy, or is shared."""
+    tables = await session.scalars(
+        sa.text(
+            "SELECT c.relname FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " JOIN pg_attribute a ON a.attrelid = c.oid"
+            " WHERE n.nspname = 'public' AND c.relkind = 'r'"
+            " AND a.attname = 'tenant_id' AND NOT a.attisdropped"
+        )
+    )
+    guarded = await session.scalars(
+        sa.text(
+            "SELECT c.relname FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE n.nspname = 'public' AND c.relrowsecurity"
+            " AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid)"
+        )
+    )
+    assert set(tables) - set(guarded) - SHARED == set()
+
+
+async def test_the_role_of_the_app_crosses_no_policy(session: AsyncSession) -> None:
+    """It owns no table, and is no superuser nor BYPASSRLS."""
+    role = await session.execute(
+        sa.text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+    )
+    assert role.one() == (False, False)
+    owned = sa.text(
+        "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user"
+    )
+    assert await session.scalar(owned) == 0
+
+
+async def test_a_tenant_reads_and_writes_only_its_rows(session: AsyncSession) -> None:
+    """No tenant sees the rows without one; no scope, an error."""
+    shop, other = await tenant(session, "Tacos Juan"), await tenant(session, "Farmacia Sol")
+    mine = await member(session, shop)
+    theirs = await member(session, other)
+    platform = await member(session, None, email="otra@example.com")
+    emails = sa.select(Account.id).execution_options(populate_existing=True)
+    await scope.tenant(session, shop.id)
+    assert set(await session.scalars(emails)) == {mine.id}
+    moved = await session.scalars(
+        sa.update(Account)
+        .where(Account.id == theirs.id)
+        .values(language="en")
+        .returning(Account.id)
+    )
+    assert list(moved) == []
+    intruder = sa.insert(Account).values(
+        tenant_id=other.id, email="eva@example.com", role=Role.USER, language="es"
+    )
+    with pytest.raises(DBAPIError):
+        async with session.begin_nested():
+            await session.execute(intruder)
+    await scope.tenant(session, None)
+    assert set(await session.scalars(emails)) == {platform.id}
+    await scope.clear(session)
+    with pytest.raises(DBAPIError):
+        async with session.begin_nested():
+            await session.execute(emails)
+    await scope.platform(session)
+    assert set(await session.scalars(emails)) == {mine.id, theirs.id, platform.id}
+
+
+async def test_crossing_the_tenants_lasts_only_the_search(session: AsyncSession) -> None:
+    """The scope before comes back after the search."""
+    shop, other = await tenant(session, "Tacos Juan"), await tenant(session, "Farmacia Sol")
+    mine = await member(session, shop)
+    await member(session, other)
+    emails = sa.select(Account.id).execution_options(populate_existing=True)
+    await scope.tenant(session, shop.id)
+    async with scope.crossing(session):
+        assert len(list(await session.scalars(emails))) == 2
+    assert set(await session.scalars(emails)) == {mine.id}
+
+
+async def test_the_policy_holds_without_the_filter_of_the_code(
+    client: AsyncClient,
+    session: AsyncSession,
+    managers: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A route that forgets the tenant still lists only its own."""
+    shop, other = await tenant(session, "Tacos Juan"), await tenant(session, "Farmacia Sol")
+    await member(session, other, email="eva@example.com")
+    await member(session, None, email="otra@example.com")
+    headers = await opened(session, await member(session, shop, email="jefa@example.com"))
+
+    def forgotten(*_: object) -> None:
+        """Name no tenant, as a route that forgot it."""
+
+    monkeypatch.setattr(accounts, "tenant_of", forgotten)
+    listed = (await client.get("/api/accounts", headers=headers)).json()
+    assert [row["email"] for row in listed["items"]] == ["jefa@example.com"]

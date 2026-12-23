@@ -17,7 +17,7 @@ from app.config import VERSION, settings
 from app.database import SessionFactory
 from app.enums import EventLevel, Permission, Role, SessionKind
 from app.errors import CLIENT_OUTDATED, REAUTHENTICATION_REQUIRED, AppError, KeptError
-from app.services import channel, events, messages, sessions, tenants
+from app.services import channel, events, messages, scope, sessions, tenants
 from app.services.sessions import Client, Principal
 
 
@@ -26,10 +26,12 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
     The transaction commits if the route ends or raises a KeptError, and
     rolls back on any other error. After the commit goes what the
-    request queued: the WebSockets first, which wait for nobody.
+    request queued: the WebSockets first, which wait for nobody. The
+    transaction starts without a tenant, until it knows its account.
     """
     kept: KeptError | None = None
     async with SessionFactory.begin() as session:
+        await scope.clear(session)
         try:
             yield session
         except KeptError as error:

@@ -27,7 +27,7 @@ from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.account.tenant import Tenant
 from app.models.event.event_log import EventLog
-from app.services import channel, cleanup, events
+from app.services import channel, cleanup, events, scope
 
 COOKIE = "__Host-session"
 IDLE = timedelta(days=30)
@@ -166,6 +166,7 @@ async def open_web(
 
     The account keeps the language it signed in with, for its notices.
     """
+    await scope.of(session, account)
     await admit(session, account)
     account.language = language
     token = new_token()
@@ -190,6 +191,7 @@ async def open_app(
 
     The account keeps the language it signed in with, for its notices.
     """
+    await scope.of(session, account)
     await admit(session, account)
     account.language = language
     access, secret = new_token(), new_token()
@@ -238,24 +240,41 @@ async def ending(session: AsyncSession, ended: sa.ColumnElement[bool]) -> list[t
     return found
 
 
+async def drop_presented(session: AsyncSession, presented: sa.ColumnElement[bool]) -> None:
+    """Delete the session that a token or a code of a client names.
+
+    In the tenant of that session; the scope before comes back.
+    """
+    previous = scope.current(session)
+    async with scope.crossing(session):
+        row = await session.scalar(sa.select(AccountSession).where(presented))
+    if row is None:
+        return
+    await scope.tenant(session, row.tenant_id)
+    await drop(session, AccountSession.id == row.id)
+    await scope.put(session, previous)
+
+
 async def discard(session: AsyncSession, token: str, kind: SessionKind) -> None:
     """Close the session whose token a client brings to a new login."""
-    await drop(
-        session,
-        (AccountSession.token_digest == digest(token)) & (AccountSession.kind == kind),
-    )
+    presented = (AccountSession.token_digest == digest(token)) & (AccountSession.kind == kind)
+    await drop_presented(session, presented)
 
 
 async def resolve(
     session: AsyncSession, token: str, kind: SessionKind, client: Client
 ) -> Principal | None:
-    """Find the live session of a token, or none."""
+    """Find the live session of a token, or none.
+
+    The transaction goes on with the scope of its account.
+    """
     query = (
         sa.select(AccountSession, Account)
         .join(Account, Account.id == AccountSession.account_id)
         .where(AccountSession.token_digest == digest(token), AccountSession.kind == kind)
     )
-    found = (await session.execute(query)).one_or_none()
+    async with scope.crossing(session):
+        found = (await session.execute(query)).one_or_none()
     if found is None:
         return None
     row, account = found
@@ -270,6 +289,7 @@ async def resolve(
         # it later.
         await events.record(event("session_use_after_expire", EventLevel.CRITICAL, row, client))
         return None
+    await scope.of(session, account)
     return Principal(account=account, session=row)
 
 
@@ -293,11 +313,14 @@ async def refresh(session: AsyncSession, token: str, client: Client) -> Issued:
     if unsigned is None:
         raise refused
     session_id, secret = unsigned
-    row = await session.get(AccountSession, session_id, with_for_update=True)
+    async with scope.crossing(session):
+        row = await session.get(AccountSession, session_id, with_for_update=True)
+        account = await session.get(Account, row.account_id) if row is not None else None
     now = datetime.now(UTC)
     if row is None or row.secret_digest is None or now - row.last_used_at > IDLE:
         raise refused
-    account = await session.get_one(Account, row.account_id)
+    assert account is not None
+    await scope.of(session, account)
     if account.disabled_at is not None or await tenant_disabled(session, account):
         raise refused
     presented = digest(secret)
@@ -406,6 +429,7 @@ async def purge() -> None:
     """Delete the sessions unused for longer than IDLE."""
     cutoff = datetime.now(UTC) - IDLE
     async with SessionFactory.begin() as session:
+        await scope.platform(session)
         expired = await ending(session, AccountSession.last_used_at < cutoff)
         await session.execute(
             sa.delete(AccountSession).where(AccountSession.id.in_([row[0] for row in expired]))

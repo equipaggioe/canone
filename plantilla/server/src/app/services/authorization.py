@@ -19,7 +19,7 @@ from app.errors import KeptError, TokenRefusal
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.schemas.auth import PasskeyCredential
-from app.services import clients, passkeys, sessions
+from app.services import clients, passkeys, scope, sessions
 from app.services.sessions import Client
 
 LIFETIME = timedelta(minutes=10)
@@ -151,7 +151,7 @@ async def redeem(session: AsyncSession, params: dict[str, str]) -> Account:
         raise refused
     record: dict[str, Any] = json.loads(stored)
     if record["session_id"] is not None:
-        await sessions.drop(session, AccountSession.id == UUID(record["session_id"]))
+        await sessions.drop_presented(session, AccountSession.id == UUID(record["session_id"]))
         raise KeptError(refused)
     if record["redirect_given"] and "redirect_uri" not in params:
         raise TokenRefusal(TokenErrorCode.INVALID_REQUEST)
@@ -164,7 +164,8 @@ async def redeem(session: AsyncSession, params: dict[str, str]) -> Account:
     claimed = await store.client.set(f"auth:claim:{digest(code)}", b"", nx=True, ex=LIFETIME)
     if not claimed:
         raise refused
-    account = await session.get(Account, UUID(record["account_id"]))
+    async with scope.crossing(session):
+        account = await session.get(Account, UUID(record["account_id"]))
     # Deleted or disabled since it got the code.
     if account is None or account.disabled_at is not None:
         raise refused

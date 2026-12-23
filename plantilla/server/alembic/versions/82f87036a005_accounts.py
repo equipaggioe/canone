@@ -19,6 +19,11 @@ depends_on: Union[str, Sequence[str], None] = None
 
 # The role of the server, named as the app.
 ROLE = "PRODUCTO"
+# postgres.md, «Aislamiento por tenant»: the rows of the tenant of the
+# transaction, those without a tenant to one without (app.tenant_id
+# 'none'), and every row with the scope of the platform. Without a
+# tenant the cast fails: a query never returns every row.
+TENANT = "current_setting('app.scope', true) = 'platform' OR tenant_id IS NOT DISTINCT FROM (SELECT nullif(current_setting('app.tenant_id'), 'none')::uuid)"
 
 
 def upgrade() -> None:
@@ -199,6 +204,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("session_id", name=op.f("pk_push_subscription")),
         sa.UniqueConstraint("endpoint", name=op.f("uq_push_subscription_endpoint")),
     )
+    for table in ("account", "account_session"):
+        op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+        op.execute(f"CREATE POLICY tenant ON {table} USING ({TENANT})")
     op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON tenant, account, account_session, passkey, password, phone, push_fid, push_subscription, recovery, recovery_address, recovery_code TO {ROLE}")
 
 

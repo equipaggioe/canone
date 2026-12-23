@@ -5,7 +5,7 @@ from http import HTTPStatus
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 
 from app.dependencies import (
     ActingManagerDep,
@@ -14,7 +14,7 @@ from app.dependencies import (
     ManagerDep,
     SessionDep,
 )
-from app.enums import Address, Permission, Role
+from app.enums import Address, Permission
 from app.schemas.accounts import (
     AccountCreate,
     AccountFilter,
@@ -101,15 +101,9 @@ async def delete(
 ) -> None:
     """Delete another account, its authenticators and its sessions.
 
-    Whoever approves in a tenant deletes only an account that waits:
-    that is rejecting it.
+    Deleting one that waits for its approval is rejecting it.
     """
-    if principal.account.role == Role.SUPERADMIN:
-        target = await accounts.other(session, principal, account_id)
-    else:
-        target = await accounts.managed(session, principal, account_id, Permission.APPROVE)
-        if target.approved_at is not None:
-            raise HTTPException(HTTPStatus.FORBIDDEN, "Only a superadmin deletes it")
+    target = await accounts.managed(session, principal, account_id, Permission.APPROVE)
     await accounts.delete(session, principal, target, caller)
 
 
@@ -128,19 +122,19 @@ async def approve(
 
 @router.post("/{account_id}/disable", status_code=HTTPStatus.NO_CONTENT)
 async def disable(
-    account_id: UUID, session: SessionDep, principal: ActingSuperadminDep, caller: ClientDep
+    account_id: UUID, session: SessionDep, principal: ActingManagerDep, caller: ClientDep
 ) -> None:
     """Disable another account: it loses authenticators and sessions."""
-    target = await accounts.other(session, principal, account_id)
+    target = await accounts.managed(session, principal, account_id, Permission.APPROVE)
     await accounts.disable(session, principal, target, caller)
 
 
 @router.post("/{account_id}/enable", status_code=HTTPStatus.NO_CONTENT)
 async def enable(
-    account_id: UUID, session: SessionDep, principal: ActingSuperadminDep, caller: ClientDep
+    account_id: UUID, session: SessionDep, principal: ActingManagerDep, caller: ClientDep
 ) -> None:
     """Enable a disabled account again; its holder recovers it."""
-    target = await accounts.other(session, principal, account_id)
+    target = await accounts.managed(session, principal, account_id, Permission.APPROVE)
     await accounts.enable(session, principal, target, caller)
 
 
@@ -174,12 +168,12 @@ async def put_phone(
 async def put_role(
     account_id: UUID,
     session: SessionDep,
-    principal: ActingSuperadminDep,
+    principal: ActingManagerDep,
     body: RoleSet,
     caller: ClientDep,
 ) -> None:
-    """Give another account a role."""
-    target = await accounts.other(session, principal, account_id)
+    """Give another account a role, one the caller gives."""
+    target = await accounts.managed(session, principal, account_id, Permission.APPROVE)
     await accounts.set_role(session, principal, target, body.role, caller)
 
 

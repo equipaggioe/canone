@@ -21,6 +21,8 @@ La dirección que dio el desarrollador el 2026-11-18, sin cerrar todavía:
 
 Para los operadores, los puntos 2 a 8 del ADR-0257 dicen cómo se sirve una PWA de Flutter si se confirman.
 
+Cuando `release.yml` compile la PWA, la compila con `--no-web-resources-cdn` y corre después `scripts/pwa.py` («Entrega» de `flutter.md`), e `install.py` pone en su ruta la CSP de «Caddy» de `despliegue.md`. Esa CSP se comprobó con una PWA de Flutter; con una de Flet, que corre Pyodide, se comprueba al servirla.
+
 Con eso cambian `flutter.md`, «Caddy» y «Versiones» de `despliegue.md`, los hosts de Consola (`canone.hosts`) y `install.py --without`.
 
 ## Cuándo se retoma

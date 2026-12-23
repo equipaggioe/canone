@@ -175,7 +175,15 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | riverpod_lint | 3.2.0 | [Estado](plataformas/flutter.md#estado) |
 | go_router | 18.1.4 | [Arquitectura](plataformas/flutter.md#arquitectura) |
 | http | 1.6.0 | [Red](plataformas/flutter.md#red) |
+| http_parser | 4.1.3 | — |
 | maplibre_gl | 0.28.1 | [Mapas](plataformas/flutter.md#mapas) |
+| mobile_scanner | 7.5.1 | [Códigos de barras](plataformas/flutter.md#códigos-de-barras) |
+| zxing-wasm | 3.1.8, la que fija mobile_scanner 7.5.1 | [Códigos de barras](plataformas/flutter.md#códigos-de-barras) |
+| image_picker | 1.2.4 | — |
+| share_plus | 13.3.1 | — |
+| wakelock_plus | 1.8.2 | — |
+| pdf | 3.14.0 | [PDF](plataformas/flutter.md#pdf) |
+| printing | 5.16.0 | [PDF](plataformas/flutter.md#pdf) |
 | freezed_annotation | 3.1.0 | [Arquitectura](plataformas/flutter.md#arquitectura) |
 | freezed | 4.0.3 | [Arquitectura](plataformas/flutter.md#arquitectura) |
 | json_annotation | 4.12.0 | [Arquitectura](plataformas/flutter.md#arquitectura) |

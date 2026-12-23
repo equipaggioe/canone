@@ -237,6 +237,11 @@ Estándares: la [*Push API*](../fuentes/w3c/push-api.html) de W3C, [RFC 8030](..
 - El JWT lleva en `aud` el origen del endpoint, y en `exp`, un vencimiento a lo sumo 24 horas después de la petición ([RFC 8292 §2](../fuentes/rfc/rfc8292.txt)).
 - La clave de VAPID no es la del cifrado del mensaje ([RFC 8292 §3.2](../fuentes/rfc/rfc8292.txt)).
 
+## Recursos de terceros
+
+- La app no carga código, fuentes ni otros recursos de otro origen mientras corre: lo que usa va dentro de la app o sale de su propio origen. Con una CDN, la app no arranca si la CDN cae, cambia sin una versión nueva si la CDN cambia lo que sirve, la CDN ve a cada usuario que la abre, y la CSP de la web tendría que abrirse a ella.
+- Lo que la app pide a un servicio externo que el producto usa, como un mapa o una pasarela de pago, es dato y no recurso, y lo que ese servicio exige servir desde su dominio, como el formulario de pago, se carga de ahí.
+
 ## Reintentos
 
 Estándar: [RFC 9110](../fuentes/rfc/rfc9110.txt).
@@ -326,6 +331,7 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 
 | Convención | Herramienta |
 | :--- | :--- |
+| Ningún recurso de otro origen en la web | La CSP de [sveltekit.md](sveltekit.md#csp) y la de la ruta de una PWA de `mobile/`, de [despliegue.md](despliegue.md#caddy). En Android, iOS y escritorio no la comprueba ninguna herramienta |
 | Una variable `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, por cada pieza que se publica y cada una de sus plataformas, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
 | Una variable `PLAY_<PIEZA>`, con `true` o `false`, por cada app de Android, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
 | `map_dark.json` de la plantilla sale del `dark` de OpenFreeMap de `fuentes/` | `scripts/verificar.py --canone` |

@@ -29,6 +29,9 @@ build_number = 1
 [tool.flet.app]
 path = "src"
 
+[tool.flet.web]
+cdn = false
+
 [tool.flet.android.manifest_application]
 allowBackup = false
 

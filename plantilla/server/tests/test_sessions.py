@@ -19,12 +19,13 @@ from app import errors, methods, tasks
 from app.config import settings
 from app.database import SessionFactory
 from app.dependencies import PrincipalDep
-from app.enums import Method, Role
+from app.enums import Method, Role, SessionKind
 from app.methods import METHODS
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.account.password import Password
 from app.models.event.event_log import EventLog
+from app.services import account as account_service
 from app.services import authenticators, cleanup, events, passwords, sessions
 from app.services.sessions import Client
 from tests.authenticator import Authenticator, register
@@ -477,6 +478,48 @@ async def test_closing_a_session_runs_the_cleanup_of_the_product(
     assert (await client.post("/api/auth/logout", headers=bearer)).status_code == 204
     [(closed, present)] = seen
     assert ([account_id for _, account_id in closed], present) == ([account.id], 1)
+
+
+async def test_every_close_runs_the_cleanup_of_the_product(
+    client: AsyncClient, session: AsyncSession, account: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each way of closing settles each session while its row is there.
+
+    Closing it, by a condition, the others, the token a login brings, a
+    code presented again, a reused secret, and deleting the account.
+    """
+    seen = watch_closing(monkeypatch)
+
+    async def opened() -> sessions.Issued:
+        issued = await sessions.open_app(session, account, CLIENT, "es")
+        await session.flush()
+        return issued
+
+    def settled(issued: sessions.Issued) -> bool:
+        return seen.pop() == ([(issued.session_id, account.id)], 1) and not seen
+
+    issued = await opened()
+    await sessions.close(session, await session.get_one(AccountSession, issued.session_id), CLIENT)
+    assert settled(issued)
+    issued = await opened()
+    await sessions.close_where(session, AccountSession.id == issued.session_id, CLIENT, "test")
+    assert settled(issued)
+    kept, issued = await opened(), await opened()
+    row = await session.get_one(AccountSession, kept.session_id)
+    await sessions.close_others(session, row, CLIENT)
+    assert settled(issued)
+    issued = await opened()
+    await sessions.discard(session, issued.access_token, SessionKind.APP)
+    assert settled(issued)
+    issued = await opened()
+    await sessions.drop_presented(session, AccountSession.id == issued.session_id)
+    assert settled(issued)
+    issued = await opened()
+    reused = await refresh(client, sessions.sign(issued.session_id, "reused"))
+    assert reused.json() == {"error": "invalid_grant"}
+    assert settled(issued)
+    await account_service.erase(session, account, CLIENT, account)
+    assert settled(kept)
 
 
 async def test_purge_runs_the_cleanup_of_the_product(

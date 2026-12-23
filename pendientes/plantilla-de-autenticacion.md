@@ -16,7 +16,15 @@ La plantilla de autenticación existe y son estos archivos de [plantilla/](../pl
 Lo que falta probar de ella en dispositivos y servicios está aparte, en
 [autenticacion-sin-probar.md](autenticacion-sin-probar.md).
 
+## Hecho (2026-12-23)
+
+- Cada prueba que nombra «Cumplimiento» de `autenticacion.md` existe en la plantilla (213), y cada
+  archivo de sus líneas «Plantilla:» existe (78). Faltaba `test_every_close_runs_the_cleanup_of_the_product`,
+  nombrada desde el ADR-0297 y nunca escrita: ya está en `tests/test_sessions.py`.
+- «Tenants» se construyó junto con su documento (ADR-0320), con una fila de «Cumplimiento» por regla.
+
 ## Qué falta
 
-Revisar esos archivos contra `autenticacion.md` y sus filas de «Cumplimiento»: que cumplan cada
-regla y que el documento no tenga reglas que la plantilla no refleje.
+Revisar regla por regla el resto de `autenticacion.md` contra el código: que cada regla se cumpla
+aunque no tenga fila en «Cumplimiento», y que el documento no tenga reglas que la plantilla no
+refleje.

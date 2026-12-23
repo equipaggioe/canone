@@ -15,10 +15,10 @@ la plantilla del servidor, para que la usen más repositorios.
 | vettore | `auth_session` propia | `device_id`, clave foránea a su tabla `device`, con sus llaves de cifrado |
 | cadenza, concordia | No tienen sesión: usan `refresh_token` | Otro modelo: una fila por token de refresco, con `jti` o su hash, `revoked_at` y el token que lo reemplazó |
 
-Lo que ya está decidido en [cuentas-de-un-producto-con-tenants.md](cuentas-de-un-producto-con-tenants.md):
+Lo que ya está decidido en el [ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md):
 
-- La sesión canónica suma `tenant_id`, nulo en un producto sin tenants y en la sesión del superadministrador (punto 1).
-- Un dato del producto que vale mientras dura la sesión va en una tabla del producto ligada a la sesión, como `vendor_shift`; un campo entra a la sesión canónica solo si es un concepto que canone define y que usa la mayoría de los productos (punto 8).
+- La sesión canónica suma `tenant_id`, nulo en un producto sin tenants y en la sesión del superadministrador (punto 2).
+- Un dato del producto que vale mientras dura la sesión va en una tabla del producto ligada a la sesión, como `vendor_shift`; un campo entra a la sesión canónica solo si es un concepto que canone define y que usa la mayoría de los productos (punto 7).
 
 ## Qué hay que decidir
 

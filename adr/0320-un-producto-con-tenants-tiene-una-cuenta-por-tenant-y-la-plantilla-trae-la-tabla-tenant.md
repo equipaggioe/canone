@@ -21,7 +21,7 @@
 - **Fecha:** 2026-12-22
 - **Alcance:** [`plataformas/autenticacion.md`](../plataformas/autenticacion.md), «Cuentas»,
   «Sesión» y «Tenants»; [`plataformas/postgres.md`](../plataformas/postgres.md), «Aislamiento por
-  tenant»; `plantilla/server/`
+  tenant»; [`plataformas/fastapi.md`](../plataformas/fastapi.md), «Base de datos»; `plantilla/server/`
 
 ## Contexto
 

@@ -105,7 +105,8 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `blocklist.txt`, `route
 
 Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo [V7 *Session Management*](../fuentes/owasp/ASVS_V7_Session_Management.md) de ASVS 5.0.
 
-- El correo y el teléfono identifican la cuenta: cada uno pertenece a una sola, y el registro responde 409 si la cuenta ya existe.
+- El correo y el teléfono identifican la cuenta: cada uno pertenece a una sola, y el registro responde 409 si la cuenta ya existe. En un producto con tenants, a una sola de cada tenant ([Tenants](#tenants)).
+- La cuenta tiene un rol en `role`, un texto: `superadmin`, que define Canone, o uno de los que declara el repositorio en `ROLES` de `methods.py`, cada uno con sus permisos. Un producto sin roles propios declara `user`, sin permisos. Un rol que no está en `ROLES` responde 422.
 - El servidor pasa el correo a minúsculas al recibirlo, y así lo guarda, lo compara y le envía.
 - Una cuenta no tiene nombre de usuario.
 - Una IP que recibe 10 respuestas 409 del registro en 15 minutos queda bloqueada 30 minutos.
@@ -261,6 +262,7 @@ Estándares: de ASVS 5.0, los capítulos [V3 *Web Frontend Security*](../fuentes
 - El último uso se actualiza al refrescar, en una app, y a lo sumo cada 15 minutos, en la web.
 - Una tarea periódica borra las sesiones vencidas.
 - Lo que el producto tiene que hacer al cerrarse una sesión, como terminar lo que dependía de ella, lo declara el repositorio en `closing` de `services/cleanup.py`. `sessions.drop`, el camino de todo cierre, y la purga de las vencidas lo llaman con el id y la cuenta de cada sesión, en su transacción y antes de borrar las filas. Borrar la cuenta no lo llama: lo cubre `erasing` ([ADR-0297](../adr/0297-el-producto-completa-lo-que-pasa-al-cerrarse-una-sesion.md)).
+- Un dato del producto que vale mientras dura la sesión, como la sucursal donde trabaja la persona, va en una tabla del producto cuya clave primaria es `session_id`, con clave foránea a la sesión y `ON DELETE CASCADE`. La tabla de sesiones no lleva columnas del producto: sus campos cambian de un producto a otro ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)).
 - En una app instalada, el token de acceso vive solo en memoria, y el de refresco, en el almacenamiento seguro del sistema.
 - Una app instalada hace un solo refresco a la vez, y las peticiones que reciben un 401 mientras tanto lo esperan.
 - Ante un 401, una app instalada refresca la sesión una sola vez y reintenta una sola vez.
@@ -326,6 +328,30 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - Si el producto usa la passkey, el superadministrador entra solo con una passkey que verificó al usuario, con el flag UV en los datos del autenticador, y el que se registra con el código de instalación vincula una al registrarse ([NIST SP 800-63B-4 §2.2.1](../fuentes/nist/sp800-63b-4.txt)).
 
 Plantilla: de [plantilla/server/](../plantilla/server/), `schemas/accounts.py`, `routers/accounts.py`, `services/accounts.py`, `routers/stats.py`, `superadmin` y `reauthenticated_superadmin` de `dependencies.py`, `tests/test_accounts.py`, `services/registration.py` y `tests/test_registration.py`.
+
+## Tenants
+
+Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp/Multi_Tenant_Security.md) de OWASP.
+
+- La tabla `tenant` existe en todo servidor con cuentas, vacía en un producto sin tenants, y lleva `id`, `name`, `disabled_at`, `created_at` y `updated_at`. Lo demás de un tenant va en la tabla del producto de lo que es: su configuración, su cobro o sus archivos ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)).
+- Una cuenta es de un tenant, en `account.tenant_id`, con clave foránea a `tenant`. Lo tienen nulo el [superadministrador](#superadministrador) y otra cuenta de la plataforma que el producto necesite, y en un producto sin tenants, todas.
+- El correo y el teléfono son únicos por tenant, `(tenant_id, email)` y `(tenant_id, phone)`, con `NULLS NOT DISTINCT`: quien trabaja en dos tenants tiene una cuenta en cada uno, y en un producto sin tenants quedan únicos en todo el servidor.
+- Una cuenta sin tenant y una de un tenant no comparten correo ni teléfono, y la que lo intentaría responde 409: al entrar nunca hay que elegir entre la plataforma y un tenant.
+- La sesión lleva el `tenant_id` de su cuenta.
+- Al entrar con contraseña o con el código por SMS, el servidor busca la dirección en todos los tenants. Si la credencial coincide en una cuenta, abre su sesión; si coincide en varias, responde 200 con `{tenants: [{id, name}]}`, sin sesión, y el cliente repite la petición con `tenantId`. La lista nombra solo los tenants donde coincidió la credencial, y esa respuesta no gasta el código.
+- La passkey ya identifica su cuenta: entrar con ella no lleva lista. Cada cuenta tiene sus passkeys, y el `user.name` de sus opciones lleva el nombre del tenant, para elegir entre las de dos cuentas.
+- La recuperación es de una cuenta: con una dirección que está en varios tenants, presentar el código sin `tenantId` responde 200 con la lista, como al entrar.
+- La búsqueda en todos los tenants, al entrar y al recuperar, es la única que corre con `app.scope = 'platform'` sin un superadministrador verificado.
+- El superadministrador crea un tenant o cambia su nombre por `PUT /api/tenants/{id}`, lo deshabilita por `POST /api/tenants/{id}/disable` y lo vuelve a habilitar por `POST /api/tenants/{id}/enable`, después de volver a autenticarse.
+- Una cuenta de un tenant deshabilitado no entra, y deshabilitar el tenant cierra las sesiones de sus cuentas.
+- Una cuenta de un tenant no se da de alta con el registro abierto ni la crea un superadministrador por `PUT /api/accounts/{id}`: se da de alta con el enlace de su tenant, y la aprueba una cuenta del tenant con `approve`, o un superadministrador, que le da el rol al aprobarla ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)).
+- Una persona que se da de alta con el enlace verifica su correo o su teléfono con un código, como en [Cuentas](#cuentas), antes de que la aprueben, y escribe sus datos si el producto los pide.
+- La cuenta que se da de alta con el enlace nace con `approved_at` nulo, y no entra hasta que la aprueban. Las demás cuentas nacen aprobadas.
+- El enlace es uno por tenant, sirve para cualquiera y no vence: lo que filtra es la aprobación. Lleva solo el tenant.
+- El primer administrador de un tenant nuevo se da de alta con el mismo enlace, y lo aprueba un superadministrador.
+- Canone define dos permisos, que el repositorio da a sus roles en `ROLES`: `approve`, aprobar el alta de una cuenta de su tenant, y `recover`, recuperar o cambiar el correo o el teléfono de otra cuenta de su tenant. El superadministrador los tiene en todos los tenants.
+- Un rol da solo roles cuyos permisos tiene, y alcanza a una cuenta cuyo rol no tiene un permiso que él no tenga.
+- Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant, o la recupera, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
 
 ## Token de acceso
 

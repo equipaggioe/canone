@@ -324,3 +324,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0317](0317-postfix-recibe-tambien-para-los-dominios-de-mail-domain.md) | Postfix recibe también para los dominios de `--mail-domain` | `despliegue.md` y `plantilla/infra/` |
 | [0318](0318-la-copia-del-journal-se-corta-en-una-carpeta-por-dia.md) | La copia del journal se corta en una carpeta por día | `despliegue.md` y `plantilla/infra/` |
 | [0319](0319-la-plantilla-trae-la-api-del-contacto-y-cada-producto-hace-su-formulario-y-su-pantalla.md) | La plantilla trae la API del contacto, y cada producto hace su formulario y su pantalla | `fastapi.md`, `plantilla/server/` y `verificar.py` |
+| [0320](0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md) | Un producto con tenants tiene una cuenta por tenant, y la plantilla trae la tabla `tenant` | `autenticacion.md` y `plantilla/server/` |

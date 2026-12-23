@@ -312,6 +312,7 @@ Estándar: [RFC 9110](../fuentes/rfc/rfc9110.txt).
 
 - La versión son tres enteros, `MAJOR.MINOR.PATCH`, y se compara número por número.
 - Una versión menor que la mínima de su pieza recibe un error de tipo `https://<dominio>/api/problems/client-outdated`, y el cliente pide actualizar la app. Lo mismo recibe una petición con un token de app sin un `User-Agent` de pieza, o con una versión mal formada: el olvido falla en desarrollo.
+- La mínima de una pieza es la versión de un release ya publicado: la app que queda fuera siempre tiene una versión a la que actualizar ([ADR-0321](../adr/0321-la-minima-de-una-pieza-es-un-release-publicado.md)).
 - El `User-Agent` de pieza y la versión mínima van desde la primera versión que se publica: a una app instalada sin ellos nunca se le puede obligar a actualizar.
 - `client-outdated` es un 400 ([RFC 9110 §15.5.1](../fuentes/rfc/rfc9110.txt)).
 - Cada cliente instalable manda en cada petición `User-Agent: <pieza>/<versión>`, sin otros productos ni comentarios ([RFC 9110 §10.1.5](../fuentes/rfc/rfc9110.txt)).
@@ -351,6 +352,7 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 | Un mensaje del WebSocket que el servidor no acepta recibe uno de `type` `error` con su problem+json, y la conexión sigue | `test_message_that_is_not_taken_is_an_error`, del servidor |
 | Los esquemas de los mensajes del WebSocket van en `components` del `openapi.json` | `test_messages_are_in_the_openapi`, del servidor |
 | El handshake de una app vieja responde 400 de tipo `client-outdated` | `test_outdated_app_does_not_connect`, del servidor |
+| La mínima de una pieza es la versión de un release publicado | «Versión mínima» y «Cargar credenciales» de Consola. Con otra herramienta, ninguna |
 | Un FID o una suscripción reemplaza el de su sesión, deja la otra sesión que lo tenía, y otra vez no cambia nada | `test_registering_replaces_the_one_of_the_session`, `test_device_of_another_session_passes_to_the_new_one`, `test_app_registers_its_fid` y `test_web_registers_its_subscription`, del servidor |
 | El FID es de la sesión de una app y la suscripción, de la web; la otra forma responde 403 | `test_session_of_the_other_form_is_a_403`, del servidor |
 | El FID y la suscripción se borran con su sesión | `test_session_that_ends_forgets_its_device`, del servidor |

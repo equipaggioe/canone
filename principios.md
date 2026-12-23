@@ -64,6 +64,8 @@ En un arreglo de bug se cambia **solo** lo que el bug exige. Nada de flags, endu
 
 El tamaño del diff no decide la ingeniería. Se evalúa por corrección y por si elimina la clase de problema. «El tráfico es chico» o «no hay síntoma reportado» deciden la urgencia, nunca si hay que arreglarlo.
 
+Cambiar una regla de canone no es un costo al comparar opciones. Cada opción se mide por su mérito, y si la mejor choca con una regla, se recomienda igual, junto con el cambio de la regla y su porqué. Una regla tampoco se acata por estar escrita: si estorba, primero se juzga si sirve o es un capricho.
+
 Matiz: no se empaqueta una migración de gran radio junto a un arreglo que hay que verificar en campo. Eso es separar lo verificable, no elegir lo barato.
 
 ## Poder nombrar el síntoma

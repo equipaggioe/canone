@@ -923,6 +923,9 @@ async def test_redirection_is_not_followed_and_the_body_is_not_read(
     assert "cookie" not in server.heads[1]
 
 
+# The start checks the role of the database in the transaction of the
+# test.
+@pytest.mark.usefixtures("database")
 async def test_lifespan_and_tasks_close_the_client(monkeypatch: pytest.MonkeyPatch) -> None:
     """A process that ends leaves no session open."""
     closed: list[str] = []

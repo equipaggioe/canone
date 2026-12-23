@@ -5,6 +5,7 @@ import inspect
 import pkgutil
 from collections.abc import Awaitable, Callable
 
+import sqlalchemy as sa
 from alembic.config import Config
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import (
@@ -24,6 +25,23 @@ engine = create_async_engine(settings.database_url, pool_pre_ping=True)
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
 
 Seeder = Callable[[AsyncSession], Awaitable[None]]
+# postgres.md, «Aislamiento por tenant»: what lets a role cross the
+# policies of RLS.
+CROSSING = sa.text(
+    "SELECT rolsuper OR rolbypassrls OR EXISTS ("
+    "SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user"
+    ") FROM pg_roles WHERE rolname = current_user"
+)
+
+
+async def check_role() -> None:
+    """Refuse to start with a role that crosses the policies of RLS.
+
+    The owner of a table, a superuser, or one with BYPASSRLS.
+    """
+    async with SessionFactory() as session:
+        if await session.scalar(CROSSING):
+            raise RuntimeError("The role of the app crosses RLS: it owns a table, or bypasses it")
 
 
 def seeders(package: str) -> list[Seeder]:

@@ -34,7 +34,7 @@ import app.routers
 import app.schemas
 from app import errors, ijson, openapi, tracing
 from app.config import Settings, settings
-from app.database import engine
+from app.database import check_role, engine
 from app.dependencies import SessionDep, declares_access, deny_by_default, public
 from app.enums import EventLevel
 from app.main import app as main_app
@@ -259,6 +259,52 @@ async def test_database_has_no_triggers(session: AsyncSession) -> None:
     triggers = list(await session.scalars(sa.text(query)))
     triggers += await session.scalars(sa.text("SELECT evtname FROM pg_event_trigger"))
     assert triggers == []
+
+
+# postgres.md, «Aislamiento por tenant»: the tables with tenant_id and
+# without RLS, shared on purpose; the template has none.
+SHARED: frozenset[str] = frozenset()
+
+
+async def test_every_table_with_a_tenant_has_its_policy(session: AsyncSession) -> None:
+    """Each table with tenant_id has RLS and a policy, or is shared."""
+    tables = await session.scalars(
+        sa.text(
+            "SELECT c.relname FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " JOIN pg_attribute a ON a.attrelid = c.oid"
+            " WHERE n.nspname = 'public' AND c.relkind = 'r'"
+            " AND a.attname = 'tenant_id' AND NOT a.attisdropped"
+        )
+    )
+    guarded = await session.scalars(
+        sa.text(
+            "SELECT c.relname FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE n.nspname = 'public' AND c.relrowsecurity"
+            " AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid)"
+        )
+    )
+    assert set(tables) - set(guarded) - SHARED == set()
+
+
+async def test_the_role_of_the_app_crosses_no_policy(session: AsyncSession) -> None:
+    """It owns no table, and is no superuser nor BYPASSRLS."""
+    role = await session.execute(
+        sa.text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+    )
+    assert role.one() == (False, False)
+    owned = sa.text(
+        "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user"
+    )
+    assert await session.scalar(owned) == 0
+
+
+@pytest.mark.usefixtures("owner")
+async def test_the_server_does_not_start_with_a_role_that_crosses_rls() -> None:
+    """The owner of the tables, a superuser or BYPASSRLS: refused."""
+    with pytest.raises(RuntimeError):
+        await check_role()
 
 
 def test_foreign_keys_declare_on_delete() -> None:
@@ -805,8 +851,13 @@ import asyncio
 from opentelemetry.sdk.trace import TracerProvider
 added = []
 TracerProvider.add_span_processor = lambda _, processor: added.append(processor)
+from sqlalchemy import event
+from app.database import engine
 from app.main import app
 from app.services import events
+@event.listens_for(engine.sync_engine, "connect")
+def run_as_server(connection, entry):
+    connection.run_async(lambda driver: driver.execute("SET ROLE PRODUCTO"))
 async def skip(row):
     pass
 events.record = skip

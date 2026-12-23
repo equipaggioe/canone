@@ -4,7 +4,7 @@ La base de datos.
 
 ## Proyecto
 
-Plantilla: [models/base.py](../plantilla/server/src/app/models/base.py), con los tipos y las claves, y [tests/test_conventions.py](../plantilla/server/tests/test_conventions.py), con las pruebas de «Cumplimiento», del servidor de [fastapi.md](fastapi.md).
+Plantilla: [models/base.py](../plantilla/server/src/app/models/base.py), con los tipos y las claves, `check_role` de [database.py](../plantilla/server/src/app/database.py), con el arranque que se niega con un rol que cruza RLS, y [tests/test_conventions.py](../plantilla/server/tests/test_conventions.py), con las pruebas de «Cumplimiento», del servidor de [fastapi.md](fastapi.md).
 
 ## Nombres
 
@@ -154,4 +154,4 @@ Las pruebas son las de `tests/test_conventions.py` de [fastapi.md](fastapi.md).
 | Montos sin `money` | `test_amounts_are_not_money` |
 | Sin `time with time zone` | `test_times_have_no_zone` |
 | Toda tabla con `tenant_id` tiene RLS y su política, salvo las compartidas que nombra el repositorio | `test_every_table_with_a_tenant_has_its_policy` |
-| El rol de la app no es dueño, superusuario ni `BYPASSRLS` | El arranque del servidor y `test_the_role_of_the_app_crosses_no_policy` |
+| El rol de la app no es dueño, superusuario ni `BYPASSRLS` | `test_the_server_does_not_start_with_a_role_that_crosses_rls` y `test_the_role_of_the_app_crosses_no_policy` |

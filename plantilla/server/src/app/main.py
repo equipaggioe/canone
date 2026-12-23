@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.routing import APIRoute
 
 from app import errors, ijson, store, tracing
-from app.database import engine
+from app.database import check_role, engine
 from app.dependencies import check_client_version, check_origin, deny_by_default
 from app.enums import EventLevel, Method, Push
 from app.methods import METHODS, OPEN_REGISTRATION
@@ -44,7 +44,11 @@ def operation_id(route: APIRoute) -> str:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-    """Log the start and the stop, and close the connections."""
+    """Log the start and the stop, and close the connections.
+
+    A role of the database that crosses RLS does not start.
+    """
+    await check_role()
     await events.record(events.event("sys_startup", EventLevel.WARN))
     yield
     try:

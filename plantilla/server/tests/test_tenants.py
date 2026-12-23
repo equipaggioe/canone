@@ -36,9 +36,6 @@ PASSWORD = "Correct horse battery"
 OTHER_PASSWORD = "Another horse battery"
 HOST = settings.domain
 CLIENT = Client("127.0.0.1", "test")
-# postgres.md: the tables with tenant_id and without RLS, shared on
-# purpose; the template has none.
-SHARED: frozenset[str] = frozenset()
 # What one who joins writes: the template asks for nothing.
 NO_DATA: dict[str, str] = {}
 needs_password = pytest.mark.skipif(
@@ -602,40 +599,6 @@ async def test_the_superadmin_approves_in_any_tenant(
     row = await session.get_one(Account, first.id, populate_existing=True)
     assert row.approved_at is not None
     assert datetime.now(UTC) - row.approved_at < timedelta(minutes=1)
-
-
-async def test_every_table_with_a_tenant_has_its_policy(session: AsyncSession) -> None:
-    """Each table with tenant_id has RLS and a policy, or is shared."""
-    tables = await session.scalars(
-        sa.text(
-            "SELECT c.relname FROM pg_class c"
-            " JOIN pg_namespace n ON n.oid = c.relnamespace"
-            " JOIN pg_attribute a ON a.attrelid = c.oid"
-            " WHERE n.nspname = 'public' AND c.relkind = 'r'"
-            " AND a.attname = 'tenant_id' AND NOT a.attisdropped"
-        )
-    )
-    guarded = await session.scalars(
-        sa.text(
-            "SELECT c.relname FROM pg_class c"
-            " JOIN pg_namespace n ON n.oid = c.relnamespace"
-            " WHERE n.nspname = 'public' AND c.relrowsecurity"
-            " AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid)"
-        )
-    )
-    assert set(tables) - set(guarded) - SHARED == set()
-
-
-async def test_the_role_of_the_app_crosses_no_policy(session: AsyncSession) -> None:
-    """It owns no table, and is no superuser nor BYPASSRLS."""
-    role = await session.execute(
-        sa.text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
-    )
-    assert role.one() == (False, False)
-    owned = sa.text(
-        "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user"
-    )
-    assert await session.scalar(owned) == 0
 
 
 async def test_a_tenant_reads_and_writes_only_its_rows(session: AsyncSession) -> None:

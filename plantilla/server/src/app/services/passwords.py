@@ -126,7 +126,8 @@ async def chosen(
     matched = [pair for pair in open_ones if await matches(login, pair[1])]
     if not matched:
         for pair in open_ones:
-            failed(session, login, client, pair)
+            async with scope.holding(session, pair[0]):
+                failed(session, login, client, pair)
         if not open_ones:
             session.add(event("authn_login_fail", EventLevel.WARN, login, client))
         raise KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
@@ -150,8 +151,10 @@ async def check(session: AsyncSession, login: PasswordLogin, client: Client) -> 
         raise KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
     if len(found) > 1:
         account, password = await chosen(session, login, client, found)
+        await scope.candidate(session, account)
     else:
         account, password = found[0]
+        await scope.candidate(session, account)
         early = event(
             "authn_login_fail_max", EventLevel.WARN, login, client, account, maxlimit=WAIT_FROM
         )

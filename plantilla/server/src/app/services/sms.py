@@ -12,7 +12,7 @@ from app.errors import INVALID_CODE, AppError, KeptError
 from app.models.account.account import Account
 from app.models.account.phone import Phone
 from app.models.event.event_log import EventLog
-from app.services import authenticators, codes, events, limits, notices, sessions, tenants
+from app.services import authenticators, codes, events, limits, notices, scope, sessions, tenants
 from app.services.authenticators import WAIT_FROM
 from app.services.sessions import Client
 
@@ -51,10 +51,11 @@ async def find(
     row in phone is an error of the server, not an unknown phone.
     """
     found = await tenants.holders(session, Account.phone == phone, tenant_id)
-    return [
-        (account, await session.get_one(Phone, account.id, with_for_update=True))
-        for account in found
-    ]
+    async with scope.crossing(session):
+        return [
+            (account, await session.get_one(Phone, account.id, with_for_update=True))
+            for account in found
+        ]
 
 
 def admissible(found: tuple[Account, Phone], now: datetime) -> bool:
@@ -131,7 +132,8 @@ async def chosen(
         return open_ones[0]
     if not await codes.take(PURPOSE, phone, code, keep=True):
         for pair in open_ones:
-            failed(session, phone, client, pair, now)
+            async with scope.holding(session, pair[0]):
+                failed(session, phone, client, pair, now)
         raise KeptError(AppError(INVALID_CODE))
     raise await tenants.required(session, [account for account, _ in open_ones])
 
@@ -151,6 +153,7 @@ async def check(
         session.add(event("authn_login_fail", EventLevel.WARN, phone, client))
         raise KeptError(AppError(INVALID_CODE))
     account, row = found[0] if len(found) == 1 else await chosen(session, login, client, found)
+    await scope.candidate(session, account)
     sessions.check_enabled(account)
     now = datetime.now(UTC)
     early = event(

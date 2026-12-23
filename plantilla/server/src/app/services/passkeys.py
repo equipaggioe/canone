@@ -226,8 +226,6 @@ async def fail(
             event("authn_login_lock", EventLevel.WARN, client, passkey, {"reason": "failures"})
         )
     if refused.details["reason"] == "sign_count":
-        # The signature holds: its holder hears it, in its tenant.
-        await scope.of(session, account)
         await notices.notify(session, account, notices.Notice.PASSKEY_CLONED, name=passkey.name)
     return KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
 
@@ -250,6 +248,7 @@ async def check(session: AsyncSession, credential: PasskeyCredential, client: Cl
     if found is None:
         raise refuse(session, client, "credential")
     passkey, account = found
+    await scope.candidate(session, account)
     now = datetime.now(UTC)
     early = event(
         "authn_login_fail_max", EventLevel.WARN, client, passkey, {"maxlimit": WAIT_FROM}

@@ -53,6 +53,7 @@ def upgrade() -> None:
         sa.CheckConstraint("role IN ('superadmin', 'user')", name=op.f("ck_account_role")),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_account_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_account")),
+        sa.UniqueConstraint("id", "tenant_id", name=op.f("uq_account_id")),
     )
     op.create_index(op.f("ix_account_tenant_id"), "account", ["tenant_id"])
     # A tenant_id of null is one more value: the accounts without a
@@ -82,6 +83,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["account_id"], ["account.id"], name=op.f("fk_account_session_account_id_account"), ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_account_session_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_account_session")),
+        sa.UniqueConstraint("id", "tenant_id", name=op.f("uq_account_session_id")),
         sa.UniqueConstraint("token_digest", name=op.f("uq_account_session_token_digest")),
     )
     op.create_index(op.f("ix_account_session_account_id"), "account_session", ["account_id"])
@@ -90,6 +92,7 @@ def upgrade() -> None:
     op.create_table(
         "password",
         sa.Column("account_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("hash", sa.TEXT(), nullable=False),
         sa.Column("failures", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("retry_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
@@ -97,23 +100,33 @@ def upgrade() -> None:
         sa.Column("created_at", postgresql.TIMESTAMP(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("changed_at", postgresql.TIMESTAMP(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.ForeignKeyConstraint(["account_id"], ["account.id"], name=op.f("fk_password_account_id_account"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["account_id", "tenant_id"], ["account.id", "account.tenant_id"], name="fk_password_account_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_password_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("account_id", name=op.f("pk_password")),
     )
+    op.create_index("ix_password_account_tenant", "password", ["account_id", "tenant_id"])
+    op.create_index(op.f("ix_password_tenant_id"), "password", ["tenant_id"])
     op.create_table(
         "phone",
         sa.Column("account_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("created_at", postgresql.TIMESTAMP(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("changed_at", postgresql.TIMESTAMP(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("failures", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("retry_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.Column("disabled_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["account_id"], ["account.id"], name=op.f("fk_phone_account_id_account"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["account_id", "tenant_id"], ["account.id", "account.tenant_id"], name="fk_phone_account_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_phone_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("account_id", name=op.f("pk_phone")),
     )
+    op.create_index("ix_phone_account_tenant", "phone", ["account_id", "tenant_id"])
+    op.create_index(op.f("ix_phone_tenant_id"), "phone", ["tenant_id"])
     op.create_table(
         "passkey",
         sa.Column("id", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False),
         sa.Column("account_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("credential_id", sa.LargeBinary(), nullable=False),
         sa.Column("public_key", sa.LargeBinary(), nullable=False),
         sa.Column("sign_count", sa.BigInteger(), nullable=False),
@@ -129,13 +142,17 @@ def upgrade() -> None:
         sa.Column("retry_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.Column("disabled_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["account_id"], ["account.id"], name=op.f("fk_passkey_account_id_account"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["account_id", "tenant_id"], ["account.id", "account.tenant_id"], name="fk_passkey_account_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_passkey_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_passkey")),
         sa.UniqueConstraint("credential_id", name=op.f("uq_passkey_credential_id")),
     )
-    op.create_index(op.f("ix_passkey_account_id"), "passkey", ["account_id"])
+    op.create_index("ix_passkey_account_tenant", "passkey", ["account_id", "tenant_id"])
+    op.create_index(op.f("ix_passkey_tenant_id"), "passkey", ["tenant_id"])
     op.create_table(
         "recovery",
         sa.Column("account_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("address", sa.TEXT(), nullable=False),
         sa.Column("applies_at", postgresql.TIMESTAMP(timezone=True), nullable=False),
         sa.Column("password_hash", sa.TEXT(), nullable=True),
@@ -158,12 +175,17 @@ def upgrade() -> None:
             name=op.f("ck_recovery_authenticator"),
         ),
         sa.ForeignKeyConstraint(["account_id"], ["account.id"], name=op.f("fk_recovery_account_id_account"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["account_id", "tenant_id"], ["account.id", "account.tenant_id"], name="fk_recovery_account_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_recovery_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("account_id", name=op.f("pk_recovery")),
     )
+    op.create_index("ix_recovery_account_tenant", "recovery", ["account_id", "tenant_id"])
+    op.create_index(op.f("ix_recovery_tenant_id"), "recovery", ["tenant_id"])
     op.create_index(op.f("ix_recovery_applies_at"), "recovery", ["applies_at"])
     op.create_table(
         "recovery_address",
         sa.Column("account_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("address", sa.TEXT(), nullable=False),
         sa.Column("granted_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.Column("failures", sa.Integer(), server_default=sa.text("0"), nullable=False),
@@ -171,40 +193,59 @@ def upgrade() -> None:
         sa.Column("disabled_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.CheckConstraint("address IN ('email', 'phone')", name=op.f("ck_recovery_address_address")),
         sa.ForeignKeyConstraint(["account_id"], ["account.id"], name=op.f("fk_recovery_address_account_id_account"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["account_id", "tenant_id"], ["account.id", "account.tenant_id"], name="fk_recovery_address_account_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_recovery_address_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("account_id", "address", name=op.f("pk_recovery_address")),
     )
+    op.create_index("ix_recovery_address_account_tenant", "recovery_address", ["account_id", "tenant_id"])
+    op.create_index(op.f("ix_recovery_address_tenant_id"), "recovery_address", ["tenant_id"])
     op.create_table(
         "recovery_code",
         sa.Column("account_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("hash", sa.TEXT(), nullable=False),
         sa.Column("created_at", postgresql.TIMESTAMP(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("failures", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("retry_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.Column("disabled_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["account_id"], ["account.id"], name=op.f("fk_recovery_code_account_id_account"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["account_id", "tenant_id"], ["account.id", "account.tenant_id"], name="fk_recovery_code_account_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_recovery_code_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("account_id", name=op.f("pk_recovery_code")),
     )
+    op.create_index("ix_recovery_code_account_tenant", "recovery_code", ["account_id", "tenant_id"])
+    op.create_index(op.f("ix_recovery_code_tenant_id"), "recovery_code", ["tenant_id"])
     op.create_table(
         "push_fid",
         sa.Column("session_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("fid", sa.TEXT(), nullable=False),
         sa.Column("language", sa.TEXT(), nullable=False),
         sa.ForeignKeyConstraint(["session_id"], ["account_session.id"], name=op.f("fk_push_fid_session_id_account_session"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["session_id", "tenant_id"], ["account_session.id", "account_session.tenant_id"], name="fk_push_fid_session_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_push_fid_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("session_id", name=op.f("pk_push_fid")),
         sa.UniqueConstraint("fid", name=op.f("uq_push_fid_fid")),
     )
+    op.create_index("ix_push_fid_session_tenant", "push_fid", ["session_id", "tenant_id"])
+    op.create_index(op.f("ix_push_fid_tenant_id"), "push_fid", ["tenant_id"])
     op.create_table(
         "push_subscription",
         sa.Column("session_id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("endpoint", sa.TEXT(), nullable=False),
         sa.Column("p256dh", sa.TEXT(), nullable=False),
         sa.Column("auth", sa.TEXT(), nullable=False),
         sa.Column("language", sa.TEXT(), nullable=False),
         sa.ForeignKeyConstraint(["session_id"], ["account_session.id"], name=op.f("fk_push_subscription_session_id_account_session"), ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["session_id", "tenant_id"], ["account_session.id", "account_session.tenant_id"], name="fk_push_subscription_session_tenant", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_push_subscription_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("session_id", name=op.f("pk_push_subscription")),
         sa.UniqueConstraint("endpoint", name=op.f("uq_push_subscription_endpoint")),
     )
-    for table in ("account", "account_session"):
+    op.create_index("ix_push_subscription_session_tenant", "push_subscription", ["session_id", "tenant_id"])
+    op.create_index(op.f("ix_push_subscription_tenant_id"), "push_subscription", ["tenant_id"])
+    for table in ("account", "account_session", "passkey", "password", "phone", "push_fid", "push_subscription", "recovery", "recovery_address", "recovery_code"):
         op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
         op.execute(f"CREATE POLICY tenant ON {table} USING ({TENANT})")
     op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON tenant, account, account_session, passkey, password, phone, push_fid, push_subscription, recovery, recovery_address, recovery_code TO {ROLE}")
@@ -218,7 +259,6 @@ def downgrade() -> None:
     op.drop_table("recovery_address")
     op.drop_index(op.f("ix_recovery_applies_at"), table_name="recovery")
     op.drop_table("recovery")
-    op.drop_index(op.f("ix_passkey_account_id"), table_name="passkey")
     op.drop_table("passkey")
     op.drop_table("phone")
     op.drop_table("password")

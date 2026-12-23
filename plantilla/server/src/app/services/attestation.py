@@ -33,7 +33,7 @@ from app.schemas.auth import (
     RelyingParty,
     UserEntity,
 )
-from app.services import events, passkeys
+from app.services import events, passkeys, scope
 from app.services.passkeys import CHALLENGE_LIFETIME, Refused
 from app.services.sessions import Client
 
@@ -129,7 +129,10 @@ async def check_credential(session: AsyncSession, found: AttestationObject) -> b
     if len(data.credential_id) > LONGEST_ID:
         raise Refused("credential_length")
     taken = sa.select(Passkey.id).where(Passkey.credential_id == data.credential_id)
-    if await session.scalar(taken) is not None:
+    # The ID is unique in every tenant.
+    async with scope.crossing(session):
+        found_id = await session.scalar(taken)
+    if found_id is not None:
         raise Refused("credential_taken")
     return data.credential_id
 

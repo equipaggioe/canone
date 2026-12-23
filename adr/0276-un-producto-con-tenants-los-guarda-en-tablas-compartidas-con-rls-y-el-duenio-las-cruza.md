@@ -1,12 +1,13 @@
 # ADR-0276 · Un producto con tenants los guarda en tablas compartidas con RLS, y el dueño las cruza
 
-- **Estado:** Aceptada en parte. El desarrollador pidió el enfoque que recomienda la literatura. El
+- **Estado:** Aceptada. El desarrollador pidió el enfoque que recomienda la literatura. El
   2026-12-23 confirmó, en el pendiente `cuentas-de-un-producto-con-tenants.md`, mantener RLS en
   toda tabla con `tenant_id`, con las compartidas nombradas en una prueba, y que la plantilla fije
-  el tenant de cada transacción y traiga las pruebas (puntos 1, 2 y 5). El punto 4 lo amplía el
+  el tenant de cada transacción y traiga las pruebas (puntos 1, 2 y 5), y después los puntos 3 y
+  6. El punto 4 lo amplía el
   [ADR-0320](0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md):
   el alcance de plataforma sirve también para buscar una cuenta antes de saber su tenant, y una
-  cuenta sin tenant ve solo las filas sin tenant. Los puntos 3 y 6 siguen en propuesta
+  cuenta sin tenant ve solo las filas sin tenant
 - **Fecha:** 2026-12-08
 - **Alcance:** «Aislamiento por tenant» de `postgres.md`, y los repositorios con tenants: navetta,
   presenze, servizio y posta

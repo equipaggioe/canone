@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, TEXT
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.enums import Address
+from app.models.account.account import of_account, tenant_of_account
 from app.models.base import Base, CreatedAt
 
 # The new authenticator is a password or a verified passkey, whole.
@@ -21,9 +22,11 @@ class Recovery(Base):
     """The pending recovery of an account; a new one replaces it."""
 
     __tablename__ = "recovery"
-    __table_args__ = (sa.CheckConstraint(AUTHENTICATOR, name="authenticator"),)
+    __table_args__ = (sa.CheckConstraint(AUTHENTICATOR, name="authenticator"), *of_account("recovery"))
 
     account_id: Mapped[UUID] = mapped_column(sa.ForeignKey("account.id", ondelete="CASCADE"), primary_key=True)
+    # postgres.md: the tenant of its account, for its policy.
+    tenant_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("tenant.id", ondelete="RESTRICT"), index=True, default=tenant_of_account)
     address: Mapped[Address]
     applies_at: Mapped[datetime] = mapped_column(index=True)
     password_hash: Mapped[str | None]

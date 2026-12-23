@@ -182,6 +182,7 @@ async def send_code(
     # An address of several tenants: the code proves it, and the one
     # who presents it names the account.
     if len(found) == 1:
+        await scope.candidate(session, found[0])
         row = await way(session, found[0], address)
         refuse_closed(found[0], row)
         await admit(row, client, found[0])
@@ -235,6 +236,7 @@ async def check(
         session.add(event("authn_login_fail", EventLevel.WARN, client, None))
         raise KeptError(AppError(INVALID_CODE))
     account = found[0] if len(found) == 1 else await chosen(session, proof, client, found)
+    await scope.candidate(session, account)
     row = await way(session, account, address_of(proof))
     refuse_closed(account, row)
     await admit(row, client, account)
@@ -254,7 +256,8 @@ async def open_ways(
     now = datetime.now(UTC)
     ways = []
     for account in found:
-        row = await way(session, account, address)
+        async with scope.holding(session, account):
+            row = await way(session, account, address)
         closed = account.disabled_at is not None or (
             account.role == Role.SUPERADMIN and row.granted_at is None
         )
@@ -282,7 +285,8 @@ async def chosen(
         raise KeptError(AppError(INVALID_CODE))
     if not await codes.take(PURPOSE, proof.address, proof.code, keep=True):
         for account, row in ways:
-            disabled = authenticators.fail(row, datetime.now(UTC))
+            async with scope.holding(session, account):
+                disabled = authenticators.fail(row, datetime.now(UTC))
             session.add(event("authn_login_fail", EventLevel.WARN, client, account, way=address))
             if disabled:
                 session.add(

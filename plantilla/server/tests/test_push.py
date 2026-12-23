@@ -229,7 +229,7 @@ async def test_app_registers_its_fid(
         )
         assert response.status_code == 204
         assert await rows(session, PushFid) == [
-            {"session_id": session_id, "fid": FID, "language": asked}
+            {"session_id": session_id, "tenant_id": None, "fid": FID, "language": asked}
         ]
 
 
@@ -248,7 +248,13 @@ async def test_web_registers_its_subscription(
         )
         assert response.status_code == 204
         assert await rows(session, PushSubscription) == [
-            {"session_id": session_id, "endpoint": ENDPOINT, "language": asked, **KEYS}
+            {
+                "session_id": session_id,
+                "tenant_id": None,
+                "endpoint": ENDPOINT,
+                "language": asked,
+                **KEYS,
+            }
         ]
 
 

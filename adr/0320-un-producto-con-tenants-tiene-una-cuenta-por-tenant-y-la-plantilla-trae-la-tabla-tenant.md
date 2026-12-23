@@ -15,7 +15,9 @@
   única `TENANT` de la migración de las cuentas, que cada petición empiece sin tenant, los nombres
   `approve` y `recover`, el nombre del tenant en `user.name` de la passkey, que deshabilitar un
   tenant cierre las sesiones de sus cuentas y que sus rutas pidan volver a autenticarse, y
-  `GET /api/tenants`.
+  `GET /api/tenants`. El mismo día confirmó el punto 13. Se eligió al construirlo *(propuesta)*: que
+  una petición sin sesión compruebe la credencial en el tenant de la cuenta que encontró, y escriba
+  los fallos de cada una de varias en su tenant.
 - **Fecha:** 2026-12-22
 - **Alcance:** [`plataformas/autenticacion.md`](../plataformas/autenticacion.md), «Cuentas»,
   «Sesión» y «Tenants»; [`plataformas/postgres.md`](../plataformas/postgres.md), «Aislamiento por
@@ -65,6 +67,11 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
     tenant quedan protegidas también por la base. Una cuenta sin tenant ve solo las filas sin
     tenant: el alcance de plataforma queda para el superadministrador, las tareas y esas búsquedas.
     El alta con el enlace fija el tenant del enlace, porque la cuenta que crea es de ese tenant.
+13. Las tablas de los autenticadores, la recuperación y los push siguen canónicas, con `tenant_id`
+    y RLS: el de su cuenta o su sesión, con una clave foránea compuesta que no lo deja diferir. En
+    un producto sin tenants queda nulo, como en la cuenta. Un dato del producto sobre una fila de
+    `models/account/` va en una tabla del producto con la misma clave primaria, como el de la
+    sesión; un campo que sirve a cualquier producto se agrega a Canone.
 
 ## Consecuencias
 
@@ -108,5 +115,11 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
   suman una función por cada forma de entrar, fuera del ORM.
 - **Alcance de plataforma para toda sesión sin tenant:** una cuenta de plataforma que no es
   superadministrador vería todos los tenants, y en un producto sin tenants cada petición cruzaría.
+- **Columnas del producto en las tablas de `models/account/`, con un ADR del repositorio:** el
+  archivo dejaría de copiarse igual, y la revisión lo marcaría. Al revisar los repositorios, ninguno
+  tenía un campo propio en esas tablas; el `app` de la suscripción de banditore sirve a cualquier
+  producto y va a Canone.
+- **Política que hereda la de la cuenta, sin `tenant_id` en las tablas hijas:** cada fila consulta
+  su cuenta, y la regla de `postgres.md` pide `tenant_id` en toda tabla con datos de un tenant.
 - **Alcance de plataforma para insertar la cuenta del alta:** la transacción vería todos los tenants
   mientras inserta, y el alcance de plataforma serviría también para escribir.

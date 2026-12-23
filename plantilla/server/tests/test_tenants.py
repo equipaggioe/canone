@@ -25,6 +25,7 @@ from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.account.password import Password
 from app.models.account.phone import Phone
+from app.models.account.push_fid import PushFid
 from app.models.account.tenant import Tenant
 from app.services import account as account_service
 from app.services import accounts, passwords, recovery, scope, sessions, tenants
@@ -599,6 +600,24 @@ async def test_the_superadmin_approves_in_any_tenant(
     row = await session.get_one(Account, first.id, populate_existing=True)
     assert row.approved_at is not None
     assert datetime.now(UTC) - row.approved_at < timedelta(minutes=1)
+
+
+async def test_a_row_of_an_account_carries_its_tenant(session: AsyncSession) -> None:
+    """The authenticator and the push take the tenant, and no other."""
+    shop, other = await tenant(session, "Tacos Juan"), await tenant(session, "Farmacia Sol")
+    holder = await member(session, shop)
+    assert (await session.get_one(Password, holder.id)).tenant_id == shop.id
+    issued = await sessions.open_app(session, holder, CLIENT, "es")
+    session.add(PushFid(session_id=issued.session_id, fid="f" * 22, language="es"))
+    await session.flush()
+    assert (await session.get_one(PushFid, issued.session_id)).tenant_id == shop.id
+    await scope.platform(session)
+    moved = sa.update(Password).where(Password.account_id == holder.id).values(tenant_id=other.id)
+    with pytest.raises(IntegrityError):
+        async with session.begin_nested():
+            await session.execute(moved)
+    await scope.tenant(session, other.id)
+    assert await session.get(Password, holder.id, populate_existing=True) is None
 
 
 async def test_a_tenant_reads_and_writes_only_its_rows(session: AsyncSession) -> None:

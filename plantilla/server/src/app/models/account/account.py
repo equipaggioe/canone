@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.engine.default import DefaultExecutionContext
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.enums import Role
@@ -21,6 +22,8 @@ class Account(Base):
     __tablename__ = "account"
     __table_args__ = (
         sa.CheckConstraint("email IS NOT NULL OR phone IS NOT NULL", name="identified"),
+        # What a row of the account points to, with its tenant.
+        sa.UniqueConstraint("id", "tenant_id"),
         sa.Index(
             "uq_account_email",
             "email",
@@ -58,3 +61,28 @@ class Account(Base):
     approved_at: Mapped[datetime | None] = mapped_column(default=sa.func.now())
     # A disabled account keeps its email and phone, and nothing else.
     disabled_at: Mapped[datetime | None]
+
+
+def tenant_of_account(context: DefaultExecutionContext) -> UUID | None:
+    """Return the tenant of the account of a row being inserted.
+
+    An account the transaction does not see fails the insert.
+    """
+    account_id = context.get_current_parameters()["account_id"]
+    query = sa.select(Account.tenant_id).where(Account.id == account_id)
+    return context.connection.execute(query).scalar_one()
+
+
+def of_account(table: str) -> tuple[sa.ForeignKeyConstraint, sa.Index]:
+    """Keep the tenant of a row of an account that of the account.
+
+    postgres.md, «Aislamiento por tenant»: the row carries tenant_id for
+    its policy, and the key does not let it differ.
+    """
+    key = sa.ForeignKeyConstraint(
+        ["account_id", "tenant_id"],
+        ["account.id", "account.tenant_id"],
+        ondelete="CASCADE",
+        name=f"fk_{table}_account_tenant",
+    )
+    return key, sa.Index(f"ix_{table}_account_tenant", "account_id", "tenant_id")

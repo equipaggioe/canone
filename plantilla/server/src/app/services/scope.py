@@ -33,12 +33,13 @@ async def put(session: AsyncSession, scope: Scope) -> None:
     """Set the tenant and the scope, until the transaction ends."""
     tenant, crossing = scope
     session.info[KEY] = scope
-    await session.execute(
-        sa.select(
-            sa.func.set_config("app.tenant_id", tenant, True),
-            sa.func.set_config("app.scope", crossing, True),
-        )
+    query = sa.select(
+        sa.func.set_config("app.tenant_id", tenant, True),
+        sa.func.set_config("app.scope", crossing, True),
     )
+    # What is pending flushes later, in the scope it is meant for.
+    with session.no_autoflush:
+        await session.execute(query)
 
 
 async def clear(session: AsyncSession) -> None:
@@ -78,6 +79,31 @@ async def crossing(session: AsyncSession) -> AsyncGenerator[None]:
     previous = current(session)
     await platform(session)
     yield
+    await put(session, previous)
+
+
+async def candidate(session: AsyncSession, account: Account) -> None:
+    """Check the credential of an account found, in its tenant.
+
+    A request without a session takes the tenant of the account the
+    search found, to read and write its authenticator; one with a
+    session keeps its own.
+    """
+    if current(session) == ("", ""):
+        await tenant(session, account.tenant_id)
+
+
+@asynccontextmanager
+async def holding(session: AsyncSession, account: Account) -> AsyncGenerator[None]:
+    """Write the authenticator of one of several accounts, in its own.
+
+    The failures of a credential that matched none; the scope before
+    comes back.
+    """
+    previous = current(session)
+    await tenant(session, account.tenant_id)
+    yield
+    await session.flush()
     await put(session, previous)
 
 

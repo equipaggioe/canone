@@ -4,6 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.engine.default import DefaultExecutionContext
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.enums import SessionKind
@@ -18,7 +19,11 @@ class AccountSession(Base):
     """What the web and the apps present; the SHA-256 of each token."""
 
     __tablename__ = "account_session"
-    __table_args__ = (sa.CheckConstraint(PRESENTATION, name="presentation"),)
+    __table_args__ = (
+        sa.CheckConstraint(PRESENTATION, name="presentation"),
+        # What a row of the session points to, with its tenant.
+        sa.UniqueConstraint("id", "tenant_id"),
+    )
 
     id: Mapped[UuidPk]
     account_id: Mapped[UUID] = mapped_column(sa.ForeignKey("account.id", ondelete="CASCADE"), index=True)
@@ -37,3 +42,24 @@ class AccountSession(Base):
     # When the holder last proved who they are: signing in or again.
     authenticated_at: Mapped[datetime]
     last_used_at: Mapped[datetime] = mapped_column(server_default=sa.text("now()"), index=True)
+
+
+def tenant_of_session(context: DefaultExecutionContext) -> UUID | None:
+    """Return the tenant of the session of a row being inserted.
+
+    A session the transaction does not see fails the insert.
+    """
+    session_id = context.get_current_parameters()["session_id"]
+    query = sa.select(AccountSession.tenant_id).where(AccountSession.id == session_id)
+    return context.connection.execute(query).scalar_one()
+
+
+def of_session(table: str) -> tuple[sa.ForeignKeyConstraint, sa.Index]:
+    """Keep the tenant of a row of a session that of the session."""
+    key = sa.ForeignKeyConstraint(
+        ["session_id", "tenant_id"],
+        ["account_session.id", "account_session.tenant_id"],
+        ondelete="CASCADE",
+        name=f"fk_{table}_session_tenant",
+    )
+    return key, sa.Index(f"ix_{table}_session_tenant", "session_id", "tenant_id")

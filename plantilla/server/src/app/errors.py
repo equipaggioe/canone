@@ -95,6 +95,24 @@ ACCOUNT_DISABLED = ProblemType(
     HTTPStatus.FORBIDDEN,
     "Write to the administrator of the product, who disabled the account.",
 )
+TENANT_REQUIRED = ProblemType(
+    "tenant-required",
+    "Tenant required",
+    HTTPStatus.CONFLICT,
+    "Choose one of the tenants in tenants, and send the request again with its tenantId.",
+)
+TENANT_DISABLED = ProblemType(
+    "tenant-disabled",
+    "Tenant disabled",
+    HTTPStatus.FORBIDDEN,
+    "Write to the administrator of the product, who disabled the tenant.",
+)
+APPROVAL_PENDING = ProblemType(
+    "approval-pending",
+    "Approval pending",
+    HTTPStatus.FORBIDDEN,
+    "Wait until the tenant approves the account, and sign in again.",
+)
 MESSAGE_NOT_SENT = ProblemType(
     "message-not-sent",
     "Message not sent",
@@ -113,6 +131,9 @@ TYPES = {
         INVALID_CODE,
         PASSWORD_BLOCKED,
         RECOVERY_DISABLED,
+        TENANT_REQUIRED,
+        TENANT_DISABLED,
+        APPROVAL_PENDING,
         MESSAGE_NOT_SENT,
     )
 }
@@ -151,6 +172,22 @@ class ValidationProblem(Problem):
     errors: list[FieldError]
 
 
+class TenantName(Schema):
+    """A tenant a credential matched, by its ID and its name."""
+
+    id: str
+    name: str
+
+
+class TenantProblem(Problem):
+    """A problem of type tenant-required, with the tenants to choose.
+
+    Only those where the credential matched.
+    """
+
+    tenants: list[TenantName]
+
+
 def described(description: str, schema: str) -> dict[str, Any]:
     """Describe an error response whose body is a problem schema."""
     return {
@@ -170,11 +207,17 @@ RESPONSES: dict[int | str, dict[str, Any]] = {
 class AppError(Exception):
     """An error of the application, with its problem type."""
 
-    def __init__(self, problem: ProblemType, detail: str | None = None) -> None:
-        """Keep the problem type and the detail of this occurrence."""
+    def __init__(
+        self,
+        problem: ProblemType,
+        detail: str | None = None,
+        extensions: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Keep the problem type, the detail and the extensions."""
         super().__init__(detail or problem.title)
         self.problem = problem
         self.detail = detail
+        self.extensions = dict(extensions or {})
 
 
 class KeptError(Exception):
@@ -235,15 +278,15 @@ def field_error(error: Mapping[str, Any]) -> FieldError:
 async def app_error(_: Request, exc: Exception) -> JSONResponse:
     """Answer an AppError."""
     assert isinstance(exc, AppError)
-    return respond(
-        Problem(
-            type=exc.problem.uri,
-            title=exc.problem.title,
-            status=exc.problem.status,
-            detail=exc.detail,
-            traceId=trace_id(),
-        )
+    problem = Problem(
+        type=exc.problem.uri,
+        title=exc.problem.title,
+        status=exc.problem.status,
+        detail=exc.detail,
+        traceId=trace_id(),
     )
+    body = problem.model_dump(mode="json", exclude_none=True) | exc.extensions
+    return JSONResponse(body, status_code=problem.status, media_type=PROBLEM_JSON)
 
 
 async def token_refusal(_: Request, exc: Exception) -> JSONResponse:
@@ -343,5 +386,10 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(Exception, server_error)
     # FastAPI documents this way to extend the OpenAPI of an app.
     app.openapi = with_schemas(  # pyrefly: ignore[method-assign]
-        app.openapi, [(Problem, "serialization"), (ValidationProblem, "serialization")]
+        app.openapi,
+        [
+            (Problem, "serialization"),
+            (ValidationProblem, "serialization"),
+            (TenantProblem, "serialization"),
+        ],
     )

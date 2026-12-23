@@ -784,7 +784,7 @@
           "accounts"
         ],
         "summary": "Page",
-        "description": "Page the accounts, oldest first, by an exact email or phone.",
+        "description": "Page the accounts, oldest first, by an exact email or phone.\n\nThe account of a tenant pages only those of its tenant.",
         "operationId": "accountsPage",
         "security": [
           {
@@ -847,6 +847,33 @@
                 }
               ],
               "title": "Phone"
+            }
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenantid"
+            }
+          },
+          {
+            "name": "pending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Pending"
             }
           },
           {
@@ -1075,7 +1102,7 @@
           "accounts"
         ],
         "summary": "Delete",
-        "description": "Delete another account, its authenticators and its sessions.",
+        "description": "Delete another account, its authenticators and its sessions.\n\nWhoever approves in a tenant deletes only an account that waits:\nthat is rejecting it.",
         "operationId": "accountsDelete",
         "security": [
           {
@@ -1107,6 +1134,91 @@
             }
           }
         ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{account_id}/approve": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Approve",
+        "description": "Approve an account that joined a tenant, with its role.",
+        "operationId": "accountsApprove",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approval"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -1770,6 +1882,221 @@
         ],
         "responses": {
           "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/join/{tenant_id}": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Joinable",
+        "description": "Name the tenant of a link, to whoever joins it.",
+        "operationId": "authJoinable",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinTenant"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/join/code": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Join Code",
+        "description": "Send the code of one who joins a tenant by its link.",
+        "operationId": "authJoinCode",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/join": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Join",
+        "description": "Join a tenant by its link: the account waits for its approval.\n\nIt opens no session: it signs in once approved.",
+        "operationId": "authJoin",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Join"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
             "description": "Successful Response"
           },
           "422": {
@@ -3107,6 +3434,351 @@
           }
         ],
         "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tenants": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Page",
+        "description": "Page the tenants, oldest first.",
+        "operationId": "tenantsPage",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 50,
+              "title": "Pagesize"
+            }
+          },
+          {
+            "name": "pageToken",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Pagetoken"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TenantView_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tenants/{tenant_id}": {
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Put",
+        "description": "Create a tenant by the ID the client made, or rename it.",
+        "operationId": "tenantsPut",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The tenant, already created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tenants/{tenant_id}/disable": {
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Disable",
+        "description": "Disable a tenant: its accounts lose sessions and stay out.",
+        "operationId": "tenantsDisable",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tenants/{tenant_id}/enable": {
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Enable",
+        "description": "Enable a disabled tenant again: its accounts sign in again.",
+        "operationId": "tenantsEnable",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
           {
             "name": "user-agent",
             "in": "header",
@@ -5615,6 +6287,18 @@
             "format": "uuid",
             "title": "Id"
           },
+          "tenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantid"
+          },
           "email": {
             "anyOf": [
               {
@@ -5645,6 +6329,18 @@
             "format": "date-time",
             "title": "Createdat"
           },
+          "approvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approvedat"
+          },
           "disabledAt": {
             "anyOf": [
               {
@@ -5662,14 +6358,16 @@
         "type": "object",
         "required": [
           "id",
+          "tenantId",
           "email",
           "phone",
           "role",
           "createdAt",
+          "approvedAt",
           "disabledAt"
         ],
         "title": "AccountSummary",
-        "description": "An account in the list of a superadmin."
+        "description": "An account in the list of a superadmin, or of its tenant.\n\napprovedAt is null while the account waits for its approval."
       },
       "AccountView": {
         "properties": {
@@ -5739,6 +6437,20 @@
         ],
         "title": "Address",
         "description": "Where a code of the account goes: its email or its phone."
+      },
+      "Approval": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "Approval",
+        "description": "The role that whoever approves gives an account of a tenant."
       },
       "AssertionResponse": {
         "properties": {
@@ -6412,6 +7124,139 @@
         "title": "Identifier",
         "description": "Either the email or the phone of an account."
       },
+      "Join": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenantid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code"
+          },
+          "passkeyName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passkeyname"
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyRegistration"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tenantId",
+          "code"
+        ],
+        "title": "Join",
+        "description": "One who joins a tenant: the verified address, an authenticator.\n\nThe account waits for its approval. The authenticator is a named\npasskey or a password; a phone may come without one, where the\nproduct offers the SMS code."
+      },
+      "JoinCode": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenantid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tenantId"
+        ],
+        "title": "JoinCode",
+        "description": "The address of one who joins a tenant by its link."
+      },
+      "JoinTenant": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "JoinTenant",
+        "description": "The tenant a link names, to tell whoever joins."
+      },
       "LoggedEvent": {
         "properties": {
           "id": {
@@ -6719,6 +7564,28 @@
         ],
         "title": "Page[SessionView]"
       },
+      "Page_TenantView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenantView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextPageToken": {
+            "type": "string",
+            "title": "Nextpagetoken"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextPageToken"
+        ],
+        "title": "Page[TenantView]"
+      },
       "PasskeyCreationOptions": {
         "properties": {
           "challenge": {
@@ -6900,6 +7767,18 @@
             "pattern": "^[0-9]{6}$",
             "title": "Code"
           },
+          "tenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantid"
+          },
           "recoveryCode": {
             "anyOf": [
               {
@@ -7013,12 +7892,24 @@
               }
             ],
             "title": "Setupcode"
+          },
+          "tenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantid"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "PasskeyStart",
-        "description": "The address of a new account.\n\nThe first superadmin brings the setup code too."
+        "description": "The address of a new account.\n\nThe first superadmin brings the setup code too, and one that joins a\ntenant, the tenant."
       },
       "PasskeyView": {
         "properties": {
@@ -7121,6 +8012,18 @@
           "password": {
             "type": "string",
             "title": "Password"
+          },
+          "tenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantid"
           }
         },
         "additionalProperties": false,
@@ -7129,7 +8032,7 @@
           "password"
         ],
         "title": "PasswordLogin",
-        "description": "A password, and either the email or the phone of the account."
+        "description": "A password, and either the email or the phone of the account.\n\nThe tenant, once the address matched in several (autenticacion.md,\n«Tenants»)."
       },
       "PasswordReauth": {
         "properties": {
@@ -7175,6 +8078,18 @@
             "type": "string",
             "pattern": "^[0-9]{6}$",
             "title": "Code"
+          },
+          "tenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantid"
           },
           "recoveryCode": {
             "anyOf": [
@@ -7377,6 +8292,18 @@
             "type": "string",
             "pattern": "^[0-9]{6}$",
             "title": "Code"
+          },
+          "tenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantid"
           }
         },
         "additionalProperties": false,
@@ -7385,7 +8312,7 @@
           "code"
         ],
         "title": "RecoveryProof",
-        "description": "An email or a phone of an account, and the code it received."
+        "description": "An email or a phone of an account, and the code it received.\n\nThe tenant, once the address matched in several."
       },
       "RecoveryView": {
         "properties": {
@@ -7522,7 +8449,7 @@
           "user"
         ],
         "title": "Role",
-        "description": "What an account may do.\n\nThe superadmin owns the product (autenticacion.md,\n«Superadministrador»)."
+        "description": "What an account may do: the roles of this product.\n\nThe superadmin owns the product (autenticacion.md,\n«Superadministrador»), and user has no permission: the account that\nregisters by itself, or waits for its approval. The product adds\nits own, with their permissions in methods.PERMISSIONS."
       },
       "RoleSet": {
         "properties": {
@@ -7638,6 +8565,18 @@
             "type": "string",
             "pattern": "^[0-9]{6}$",
             "title": "Code"
+          },
+          "tenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantid"
           }
         },
         "additionalProperties": false,
@@ -7647,7 +8586,7 @@
           "code"
         ],
         "title": "SmsLogin",
-        "description": "The phone of an account, and the code its SMS brought."
+        "description": "The phone of an account, and the code its SMS brought.\n\nThe tenant, once the phone matched in several."
       },
       "SmsReauth": {
         "properties": {
@@ -7720,6 +8659,63 @@
         ],
         "title": "SubscriptionRegistration",
         "description": "The subscription of the browser of the session."
+      },
+      "TenantPut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TenantPut",
+        "description": "The name of a tenant a superadmin creates or renames."
+      },
+      "TenantView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "disabledAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabledat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "disabledAt"
+        ],
+        "title": "TenantView",
+        "description": "A tenant in the list of a superadmin."
       },
       "TokenError": {
         "properties": {
@@ -7880,6 +8876,75 @@
           "traceId"
         ],
         "title": "Problem",
+        "type": "object"
+      },
+      "TenantName": {
+        "additionalProperties": false,
+        "description": "A tenant a credential matched, by its ID and its name.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TenantName",
+        "type": "object"
+      },
+      "TenantProblem": {
+        "description": "A problem of type tenant-required, with the tenants to choose.\n\nOnly those where the credential matched.",
+        "properties": {
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          },
+          "traceId": {
+            "title": "Traceid",
+            "type": "string"
+          },
+          "tenants": {
+            "items": {
+              "$ref": "#/components/schemas/TenantName"
+            },
+            "title": "Tenants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "traceId",
+          "tenants"
+        ],
+        "title": "TenantProblem",
         "type": "object"
       },
       "ValidationProblem": {

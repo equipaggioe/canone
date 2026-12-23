@@ -48,6 +48,12 @@ Cada regla, con sus opciones y la recomendación (propuesta).
 
 ## Después de decidir
 
-1. **Hecho en la documentación (2026-12-22):** «Tenants» de `autenticacion.md`, el rol con sus permisos y los datos del producto en la sesión en «Cuentas» y «Sesión», «Aislamiento por tenant» de `postgres.md` y el [ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md). **Falta la plantilla**, que no implementa nada de eso todavía: la tabla `tenant` y sus rutas, `tenant_id` en la cuenta y en la sesión, `approved_at`, `role` como texto con `ROLES` y sus permisos, la lista de tenants al entrar y al recuperar, el enlace con su aprobación y la recuperación por el administrador del tenant, con sus pruebas, sus filas de «Cumplimiento» y su línea «Plantilla:».
+1. **Hecho (2026-12-22):** «Tenants» de `autenticacion.md`, el rol con sus permisos y los datos del producto en la sesión en «Cuentas» y «Sesión», «Aislamiento por tenant» de `postgres.md`, el [ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md), y la plantilla del servidor con sus pruebas (`tests/test_tenants.py`). **Falta:**
+   Lo que sigue está **decidido y escrito** en «Tenants» y en `postgres.md` (usuario, 2026-12-22); **falta construirlo** en la plantilla, con sus pruebas y sus filas de «Cumplimiento»:
+   - **RLS en `account` y `account_session`**, con su política, y la prueba de `postgres.md` que recorre las tablas con `tenant_id`.
+   - **Fijar el tenant en cada transacción:** `app.tenant_id` con el de la sesión, `app.scope = 'platform'` para el superadministrador, y el alcance de plataforma solo para buscar la cuenta por su dirección o por el hash de su token, al entrar, al recuperar, al darse de alta, al resolver la sesión y al renovarla.
+   - **Los datos del producto al darse de alta:** `POST /api/auth/join` los recibe y el repositorio los guarda con una función de `methods.py`.
+   - **El aviso al aprobar y al rechazar.**
+   - **Quien tiene `approve` maneja las cuentas aprobadas que alcanza:** cambiar el rol, deshabilitar, habilitar y borrar. Hoy la plantilla lo deja solo al superadministrador.
 2. Cada repositorio con tenants se ajusta a lo que canone decida: Posta (C2 de su `canone.md`), presenze (C1 a C6 de su `alineacion_con_canone.md`), navetta y servizio.
 3. [plantilla-de-autenticacion.md](plantilla-de-autenticacion.md) se revisa contra el resultado, y [ADR-0276](../adr/0276-un-producto-con-tenants-los-guarda-en-tablas-compartidas-con-rls-y-el-duenio-las-cruza.md), que sigue en propuesta, se confirma o se corrige.

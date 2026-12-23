@@ -7,6 +7,7 @@ import logging
 import signal
 import sys
 from collections.abc import Awaitable, Callable
+from uuid import UUID
 
 from opentelemetry import trace
 
@@ -40,9 +41,13 @@ TASKS: dict[str, Callable[[], Awaitable[None]]] = {
 }
 
 
-async def reset_passkeys(address: str) -> None:
-    """Delete the passkeys of an account, and write its code."""
-    code = await recovery.reset_passkeys(address)
+async def reset_passkeys(argument: str) -> None:
+    """Delete the passkeys of an account, and write its code.
+
+    An address of several tenants comes after it: tenant/address.
+    """
+    tenant, _, address = argument.rpartition("/")
+    code = await recovery.reset_passkeys(address, UUID(tenant) if tenant else None)
     minutes = int(codes.LIFETIME.total_seconds() // 60)
     sys.stdout.write(f"The code of {address}, for {minutes} minutes: {code}\n")
 

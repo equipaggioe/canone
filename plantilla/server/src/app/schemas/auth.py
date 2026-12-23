@@ -2,6 +2,7 @@
 
 import unicodedata
 from typing import Annotated, Any, Literal, Self
+from uuid import UUID
 
 import phonenumbers
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
@@ -78,16 +79,23 @@ class Identifier(InputSchema):
 class PasskeyStart(Identifier):
     """The address of a new account.
 
-    The first superadmin brings the setup code too.
+    The first superadmin brings the setup code too, and one that joins a
+    tenant, the tenant.
     """
 
     setup_code: str | None = None
+    tenant_id: UUID | None = None
 
 
 class PasswordLogin(Identifier):
-    """A password, and either the email or the phone of the account."""
+    """A password, and either the email or the phone of the account.
+
+    The tenant, once the address matched in several (autenticacion.md,
+    «Tenants»).
+    """
 
     password: str
+    tenant_id: UUID | None = None
 
 
 class PasswordReauth(InputSchema):
@@ -103,9 +111,13 @@ class SmsCode(InputSchema):
 
 
 class SmsLogin(SmsCode):
-    """The phone of an account, and the code its SMS brought."""
+    """The phone of an account, and the code its SMS brought.
+
+    The tenant, once the phone matched in several.
+    """
 
     code: Code
+    tenant_id: UUID | None = None
 
 
 class SmsReauth(InputSchema):
@@ -263,9 +275,48 @@ class Registration(Identifier):
 
 
 class RecoveryProof(Identifier):
-    """An email or a phone of an account, and the code it received."""
+    """An email or a phone of an account, and the code it received.
+
+    The tenant, once the address matched in several.
+    """
 
     code: Code
+    tenant_id: UUID | None = None
+
+
+class JoinCode(Identifier):
+    """The address of one who joins a tenant by its link."""
+
+    tenant_id: UUID
+
+
+class Join(JoinCode):
+    """One who joins a tenant: the verified address, an authenticator.
+
+    The account waits for its approval. The authenticator is a named
+    passkey or a password; a phone may come without one, where the
+    product offers the SMS code.
+    """
+
+    code: Code
+    passkey_name: PasskeyName | None = None
+    credential: PasskeyRegistration | None = None
+    password: NewPassword | None = None
+
+    @model_validator(mode="after")
+    def one_authenticator(self) -> Self:
+        """Take a named passkey or a password, not both."""
+        if (self.credential is None) != (self.passkey_name is None):
+            raise ValueError("send the credential with its name")
+        if self.credential is not None and self.password is not None:
+            raise ValueError("send either a passkey or a password")
+        return self
+
+
+class JoinTenant(Schema):
+    """The tenant a link names, to tell whoever joins."""
+
+    name: str
 
 
 class PasswordRecovery(RecoveryProof):

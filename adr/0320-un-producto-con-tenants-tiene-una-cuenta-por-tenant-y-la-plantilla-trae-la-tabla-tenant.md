@@ -2,11 +2,16 @@
 
 - **Estado:** Aceptada el 2026-12-22 por el usuario, en el pendiente
   `cuentas-de-un-producto-con-tenants.md` (puntos 1 a 12, y lo que pedía la plantilla: los permisos,
-  `approved_at`, las rutas de los tenants y la regla de `postgres.md`). Se eligieron al escribirlo
-  *(propuesta)*: `ROLES` en `methods.py`; los nombres `approve` y `recover`; la forma `{tenants: [{id, name}]}` y `tenantId`; que la
-  respuesta con la lista no gaste el código; el nombre del tenant en `user.name` de la passkey, y que
-  deshabilitar un tenant cierre las sesiones de sus cuentas, y que sus rutas pidan volver a
-  autenticarse.
+  `approved_at`, las rutas de los tenants y la regla de `postgres.md`). El usuario confirmó también,
+  el mismo día: la lista de tenants como un 409 de tipo `tenant-required` que no gasta el código; el
+  403 `approval-pending`; rechazar como borrar la cuenta que espera; las rutas `/api/auth/join` y
+  `/api/accounts/{id}/approve`; `reset-passkeys <tenant>/<dirección>`; que quien tiene `approve`
+  maneje las cuentas aprobadas que alcanza; RLS en `account` y `account_session`, con el alcance de
+  plataforma solo para buscar la cuenta antes de saber su tenant; que la plantilla fije el tenant de
+  cada transacción; los datos del producto al darse de alta, con una función de `methods.py`; y el
+  aviso al aprobar y al rechazar. Se eligieron al construirlo *(propuesta)*: los nombres `approve` y
+  `recover`; el nombre del tenant en `user.name` de la passkey; que deshabilitar un tenant cierre
+  las sesiones de sus cuentas, y que sus rutas pidan volver a autenticarse; y `GET /api/tenants`.
 - **Fecha:** 2026-12-22
 - **Alcance:** [`plataformas/autenticacion.md`](../plataformas/autenticacion.md), «Cuentas»,
   «Sesión» y «Tenants»; [`plataformas/postgres.md`](../plataformas/postgres.md), «Aislamiento por
@@ -28,8 +33,8 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
 2. Una sola versión de la cuenta y de la sesión para todo servidor con cuentas. La tabla `tenant`
    existe en todos, vacía en uno sin tenants, con `id`, `name`, `disabled_at`, `created_at` y
    `updated_at`, y la sesión lleva `tenant_id`.
-3. `role` es un texto: `superadmin`, de Canone, o un rol que declara el repositorio con sus
-   permisos. Canone nombra solo los dos que usa su código, aprobar un alta y recuperar otra cuenta, y
+3. El rol es uno de los que declara el repositorio, con sus permisos, y lleva siempre
+   `superadmin`, de Canone, y `user`, sin permisos. Canone nombra solo los dos que usa su código, aprobar un alta y recuperar otra cuenta, y
    un rol da o alcanza solo roles cuyos permisos tiene.
 4. La gente de un tenant se da de alta con un enlace por tenant, que sirve para cualquiera y no
    vence; verifica su dirección con un código, y la aprueba una cuenta del tenant con el permiso o un
@@ -37,7 +42,8 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
    aprueba un superadministrador. Un alta en persona, como la estación de presenze, va con un ADR
    del repositorio.
 5. Al entrar con contraseña o con el código por SMS, una credencial que coincide en varios tenants
-   responde la lista de esos tenants, y el cliente repite con el elegido. La recuperación es por
+   responde la lista de esos tenants, y el cliente repite con el elegido. La lista va como un
+   problema, para que la respuesta que abre la sesión sea una sola. La recuperación es por
    cuenta, con la misma lista.
 6. Una cuenta de un tenant con el permiso recupera o cambia la dirección de otra de su tenant, solo
    de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
@@ -49,6 +55,10 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
 10. El superadministrador crea, deshabilita y habilita un tenant con rutas de la plantilla.
 11. `tenant_id` es nulo solo en una fila de la plataforma, que la política deja ver solo con el
     alcance de plataforma.
+12. La cuenta y la sesión llevan RLS, como toda tabla con `tenant_id`. Buscar una cuenta antes de
+    saber su tenant, por su dirección exacta o por el hash del token de su sesión, corre con el
+    alcance de plataforma, y la transacción sigue con el tenant de la cuenta encontrada. Así, las
+    rutas del administrador de un tenant quedan protegidas también por la base.
 
 ## Consecuencias
 
@@ -85,3 +95,8 @@ plantilla: cada uno tenía su tabla de cuentas y su sesión, las cuatro con `ten
   cambio de permisos no pasa por la revisión del código.
 - **Que el repositorio declare a mano qué roles aprueban y qué roles da cada uno:** no se deduce de
   los permisos, y hay que mantenerlo cada vez que cambia un rol.
+- **La cuenta y la sesión como tablas compartidas, sin RLS:** la búsqueda previa queda igual de
+  expuesta, y las rutas del administrador de un tenant quedan sin la barrera de la base. Las cuentas
+  de un tenant son datos del tenant.
+- **Funciones `SECURITY DEFINER` para cada búsqueda previa:** cierran también esa búsqueda, pero
+  suman una función por cada forma de entrar, fuera del ORM.

@@ -23,22 +23,39 @@ class RoleSet(InputSchema):
     role: Role
 
 
+class Approval(InputSchema):
+    """The role that whoever approves gives an account of a tenant."""
+
+    role: Role
+
+
 class AccountSummary(Schema):
-    """An account in the list of a superadmin."""
+    """An account in the list of a superadmin, or of its tenant.
+
+    approvedAt is null while the account waits for its approval.
+    """
 
     id: UUID
+    tenant_id: UUID | None
     email: str | None
     phone: str | None
     role: Role
     created_at: Timestamp
+    approved_at: Timestamp | None
     disabled_at: Timestamp | None
 
 
 class AccountFilter(PageParams):
-    """A page of the accounts, by an exact email or phone if given."""
+    """A page of the accounts, by an exact email or phone if given.
+
+    Those of a tenant, and only those that wait for their approval. The
+    account of a tenant sees only its own.
+    """
 
     email: Email | None = None
     phone: Phone | None = None
+    tenant_id: UUID | None = None
+    pending: bool = False
 
 
 class EmailSet(InputSchema):

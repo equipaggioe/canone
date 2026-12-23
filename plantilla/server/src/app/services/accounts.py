@@ -1,4 +1,4 @@
-"""What a superadmin does to the other accounts.
+"""What a superadmin does to other accounts, and a role to its tenant's.
 
 Each action leaves authz_admin, besides the event of what it changed.
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.enums import Address, EventLevel, Role
+from app.enums import Address, EventLevel, Permission, Role
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
 from app.models.account.passkey import Passkey
@@ -21,7 +21,7 @@ from app.models.account.recovery_address import RecoveryAddress
 from app.models.account.recovery_code import RecoveryCode
 from app.models.event.event_log import EventLog
 from app.schemas.accounts import AccountCreate, AccountFilter
-from app.services import account, cleanup, events, notices, recovery, sessions, sms
+from app.services import account, cleanup, events, notices, recovery, sessions, sms, tenants
 from app.services.sessions import Client, Principal
 
 # What a disabled account loses: its authenticators, and what recovers.
@@ -65,15 +65,39 @@ def changed(
     )
 
 
+def tenant_of(principal: Principal, filters: AccountFilter) -> UUID | None:
+    """Return the tenant whose accounts a caller lists, if any.
+
+    The superadmin lists any; the account of a tenant, only its own:
+    asking for another is a 403.
+    """
+    actor = principal.account
+    if actor.role == Role.SUPERADMIN:
+        return filters.tenant_id
+    if filters.tenant_id is not None and filters.tenant_id != actor.tenant_id:
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The account lists only its tenant")
+    return actor.tenant_id
+
+
 async def listing(
-    session: AsyncSession, filters: AccountFilter, after: tuple[datetime, UUID] | None
+    session: AsyncSession,
+    filters: AccountFilter,
+    tenant_id: UUID | None,
+    after: tuple[datetime, UUID] | None,
 ) -> list[Account]:
-    """Return a page of the accounts, oldest first, by address."""
+    """Return a page of the accounts, oldest first, by address.
+
+    Of the tenant, if one came, and only those that wait if asked.
+    """
     query = sa.select(Account)
     if filters.email is not None:
         query = query.where(Account.email == filters.email)
     if filters.phone is not None:
         query = query.where(Account.phone == filters.phone)
+    if tenant_id is not None:
+        query = query.where(Account.tenant_id == tenant_id)
+    if filters.pending:
+        query = query.where(Account.approved_at.is_(None))
     if after is not None:
         query = query.where(sa.tuple_(Account.created_at, Account.id) > sa.tuple_(*after))
     query = query.order_by(Account.created_at, Account.id).limit(filters.page_size)
@@ -91,6 +115,47 @@ async def other(session: AsyncSession, principal: Principal, account_id: UUID) -
     if found.id == principal.account.id:
         raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin does not act on itself here")
     return found
+
+
+async def managed(
+    session: AsyncSession, principal: Principal, account_id: UUID, permission: Permission
+) -> Account:
+    """Return another account the caller acts on, locked.
+
+    The superadmin acts on any. The account of a tenant needs the
+    permission, and acts only on one of its tenant that its role
+    reaches: one of another tenant is a 404, as one that does not exist.
+    """
+    actor = principal.account
+    if not tenants.holds(actor, permission):
+        raise HTTPException(HTTPStatus.FORBIDDEN, f"The role has no {permission}")
+    if actor.role == Role.SUPERADMIN:
+        return await other(session, principal, account_id)
+    found = await session.get(Account, account_id, with_for_update=True)
+    if found is None or found.tenant_id != actor.tenant_id:
+        raise HTTPException(HTTPStatus.NOT_FOUND)
+    if not tenants.reaches(actor, found):
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The role does not reach the account")
+    return found
+
+
+async def approve(
+    session: AsyncSession, principal: Principal, target: Account, role: Role, client: Client
+) -> None:
+    """Approve an account that joined a tenant, giving it its role.
+
+    The role is one the caller gives; one approved already is a 409.
+    """
+    if target.approved_at is not None:
+        raise HTTPException(HTTPStatus.CONFLICT, "The account is approved")
+    if not tenants.grants(principal.account, role):
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The caller does not give the role")
+    previous, target.role = target.role, role
+    target.approved_at = datetime.now(UTC)
+    row = changed("authz_change", EventLevel.WARN, principal, client, target)
+    row.details = {"from": previous.value, "to": role.value, "approved": True}
+    session.add(row)
+    admin_event(session, principal, client, "user_approved", ("account", str(target.id)))
 
 
 async def create(
@@ -116,7 +181,7 @@ async def create(
         return found, False
     kind = Address.EMAIL if body.email is not None else Address.PHONE
     column = Account.email if kind == Address.EMAIL else Account.phone
-    await account.check_free(session, column == body.address)
+    await account.check_free(session, None, column == body.address)
     target = Account(
         id=account_id, email=body.email, phone=body.phone, role=body.role, language=language
     )
@@ -142,6 +207,8 @@ async def set_role(
     """
     if target.role == role:
         return
+    if target.tenant_id is not None and role == Role.SUPERADMIN:
+        raise HTTPException(HTTPStatus.CONFLICT, "The superadmin has no tenant")
     previous, target.role = target.role, role
     row = changed("authz_change", EventLevel.WARN, principal, client, target)
     row.details = {"from": previous.value, "to": role.value}
@@ -210,7 +277,8 @@ async def set_address(
     kind, value = address
     column = Account.email if kind == Address.EMAIL else Account.phone
     # A PUT repeated finds the same account with it.
-    await account.check_free(session, (column == value) & (Account.id != target.id))
+    taken = (column == value) & (Account.id != target.id)
+    await account.check_free(session, target.tenant_id, taken)
     if kind == Address.EMAIL:
         previous, target.email = target.email, value
         notice = notices.Notice.EMAIL_CHANGED

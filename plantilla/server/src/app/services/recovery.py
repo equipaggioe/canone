@@ -48,6 +48,7 @@ from app.services import (
     notices,
     passwords,
     sessions,
+    tenants,
 )
 from app.services.attestation import Created
 from app.services.authenticators import WAIT_FROM
@@ -89,14 +90,21 @@ def event(
     )
 
 
-async def find(session: AsyncSession, identifier: Identifier) -> Account | None:
-    """Find the account of an email or a phone."""
-    column = (
-        Account.email == identifier.email
-        if identifier.email
-        else Account.phone == identifier.phone
-    )
-    return await session.scalar(sa.select(Account).where(column))
+def column_of(identifier: Identifier) -> sa.ColumnElement[bool]:
+    """Match the accounts of an email or a phone."""
+    if identifier.email:
+        return Account.email == identifier.email
+    return Account.phone == identifier.phone
+
+
+async def find(
+    session: AsyncSession, identifier: Identifier, tenant_id: UUID | None = None
+) -> list[Account]:
+    """Find the accounts of an email or a phone, one of each tenant.
+
+    Only that of tenant_id, if it came.
+    """
+    return await tenants.holders(session, column_of(identifier), tenant_id)
 
 
 def refuse_closed(account: Account, row: RecoveryAddress) -> None:
@@ -166,13 +174,16 @@ async def send_code(
 ) -> UUID:
     """Send the code to recover to an address, or answer 404."""
     await codes.check_open(client)
-    account = await find(session, identifier)
-    if account is None:
+    found = await find(session, identifier)
+    if not found:
         raise await codes.unknown(client)
     address = address_of(identifier)
-    row = await way(session, account, address)
-    refuse_closed(account, row)
-    await admit(row, client, account)
+    # An address of several tenants: the code proves it, and the one
+    # who presents it names the account.
+    if len(found) == 1:
+        row = await way(session, found[0], address)
+        refuse_closed(found[0], row)
+        await admit(row, client, found[0])
     if address == Address.EMAIL:
         assert identifier.email is not None
         await limits.take(client, *codes.email_rules(identifier.email))
@@ -218,18 +229,71 @@ async def check(
     Each wrong code counts against its way. The code stays: the step
     that applies the recovery spends it.
     """
-    account = await find(session, proof)
-    if account is None:
+    found = await find(session, proof, proof.tenant_id)
+    if not found:
         session.add(event("authn_login_fail", EventLevel.WARN, client, None))
         raise KeptError(AppError(INVALID_CODE))
+    account = found[0] if len(found) == 1 else await chosen(session, proof, client, found)
     row = await way(session, account, address_of(proof))
     refuse_closed(account, row)
     await admit(row, client, account)
     if not await codes.take(PURPOSE, proof.address, proof.code, keep=True):
         raise fail(session, row, client, account, address_of(proof).value)
     authenticators.succeed(row)
-    found = await check_saved(session, account, saved, client) if saved is not None else None
-    return account, found
+    found_saved = await check_saved(session, account, saved, client) if saved is not None else None
+    return account, found_saved
+
+
+async def open_ways(
+    session: AsyncSession, address: Address, found: list[Account]
+) -> list[tuple[Account, RecoveryAddress]]:
+    """Return the accounts whose way of the address takes the code."""
+    now = datetime.now(UTC)
+    ways = []
+    for account in found:
+        row = await way(session, account, address)
+        closed = account.disabled_at is not None or (
+            account.role == Role.SUPERADMIN and row.granted_at is None
+        )
+        waits = row.disabled_at is not None or (row.retry_at is not None and now < row.retry_at)
+        if not closed and not waits:
+            ways.append((account, row))
+    return ways
+
+
+async def chosen(
+    session: AsyncSession, proof: RecoveryProof, client: Client, found: list[Account]
+) -> Account:
+    """Settle an address of several tenants: the right code names them.
+
+    Only the accounts whose way takes the code count. A wrong code
+    counts against each; a right one, of several, answers 409 with
+    their tenants, and stays.
+    """
+    address = address_of(proof)
+    ways = await open_ways(session, address, found)
+    if len(ways) == 1:
+        return ways[0][0]
+    if not ways:
+        session.add(event("authn_login_fail", EventLevel.WARN, client, None))
+        raise KeptError(AppError(INVALID_CODE))
+    if not await codes.take(PURPOSE, proof.address, proof.code, keep=True):
+        for account, row in ways:
+            disabled = authenticators.fail(row, datetime.now(UTC))
+            session.add(event("authn_login_fail", EventLevel.WARN, client, account, way=address))
+            if disabled:
+                session.add(
+                    event(
+                        "authn_login_lock",
+                        EventLevel.WARN,
+                        client,
+                        account,
+                        reason="failures",
+                        way=address,
+                    )
+                )
+        raise KeptError(AppError(INVALID_CODE))
+    raise await tenants.required(session, [account for account, _ in ways])
 
 
 def new_saved() -> str:
@@ -361,7 +425,8 @@ async def options(
     existing = list(
         await session.scalars(sa.select(Passkey).where(Passkey.account_id == account.id))
     )
-    return await attestation.options(account.user_handle, body.address, existing)
+    name = await tenants.label(session, account.tenant_id, body.address)
+    return await attestation.options(account.user_handle, name, existing)
 
 
 async def passkey(session: AsyncSession, body: PasskeyRecovery, client: Client) -> Outcome:
@@ -464,20 +529,24 @@ async def apply(session: AsyncSession, row: Recovery, client: Client) -> None:
     await notices.notify(session, account, notices.Notice.RECOVERED)
 
 
-async def reset_passkeys(address: str) -> str:
+async def reset_passkeys(address: str, tenant_id: UUID | None = None) -> str:
     """Delete the passkeys and the sessions of an account; give a code.
 
     The task reset-passkeys, the last resort of whoever operates the
     server: the code, at that address, links a new passkey, also for a
-    superadmin, and every address hears.
+    superadmin, and every address hears. An address of several tenants
+    needs the tenant.
     """
     field = "email" if "@" in address else "phone"
     identifier = Identifier.model_validate({field: address})
     client = Client(ip_address=None, user_agent=None)
     async with SessionFactory.begin() as session:
-        account = await find(session, identifier)
-        if account is None:
+        found = await find(session, identifier, tenant_id)
+        if not found:
             raise LookupError(f"No account has {identifier.address}")
+        if len(found) > 1:
+            raise LookupError(f"{identifier.address} is in several tenants: name one")
+        account = found[0]
         if account.disabled_at is not None:
             raise LookupError(f"The account of {identifier.address} is disabled")
         await session.execute(sa.delete(Passkey).where(Passkey.account_id == account.id))

@@ -36,7 +36,7 @@ async def cookie(
     caller: ClientDep,
 ) -> None:
     """Sign in the web with the code of an SMS, in its cookie."""
-    account = await sms.check(session, body.phone, body.code, caller)
+    account = await sms.check(session, (body.phone, body.code), caller, body.tenant_id)
     await open_cookie(request, response, session, account, caller)
 
 
@@ -49,7 +49,7 @@ async def token(
     caller: ClientDep,
 ) -> TokenResponse:
     """Sign in an app with an SMS code, as the token endpoint."""
-    account = await sms.check(session, body.phone, body.code, caller)
+    account = await sms.check(session, (body.phone, body.code), caller, body.tenant_id)
     return await open_token(request, response, session, account, caller)
 
 
@@ -78,7 +78,7 @@ async def reauth(
     phone = principal.account.phone
     if phone is None:
         raise HTTPException(HTTPStatus.CONFLICT, "The account has no phone")
-    await sms.check(session, phone, body.code, caller)
+    await sms.check(session, (phone, body.code), caller, principal.account.tenant_id)
     return renew(session, principal, caller)
 
 

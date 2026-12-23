@@ -106,7 +106,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `blocklist.txt`, `route
 Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo [V7 *Session Management*](../fuentes/owasp/ASVS_V7_Session_Management.md) de ASVS 5.0.
 
 - El correo y el teléfono identifican la cuenta: cada uno pertenece a una sola, y el registro responde 409 si la cuenta ya existe. En un producto con tenants, a una sola de cada tenant ([Tenants](#tenants)).
-- La cuenta tiene un rol en `role`, un texto: `superadmin`, que define Canone, o uno de los que declara el repositorio en `ROLES` de `methods.py`, cada uno con sus permisos. Un producto sin roles propios declara `user`, sin permisos. Un rol que no está en `ROLES` responde 422.
+- La cuenta tiene un rol en `role`, uno de `Role` de `enums.py`, que el repositorio completa con los suyos: lleva siempre `superadmin`, que define Canone, y `user`, sin permisos, el de la cuenta que se registra sola o espera su aprobación. Los permisos de cada rol que no es `superadmin` van en `PERMISSIONS` de `methods.py`. Un rol que no está en `Role` responde 422.
 - El servidor pasa el correo a minúsculas al recibirlo, y así lo guarda, lo compara y le envía.
 - Una cuenta no tiene nombre de usuario.
 - Una IP que recibe 10 respuestas 409 del registro en 15 minutos queda bloqueada 30 minutos.
@@ -321,7 +321,7 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - El superadministrador le pone a otra cuenta un correo por `PUT /api/accounts/{id}/email`, o un teléfono por `PUT /api/accounts/{id}/phone`, sin código: lo verifica el de [Recuperación](#recuperación).
 - El superadministrador cierra las sesiones de otra cuenta por `DELETE /api/accounts/{id}/sessions`, y las de todas menos la que llama, por `DELETE /api/accounts/sessions`.
 - Sobre su propia cuenta, las rutas de `/api/accounts/{id}` y `DELETE /api/account` le responden 403 al superadministrador.
-- Una cuenta sin `role` `superadmin` recibe 403 en `/api/accounts`.
+- Una cuenta sin `role` `superadmin` ni un permiso de [Tenants](#tenants) recibe 403 en `/api/accounts`.
 - `GET /api/stats/access` responde 204 al superadministrador, 403 a otra cuenta y 401 sin sesión: Caddy lo pregunta antes de cada petición al panel de las estadísticas, en `/stats/` ([despliegue.md](despliegue.md#estadísticas)).
 - Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse en ese momento ([ASVS 5.0 §7.5.3](../fuentes/owasp/ASVS_V7_Session_Management.md)).
 - El superadministrador cierra las sesiones de una cuenta o las de todas ([ASVS 5.0 §7.4.5](../fuentes/owasp/ASVS_V7_Session_Management.md)).
@@ -338,20 +338,29 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - El correo y el teléfono son únicos por tenant, `(tenant_id, email)` y `(tenant_id, phone)`, con `NULLS NOT DISTINCT`: quien trabaja en dos tenants tiene una cuenta en cada uno, y en un producto sin tenants quedan únicos en todo el servidor.
 - Una cuenta sin tenant y una de un tenant no comparten correo ni teléfono, y la que lo intentaría responde 409: al entrar nunca hay que elegir entre la plataforma y un tenant.
 - La sesión lleva el `tenant_id` de su cuenta.
-- Al entrar con contraseña o con el código por SMS, el servidor busca la dirección en todos los tenants. Si la credencial coincide en una cuenta, abre su sesión; si coincide en varias, responde 200 con `{tenants: [{id, name}]}`, sin sesión, y el cliente repite la petición con `tenantId`. La lista nombra solo los tenants donde coincidió la credencial, y esa respuesta no gasta el código.
+- Al entrar con contraseña o con el código por SMS, el servidor busca la dirección en todos los tenants. Si la credencial coincide en una cuenta, abre su sesión; si coincide en varias, responde 409 de tipo `tenant-required`, sin sesión, con los tenants en `tenants`, cada uno con su `id` y su `name`, y el cliente repite la petición con `tenantId`. La lista nombra solo los tenants donde coincidió la credencial, y esa respuesta no gasta el código. Una cuenta deshabilitada, o cuyo autenticador está deshabilitado o espera, no cuenta.
 - La passkey ya identifica su cuenta: entrar con ella no lleva lista. Cada cuenta tiene sus passkeys, y el `user.name` de sus opciones lleva el nombre del tenant, para elegir entre las de dos cuentas.
-- La recuperación es de una cuenta: con una dirección que está en varios tenants, presentar el código sin `tenantId` responde 200 con la lista, como al entrar.
-- La búsqueda en todos los tenants, al entrar y al recuperar, es la única que corre con `app.scope = 'platform'` sin un superadministrador verificado.
-- El superadministrador crea un tenant o cambia su nombre por `PUT /api/tenants/{id}`, lo deshabilita por `POST /api/tenants/{id}/disable` y lo vuelve a habilitar por `POST /api/tenants/{id}/enable`, después de volver a autenticarse.
-- Una cuenta de un tenant deshabilitado no entra, y deshabilitar el tenant cierra las sesiones de sus cuentas.
+- La recuperación es de una cuenta: con una dirección que está en varios tenants, presentar el código sin `tenantId` responde el mismo 409, como al entrar, y el código queda para la petición que lo nombra.
+- `account` y `account_session` llevan RLS, como toda tabla con `tenant_id` ([postgres.md](postgres.md#aislamiento-por-tenant)). Buscar una cuenta antes de saber su tenant, por su dirección al entrar, al recuperar o al darse de alta, o por el hash del token de su sesión, es lo único que corre con `app.scope = 'platform'` sin un superadministrador verificado. Encontrada la cuenta, la transacción sigue con su tenant.
+- La plantilla fija `app.tenant_id` con el tenant de la sesión al empezar cada transacción, y `app.scope = 'platform'` para el superadministrador.
+- El superadministrador ve los tenants en `GET /api/tenants`, del más viejo al más nuevo, crea un tenant o cambia su nombre por `PUT /api/tenants/{id}`, lo deshabilita por `POST /api/tenants/{id}/disable` y lo vuelve a habilitar por `POST /api/tenants/{id}/enable`, después de volver a autenticarse.
+- Una cuenta de un tenant deshabilitado no entra, con 403 de tipo `tenant-disabled`, y deshabilitar el tenant cierra las sesiones de sus cuentas.
 - Una cuenta de un tenant no se da de alta con el registro abierto ni la crea un superadministrador por `PUT /api/accounts/{id}`: se da de alta con el enlace de su tenant, y la aprueba una cuenta del tenant con `approve`, o un superadministrador, que le da el rol al aprobarla ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)).
-- Una persona que se da de alta con el enlace verifica su correo o su teléfono con un código, como en [Cuentas](#cuentas), antes de que la aprueben, y escribe sus datos si el producto los pide.
-- La cuenta que se da de alta con el enlace nace con `approved_at` nulo, y no entra hasta que la aprueban. Las demás cuentas nacen aprobadas.
+- Una persona que se da de alta con el enlace verifica su correo o su teléfono con un código, como en [Cuentas](#cuentas), antes de que la aprueben, y escribe sus datos si el producto los pide. `POST /api/auth/join` los recibe, y el repositorio los valida y los guarda en su tabla con una función que declara en `methods.py`, en la misma transacción que crea la cuenta: quien aprueba sabe a quién aprueba.
+- La cuenta que se da de alta con el enlace nace con `approved_at` nulo y el rol `user`, y no entra hasta que la aprueban: entrar responde 403 de tipo `approval-pending`. Las demás cuentas nacen aprobadas.
+- El enlace lleva a la pieza que da de alta con el id del tenant: `GET /api/auth/join/{tenantId}` responde su nombre, `POST /api/auth/join/code` manda el código a la dirección, y `POST /api/auth/join` crea la cuenta con el código y su primer autenticador, como el registro, y responde 202 sin sesión. Un tenant que no existe o está deshabilitado responde 404.
+- Quien aprueba ve las cuentas que esperan en `GET /api/accounts?pending=true`, aprueba una por `POST /api/accounts/{id}/approve` con su rol, y la rechaza borrándola por `DELETE /api/accounts/{id}`. Aprobar y rechazar avisan al titular, a su dirección verificada, y aprobar otra vez responde 409.
+- Una cuenta de un tenant con `approve` cambia el rol de otra cuenta aprobada de su tenant, la deshabilita, la habilita y la borra, por las mismas rutas que el superadministrador: solo de quien alcanza su rol, a un rol que da, y después de volver a autenticarse.
+- Una cuenta de un tenant con `approve` o `recover` ve en `GET /api/accounts` solo las de su tenant, y pedir otro responde 403. Una de otro tenant responde 404 en cada ruta, como una que no existe.
+- Hacer superadministrador una cuenta de un tenant responde 409: el superadministrador no tiene tenant.
 - El enlace es uno por tenant, sirve para cualquiera y no vence: lo que filtra es la aprobación. Lleva solo el tenant.
 - El primer administrador de un tenant nuevo se da de alta con el mismo enlace, y lo aprueba un superadministrador.
-- Canone define dos permisos, que el repositorio da a sus roles en `ROLES`: `approve`, aprobar el alta de una cuenta de su tenant, y `recover`, recuperar o cambiar el correo o el teléfono de otra cuenta de su tenant. El superadministrador los tiene en todos los tenants.
+- Canone define dos permisos, en `Permission` de `enums.py`, que el repositorio da a sus roles en `PERMISSIONS`: `approve`, aprobar el alta de una cuenta de su tenant, y `recover`, recuperar o cambiar el correo o el teléfono de otra cuenta de su tenant. El superadministrador los tiene en todos los tenants.
 - Un rol da solo roles cuyos permisos tiene, y alcanza a una cuenta cuyo rol no tiene un permiso que él no tenga.
-- Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant, o la recupera, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
+- Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant por `PUT /api/accounts/{id}/email` o `/phone`, que es recuperarla, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
+- `reset-passkeys` nombra una dirección de varios tenants con el id de su tenant delante: `python -m app.tasks reset-passkeys <tenant>/<correo o teléfono>`.
+
+Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS` de `methods.py` y `tests/test_tenants.py`.
 
 ## Token de acceso
 
@@ -557,3 +566,23 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | El aviso llega por push a cada sesión vigente, también a la que hizo el cambio y a las que el cambio cierra | `test_notice_reaches_every_device`, `test_disabled_account_hears_it_on_the_devices_it_loses` y `test_push_goes_to_the_live_sessions_of_the_account` |
 | El push de un aviso lleva el asunto y el texto del correo, abre `/account` y va por el canal `security` | `test_notice_reaches_every_device` y `test_content_of_a_notice_is_its_email` |
 | El push va en el idioma del dispositivo | `test_push_goes_in_the_language_of_the_device` |
+| El correo y el teléfono se repiten solo en otro tenant, y las cuentas sin tenant no comparten ninguno | `test_an_address_repeats_only_in_another_tenant` |
+| Una cuenta sin tenant y una de un tenant no comparten correo ni teléfono | `test_an_account_without_a_tenant_shares_no_address_with_one_of_a_tenant` |
+| El superadministrador crea, renombra, deshabilita y habilita un tenant; deshabilitarlo cierra las sesiones de sus cuentas, que no entran | `test_superadmin_creates_renames_disables_and_enables_a_tenant` |
+| Solo el superadministrador maneja los tenants | `test_only_a_superadmin_manages_the_tenants` |
+| La sesión lleva el tenant de su cuenta | `test_a_session_keeps_the_tenant_of_its_account` |
+| Una contraseña que coincide en varios tenants responde 409 con esos tenants y sin sesión, y con `tenantId` entra | `test_a_password_of_several_tenants_asks_for_the_tenant` |
+| La contraseña de una de las cuentas la elige, y una de ninguna cuenta un fallo en cada una | `test_the_password_settles_the_tenant_it_matches` |
+| El código por SMS de un teléfono de varios tenants responde 409 y queda, y con `tenantId` entra y se gasta | `test_the_code_of_a_phone_of_several_tenants_asks_for_the_tenant` |
+| La recuperación de una dirección de varios tenants responde 409, y con `tenantId` recupera esa cuenta | `test_the_recovery_of_an_address_of_several_tenants_asks_for_the_tenant` |
+| `reset-passkeys` pide el tenant de una dirección de varios | `test_reset_passkeys_of_several_tenants_needs_the_tenant` |
+| El `user.name` de la passkey lleva el nombre del tenant | `test_the_passkey_names_the_tenant_of_its_account` |
+| Quien se da de alta con el enlace espera sin sesión, entrar responde `approval-pending`, y quien aprueba le da el rol | `test_one_who_joins_by_the_link_waits_for_the_approval` |
+| El enlace de un tenant deshabilitado, o de ninguno, responde 404 | `test_a_disabled_tenant_takes_no_one` |
+| Un rol da y alcanza solo roles cuyos permisos tiene, y nadie da el superadministrador | `test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has`, `test_whoever_approves_gives_no_role_it_does_not_give` |
+| Quien aprueba borra solo una cuenta que espera | `test_whoever_approves_rejects_only_an_account_that_waits` |
+| Quien recupera cambia la dirección solo en su tenant, y una de otro responde 404 | `test_whoever_recovers_gives_an_address_only_in_its_tenant` |
+| Una cuenta de un tenant ve solo las cuentas de su tenant | `test_the_account_of_a_tenant_lists_only_its_tenant` |
+| Una cuenta sin `approve` ni `recover` no maneja cuentas | `test_an_account_without_permissions_manages_no_account` |
+| Una cuenta de un tenant no es superadministrador | `test_the_superadmin_is_no_role_of_a_tenant` |
+| El superadministrador aprueba en cualquier tenant | `test_the_superadmin_approves_in_any_tenant` |

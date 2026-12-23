@@ -231,7 +231,16 @@ async def test_superadmin_finds_the_accounts(
     )
     first = (await client.get("/api/accounts?pageSize=1", headers=headers)).json()
     assert [item["email"] for item in first["items"]] == [EMAIL]
-    assert set(first["items"][0]) == {"id", "email", "phone", "role", "createdAt", "disabledAt"}
+    assert set(first["items"][0]) == {
+        "id",
+        "tenantId",
+        "email",
+        "phone",
+        "role",
+        "createdAt",
+        "approvedAt",
+        "disabledAt",
+    }
     token = first["nextPageToken"]
     second = await client.get(f"/api/accounts?pageToken={token}", headers=headers)
     assert [item["email"] for item in second.json()["items"]] == ["dueno@example.com"]

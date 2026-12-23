@@ -27,14 +27,26 @@ class MessageStatus(StrEnum):
 
 
 class Role(StrEnum):
-    """What an account may do.
+    """What an account may do: the roles of this product.
 
     The superadmin owns the product (autenticacion.md,
-    «Superadministrador»).
+    «Superadministrador»), and user has no permission: the account that
+    registers by itself, or waits for its approval. The product adds
+    its own, with their permissions in methods.PERMISSIONS.
     """
 
     SUPERADMIN = "superadmin"
     USER = "user"
+
+
+class Permission(StrEnum):
+    """What a role of a tenant may do to the accounts of its tenant.
+
+    autenticacion.md, «Tenants». The product declares its own apart.
+    """
+
+    APPROVE = "approve"
+    RECOVER = "recover"
 
 
 class Method(StrEnum):

@@ -28,7 +28,15 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.page import Page, PageParams, decode_token, encode_token
-from app.services import account, attestation, authenticators, passkeys, recovery, registration
+from app.services import (
+    account,
+    attestation,
+    authenticators,
+    passkeys,
+    recovery,
+    registration,
+    tenants,
+)
 
 router = APIRouter(tags=["passkey"])
 
@@ -81,7 +89,10 @@ async def creation(session: SessionDep, body: PasskeyStart) -> PasskeyCreationOp
     """
     if body.setup_code is not None:
         registration.check_setup(await registration.setup_pending(session), body.setup_code)
-    return await attestation.options(secrets.token_bytes(64), body.address, [])
+    if body.tenant_id is not None:
+        await tenants.joinable(session, body.tenant_id)
+    name = await tenants.label(session, body.tenant_id, body.address)
+    return await attestation.options(secrets.token_bytes(64), name, [])
 
 
 @router.post("/auth/reauth/options")
@@ -106,7 +117,7 @@ async def link_options(session: SessionDep, principal: PrincipalDep) -> PasskeyC
     """Start a new passkey of the account."""
     holder = principal.account
     authenticators.refuse(holder.role, Method.PASSKEY)
-    name = holder.email or holder.phone or ""
+    name = await tenants.label(session, holder.tenant_id, holder.email or holder.phone or "")
     existing = await account.all_passkeys(session, holder)
     return await attestation.options(holder.user_handle, name, existing)
 

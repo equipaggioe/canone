@@ -31,6 +31,7 @@ from app.services import (
     rows,
     sessions,
     sms,
+    tenants,
 )
 from app.services.sessions import Client
 
@@ -234,15 +235,22 @@ async def erase(session: AsyncSession, account: Account, client: Client, actor: 
     await session.delete(account)
 
 
-async def check_free(session: AsyncSession, column: sa.ColumnElement[bool]) -> None:
-    """Answer 409 if an account already has the email or the phone."""
-    if await session.scalar(sa.select(Account.id).where(column)) is not None:
+async def check_free(
+    session: AsyncSession, tenant_id: UUID | None, column: sa.ColumnElement[bool]
+) -> None:
+    """Answer 409 if an account already has the email or the phone.
+
+    One of the tenant, or one without a tenant; for an account without
+    a tenant, any (tenants.contested).
+    """
+    taken = tenants.contested(tenant_id, column)
+    if await session.scalar(sa.select(Account.id).where(taken).limit(1)) is not None:
         raise HTTPException(HTTPStatus.CONFLICT, "An account has it")
 
 
 async def ask_email(session: AsyncSession, account: Account, email: str, client: Client) -> UUID:
     """Send a code to the new email of the account."""
-    await check_free(session, Account.email == email)
+    await check_free(session, account.tenant_id, Account.email == email)
     await limits.take(client, *codes.email_rules(email))
     code = await codes.issue(PURPOSE, f"{account.id}:{email}")
     return await codes.send_email(email, code, account.language)
@@ -252,7 +260,7 @@ async def ask_phone(
     session: AsyncSession, account: Account, phone: str, client: Client, host: str
 ) -> UUID:
     """Send a code to the new phone of the account."""
-    await check_free(session, Account.phone == phone)
+    await check_free(session, account.tenant_id, Account.phone == phone)
     await limits.take(client, *codes.sms_rules(phone, client))
     code = await codes.issue(PURPOSE, f"{account.id}:{phone}")
     return await codes.send_sms(phone, codes.sms_text(code, account.language, host, client.piece))
@@ -264,7 +272,7 @@ async def change_email(
     """Change the email with its code; notify the old one and all."""
     if not await codes.take(PURPOSE, f"{account.id}:{email}", code):
         raise AppError(INVALID_CODE)
-    await check_free(session, Account.email == email)
+    await check_free(session, account.tenant_id, Account.email == email)
     previous, account.email = account.email, email
     await recovery.reopen(session, account, Address.EMAIL, granted=False)
     details = events.changes("account", {"email": email})
@@ -279,7 +287,7 @@ async def change_phone(
     """Change the phone with its code; notify the old one and all."""
     if not await codes.take(PURPOSE, f"{account.id}:{phone}", code):
         raise AppError(INVALID_CODE)
-    await check_free(session, Account.phone == phone)
+    await check_free(session, account.tenant_id, Account.phone == phone)
     previous, account.phone = account.phone, phone
     await sms.rebind(session, account)
     await recovery.reopen(session, account, Address.PHONE, granted=False)

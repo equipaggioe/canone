@@ -63,7 +63,8 @@ async def reauth(
     """Authenticate again with the password of the account."""
     holder = principal.account
     identifier = {"email": holder.email} if holder.email else {"phone": holder.phone}
-    login = PasswordLogin.model_validate({**identifier, "password": body.password})
+    tenant = {"tenantId": str(holder.tenant_id)} if holder.tenant_id else {}
+    login = PasswordLogin.model_validate({**identifier, **tenant, "password": body.password})
     await passwords.check(session, login, caller)
     return renew(session, principal, caller)
 

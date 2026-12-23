@@ -3,6 +3,7 @@
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import parse_qsl
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
@@ -12,9 +13,18 @@ from app.enums import SessionKind, TokenErrorCode
 from app.errors import PROBLEM_JSON, TokenRefusal
 from app.models.account.account import Account
 from app.routers.messages import monitor
-from app.schemas.auth import Identifier, Registration, SetupState, TokenError, TokenResponse
+from app.schemas.auth import (
+    Identifier,
+    Join,
+    JoinCode,
+    JoinTenant,
+    Registration,
+    SetupState,
+    TokenError,
+    TokenResponse,
+)
 from app.schemas.messages import MessageView
-from app.services import authorization, recovery, registration, sessions
+from app.services import authorization, recovery, registration, sessions, tenants
 from app.services.sessions import Client, Principal
 from app.translations import language
 
@@ -177,6 +187,37 @@ async def register_code(
     host = request.headers.get("host", "")
     message_id = await registration.send_code(session, body, caller, accepted(request), host)
     return await monitor(message_id, response)
+
+
+@router.get("/join/{tenant_id}", dependencies=[Depends(public)])
+async def joinable(tenant_id: UUID, session: SessionDep) -> JoinTenant:
+    """Name the tenant of a link, to whoever joins it."""
+    return JoinTenant(name=(await tenants.joinable(session, tenant_id)).name)
+
+
+@router.post("/join/code", status_code=HTTPStatus.ACCEPTED, dependencies=[Depends(public)])
+async def join_code(
+    request: Request, response: Response, session: SessionDep, body: JoinCode, caller: ClientDep
+) -> MessageView:
+    """Send the code of one who joins a tenant by its link."""
+    host = request.headers.get("host", "")
+    message_id = await registration.send_join_code(session, body, caller, accepted(request), host)
+    return await monitor(message_id, response)
+
+
+@router.post(
+    "/join",
+    status_code=HTTPStatus.ACCEPTED,
+    response_class=Response,
+    dependencies=[Depends(public)],
+)
+async def join(request: Request, session: SessionDep, body: Join, caller: ClientDep) -> Response:
+    """Join a tenant by its link: the account waits for its approval.
+
+    It opens no session: it signs in once approved.
+    """
+    await registration.join(session, body, caller, accepted(request))
+    return Response(status_code=HTTPStatus.ACCEPTED)
 
 
 @router.get("/setup", dependencies=[Depends(public)])

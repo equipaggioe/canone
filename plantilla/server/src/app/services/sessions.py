@@ -15,9 +15,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.database import SessionFactory
 from app.enums import EventLevel, SessionKind, TokenErrorCode
-from app.errors import ACCOUNT_DISABLED, AppError, KeptError, TokenRefusal
+from app.errors import (
+    ACCOUNT_DISABLED,
+    APPROVAL_PENDING,
+    TENANT_DISABLED,
+    AppError,
+    KeptError,
+    TokenRefusal,
+)
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
+from app.models.account.tenant import Tenant
 from app.models.event.event_log import EventLog
 from app.services import channel, cleanup, events
 
@@ -130,6 +138,27 @@ def check_enabled(account: Account) -> None:
         raise AppError(ACCOUNT_DISABLED)
 
 
+async def tenant_disabled(session: AsyncSession, account: Account) -> bool:
+    """Tell whether the tenant of the account is disabled."""
+    if account.tenant_id is None:
+        return False
+    tenant = await session.get_one(Tenant, account.tenant_id)
+    return tenant.disabled_at is not None
+
+
+async def admit(session: AsyncSession, account: Account) -> None:
+    """Answer 403 to an account that opens no session.
+
+    A disabled one, one that waits for its approval, and one of a
+    disabled tenant.
+    """
+    check_enabled(account)
+    if account.approved_at is None:
+        raise AppError(APPROVAL_PENDING)
+    if await tenant_disabled(session, account):
+        raise AppError(TENANT_DISABLED)
+
+
 async def open_web(
     session: AsyncSession, account: Account, client: Client, language: str
 ) -> tuple[str, UUID]:
@@ -137,11 +166,12 @@ async def open_web(
 
     The account keeps the language it signed in with, for its notices.
     """
-    check_enabled(account)
+    await admit(session, account)
     account.language = language
     token = new_token()
     row = AccountSession(
         account_id=account.id,
+        tenant_id=account.tenant_id,
         kind=SessionKind.WEB,
         token_digest=digest(token),
         authenticated_at=datetime.now(UTC),
@@ -160,12 +190,13 @@ async def open_app(
 
     The account keeps the language it signed in with, for its notices.
     """
-    check_enabled(account)
+    await admit(session, account)
     account.language = language
     access, secret = new_token(), new_token()
     now = datetime.now(UTC)
     row = AccountSession(
         account_id=account.id,
+        tenant_id=account.tenant_id,
         kind=SessionKind.APP,
         token_digest=digest(access),
         token_expires_at=now + ACCESS_LIFETIME,
@@ -229,7 +260,7 @@ async def resolve(
         return None
     row, account = found
     # A login that raced with the disabling may have left one.
-    if account.disabled_at is not None:
+    if account.disabled_at is not None or await tenant_disabled(session, account):
         return None
     now = datetime.now(UTC)
     if row.token_expires_at is not None and row.token_expires_at <= now:
@@ -267,7 +298,7 @@ async def refresh(session: AsyncSession, token: str, client: Client) -> Issued:
     if row is None or row.secret_digest is None or now - row.last_used_at > IDLE:
         raise refused
     account = await session.get_one(Account, row.account_id)
-    if account.disabled_at is not None:
+    if account.disabled_at is not None or await tenant_disabled(session, account):
         raise refused
     presented = digest(secret)
     if hmac.compare_digest(presented, row.secret_digest):

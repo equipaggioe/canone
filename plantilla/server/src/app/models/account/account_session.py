@@ -22,6 +22,9 @@ class AccountSession(Base):
 
     id: Mapped[UuidPk]
     account_id: Mapped[UUID] = mapped_column(sa.ForeignKey("account.id", ondelete="CASCADE"), index=True)
+    # The tenant of its account, which the row of a tenant needs for its
+    # policy; null as the one of the account.
+    tenant_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("tenant.id", ondelete="RESTRICT"), index=True)
     kind: Mapped[SessionKind]
     # The token of the web, or the access token of an app.
     token_digest: Mapped[bytes] = mapped_column(unique=True)

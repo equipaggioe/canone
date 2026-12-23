@@ -17,7 +17,7 @@ from app.models.account.account import Account
 from app.models.account.password import Password
 from app.models.event.event_log import EventLog
 from app.schemas.auth import PasswordLogin
-from app.services import authenticators, events, notices
+from app.services import authenticators, events, notices, tenants
 from app.services.authenticators import WAIT_FROM
 from app.services.sessions import Client, Principal
 
@@ -45,16 +45,23 @@ def hash_password(password: str) -> str:
     return hasher.hash(unicodedata.normalize("NFC", password))
 
 
-async def find(session: AsyncSession, login: PasswordLogin) -> tuple[Account, Password] | None:
-    """Find the account of the login and lock its password."""
+async def find(session: AsyncSession, login: PasswordLogin) -> list[tuple[Account, Password]]:
+    """Find the accounts of the login and lock their passwords.
+
+    One of each tenant that has the address, or only that of the tenant
+    that came.
+    """
     identifier = Account.email == login.email if login.email else Account.phone == login.phone
     query = (
         sa.select(Account, Password)
         .join(Password, Password.account_id == Account.id)
         .where(identifier)
+        .order_by(Account.created_at, Account.id)
         .with_for_update(of=Password)
     )
-    return (await session.execute(query)).one_or_none()
+    if login.tenant_id is not None:
+        query = query.where(Account.tenant_id == login.tenant_id)
+    return [(account, password) for account, password in await session.execute(query)]
 
 
 def event(
@@ -78,35 +85,79 @@ def event(
     )
 
 
+async def matches(login: PasswordLogin, password: Password) -> bool:
+    """Tell whether the login brings the password."""
+    normalized = unicodedata.normalize("NFC", login.password)
+    return await run_in_threadpool(hasher.verify, normalized, password.hash)
+
+
+def failed(
+    session: AsyncSession, login: PasswordLogin, client: Client, found: tuple[Account, Password]
+) -> None:
+    """Count a wrong password against an account, with its events."""
+    account, password = found
+    disabled = authenticators.fail(password, datetime.now(UTC))
+    session.add(event("authn_login_fail", EventLevel.WARN, login, client, account))
+    if disabled:
+        session.add(
+            event("authn_login_lock", EventLevel.WARN, login, client, account, reason="failures")
+        )
+
+
+async def chosen(
+    session: AsyncSession,
+    login: PasswordLogin,
+    client: Client,
+    found: list[tuple[Account, Password]],
+) -> tuple[Account, Password]:
+    """Return the one account whose password the login brings.
+
+    The address is in several tenants: an account disabled or before
+    its wait is left out. A password of none counts against each; one
+    of several answers 409 with their tenants, and counts nothing.
+    """
+    now = datetime.now(UTC)
+    open_ones = [
+        pair
+        for pair in found
+        if pair[1].disabled_at is None and (pair[1].retry_at is None or pair[1].retry_at <= now)
+    ]
+    matched = [pair for pair in open_ones if await matches(login, pair[1])]
+    if not matched:
+        for pair in open_ones:
+            failed(session, login, client, pair)
+        if not open_ones:
+            session.add(event("authn_login_fail", EventLevel.WARN, login, client))
+        raise KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
+    if len(matched) > 1:
+        raise await tenants.required(session, [account for account, _ in matched])
+    return matched[0]
+
+
 async def check(session: AsyncSession, login: PasswordLogin, client: Client) -> Account:
     """Return the account of a right password, or answer 401.
 
     A wrong password, or an unknown account, raises a KeptError: the
     failure and its event stay. Where the product offers the passkey,
     a superadmin with the right password gets 403: only whoever knows
-    the password sees it.
+    the password sees it. An address of several tenants is settled by
+    the password, or by the tenant that came.
     """
     found = await find(session, login)
-    if found is None:
+    if not found:
         session.add(event("authn_login_fail", EventLevel.WARN, login, client))
         raise KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
-    account, password = found
-    now = datetime.now(UTC)
-    early = event(
-        "authn_login_fail_max", EventLevel.WARN, login, client, account, maxlimit=WAIT_FROM
-    )
-    await authenticators.admit(password, now, early)
-    normalized = unicodedata.normalize("NFC", login.password)
-    if not await run_in_threadpool(hasher.verify, normalized, password.hash):
-        disabled = authenticators.fail(password, now)
-        session.add(event("authn_login_fail", EventLevel.WARN, login, client, account))
-        if disabled:
-            session.add(
-                event(
-                    "authn_login_lock", EventLevel.WARN, login, client, account, reason="failures"
-                )
-            )
-        raise KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
+    if len(found) > 1:
+        account, password = await chosen(session, login, client, found)
+    else:
+        account, password = found[0]
+        early = event(
+            "authn_login_fail_max", EventLevel.WARN, login, client, account, maxlimit=WAIT_FROM
+        )
+        await authenticators.admit(password, datetime.now(UTC), early)
+        if not await matches(login, password):
+            failed(session, login, client, found[0])
+            raise KeptError(HTTPException(HTTPStatus.UNAUTHORIZED))
     authenticators.refuse(account.role, Method.PASSWORD)
     retries = authenticators.succeed(password)
     if retries:

@@ -279,9 +279,8 @@ Contrato: [autenticacion.md](autenticacion.md#código-por-sms).
 
 Contrato: [transversal.md](transversal.md#recursos-de-terceros).
 
-- Los códigos de barras y los QR se leen con mobile_scanner.
 - En Android, el modelo de ML Kit va dentro de la app, como mobile_scanner lo trae por defecto: con `dev.steenbakker.mobile_scanner.useUnbundled=true`, Google Play Services lo descarga al usarse. [mobile_scanner 7.5.1](https://pub.dev/packages/mobile_scanner/versions/7.5.1)
-- En la web, la app llama a `MobileScannerPlatform.instance.setBarcodeLibraryScriptUrl('zxing-wasm/reader.js')` antes de abrir el primer escáner: en un navegador sin `BarcodeDetector`, mobile_scanner carga zxing-wasm de jsDelivr, y zxing-wasm su `.wasm`. `scripts/pwa.py` copia los dos a `zxing-wasm/` de la PWA, con la versión que fija mobile_scanner, y apunta el `.wasm` al lado del script. [mobile_scanner 7.5.1](https://raw.githubusercontent.com/juliansteenbakker/mobile_scanner/v7.5.1/lib/src/web/zxing_wasm/zxing_wasm_barcode_reader.dart)
+- En la web, la app llama a `MobileScannerPlatform.instance.setBarcodeLibraryScriptUrl('zxing-wasm/reader.js')` antes de abrir el primer escáner: en un navegador sin `BarcodeDetector`, mobile_scanner carga zxing-wasm de jsDelivr, y zxing-wasm su `.wasm`. `scripts/pwa.py` copia los dos a `zxing-wasm/` de la PWA, con la versión que fija mobile_scanner, y apunta el `.wasm` al lado del script ([comprobaciones/flutter.md](../comprobaciones/flutter.md)). [mobile_scanner 7.5.1](https://raw.githubusercontent.com/juliansteenbakker/mobile_scanner/v7.5.1/lib/src/web/zxing_wasm/zxing_wasm_barcode_reader.dart)
 
 ## Contraseñas
 
@@ -364,9 +363,8 @@ Contrato: [autenticacion.md](autenticacion.md#passkeys).
 
 Contrato: [transversal.md](transversal.md#recursos-de-terceros).
 
-- La app arma un PDF con pdf y lo imprime con `Printing.layoutPdf`, de printing, que abre el diálogo de impresión del sistema o del navegador.
 - printing va en la 5.16.0, y no en la 6.0.0: la 6.0.0 pide material_ui ^1.13.0, y [stack.md](../stack.md#flutter) fija la 1.11.1.
-- En la web, `Printing.info()` y `Printing.raster()` cargan pdf.js de unpkg.com, y `layoutPdf` no: una app que los usa pone una copia de pdf.js en la PWA y la nombra en la variable `dartPdfJsBaseUrl` de `window`. [printing 5.16.0](https://raw.githubusercontent.com/DavBfr/dart_pdf/printing-5.16.0/printing/lib/printing_web.dart)
+- En la web, `Printing.info()` y `Printing.raster()` cargan pdf.js de unpkg.com, y `Printing.layoutPdf()` no: una app que los usa pone una copia de pdf.js en la PWA y la nombra en la variable `dartPdfJsBaseUrl` de `window`. [printing 5.16.0](https://raw.githubusercontent.com/DavBfr/dart_pdf/printing-5.16.0/printing/lib/printing_web.dart)
 
 ## Push
 
@@ -431,7 +429,7 @@ Contrato: [transversal.md](transversal.md#distribución).
 - El número de build es el que sigue al `+` en `version`, de `pubspec.yaml`.
 - La versión de Android se compila con `flutter build appbundle` y se firma con la llave de subida que nombra `android/key.properties`, que git ignora. [Build and release an Android app](https://docs.flutter.dev/deployment/android)
 - La versión de iOS es el `.ipa` de `flutter build ipa --export-options-plist=ios/ExportOptions.plist`, que CI sube a App Store Connect con `xcrun altool` y una llave de la API de App Store Connect. [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)
-- La PWA se compila con `flutter build web --no-web-resources-cdn`, que pone CanvasKit y Roboto en el build, y lleva `web/flutter_bootstrap.js` de la plantilla, que apunta `fontFallbackBaseUrl` a `fonts/` de la PWA: sin los dos, CanvasKit sale de `www.gstatic.com` y las fuentes de respaldo, de `fonts.gstatic.com` ([transversal.md](transversal.md#recursos-de-terceros)). Comprobado con Flutter 3.50.1, con la CSP de [despliegue.md](despliegue.md#caddy).
+- La PWA se compila con `flutter build web --no-web-resources-cdn`, que pone CanvasKit y Roboto en el build, y lleva `web/flutter_bootstrap.js` de la plantilla, que apunta `fontFallbackBaseUrl` a `fonts/` de la PWA: sin los dos, CanvasKit sale de `www.gstatic.com` y las fuentes de respaldo, de `fonts.gstatic.com` ([transversal.md](transversal.md#recursos-de-terceros)). ([comprobaciones/flutter.md](../comprobaciones/flutter.md)).
 - Después del build, `scripts/pwa.py` de la plantilla copia a `fonts/` las fuentes de respaldo del emoji y de los símbolos, y con `--families` las de cada idioma de la app que Roboto no cubre, con las rutas que pide el motor del build, y a `zxing-wasm/` el lector de [Códigos de barras](#códigos-de-barras).
 - El target `Runner` firma la configuración Release a mano, con el certificado Apple Distribution y el perfil de App Store de la app, y `ios/ExportOptions.plist` lleva `method` `app-store-connect`, `signingStyle` `manual` y ese perfil en `provisioningProfiles`. CI instala el certificado y el perfil desde sus secretos, con `scripts/apple.py`.
 

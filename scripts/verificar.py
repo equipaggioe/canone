@@ -1778,7 +1778,8 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
 
 
 # flutter.md, «Web»: la ruta de cada PWA, la de --base-href en release.yml, es la de su manifiesto,
-# y su index.html lleva la CSP en una etiqueta meta, con default-src 'self'.
+# y su index.html lleva la CSP en una etiqueta meta, con default-src 'self' y el style-src que deja
+# pasar los estilos del motor en todo navegador.
 BASE_HREF = re.compile(r"flutter build web\b[^\n]*?--base-href (\S+)")
 CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"')
 
@@ -1811,6 +1812,10 @@ def pwas(repo: Path) -> list[str]:
         csp = CSP_META.search(indice.read_text(encoding="utf-8")) if indice.exists() else None
         if csp is None or "default-src 'self'" not in csp[1].split(";")[0]:
             fallas.append(f"flutter.md: {app.name}/web/index.html no lleva la CSP con default-src 'self'")
+        elif "style-src 'self' 'unsafe-inline'" not in [d.strip() for d in csp[1].split(";")]:
+            fallas.append(
+                f"flutter.md: la CSP de {app.name}/web/index.html no lleva style-src 'self' 'unsafe-inline'"
+            )
     return fallas
 
 

@@ -33,7 +33,6 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 | [0284](../adr/0284-un-recurso-ajeno-o-que-no-existe-responde-404-tambien-al-borrarlo.md) | Punto 4: `services/rows.py` con `of_another`, `account.passkey_of` y `sessions.session_of` |
 | [0285](../adr/0285-quien-opera-el-servidor-borra-las-passkeys-de-una-cuenta-y-da-un-codigo.md) | Punto 5: `COMMANDS` de `tasks.py`, la línea de `systemd-run` y `Notice.PASSKEYS_RESET` |
 | [0289](../adr/0289-el-titular-elige-donde-guarda-su-passkey-y-ve-si-se-sincroniza.md) | Punto 3: `backup_eligible` en `PasskeyView` |
-| [0322](../adr/0322-la-suscripcion-web-es-una-por-sesion-y-por-app.md) | Punto 4: `style-src` de la PWA con los hashes de los estilos del motor, que la medición del 2026-12-23 mostró que cambian con el motor y con el navegador |
 
 ## Qué hay que decidir
 

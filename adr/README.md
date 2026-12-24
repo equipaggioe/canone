@@ -331,3 +331,5 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0324](0324-cada-repositorio-elige-de-donde-salen-las-teselas-de-openfreemap-o-de-su-servidor.md) | Cada repositorio elige de dónde salen las teselas: de OpenFreeMap o de su servidor | Con mapas |
 | [0325](0325-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md) | Un tenant tiene roles abiertos, que entran sin aprobación | `autenticacion.md` y `plantilla/server/` |
 | [0326](0326-la-direccion-de-una-cuenta-borrada-queda-retenida-hasta-que-la-liberan.md) | La dirección de una cuenta borrada queda retenida hasta que la liberan | `autenticacion.md` y `plantilla/server/` |
+| [0327](0327-un-cliente-que-se-instala-llama-al-servidor-de-domain.md) | Un cliente que se instala llama al servidor de la variable `DOMAIN`, fijado al compilarlo | `transversal.md`, `qt.md`, `flutter.md` y `release.yml` de la plantilla |
+| [0328](0328-una-pwa-abierta-avisa-de-la-version-nueva-y-no-se-recarga-sola.md) | Una PWA en uso avisa de la versión nueva, y no se recarga sola | «Web» de `flutter.md` |

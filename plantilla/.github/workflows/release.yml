@@ -148,6 +148,14 @@ jobs:
             uv run --no-sync python -c "import shutil, sys; from PySide6.QtCore import QLibraryInfo as L; name = sys.argv[1].replace('-', '_'); shutil.copy(f'{L.path(L.LibraryPath.TranslationsPath)}/qtbase_{name}.qm', 'src/app/translations')" "$locale"
           done
           uv run --no-sync pyside6-rcc src/app/resources.qrc -o src/app/rc_resources.py
+      # qt.md, «Entrega»: the app calls the server of DOMAIN, a variable of the repository. Only in an
+      # app with a server, and before the installation, which copies src/app/ as it is.
+      - env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          test -n "$DOMAIN"
+          test -f src/app/services/environment.py
+          printf 'SERVER_URL = "https://%s"\n' "$DOMAIN" > src/app/services/environment.py
       # Installed, not editable: Nuitka finds the package of the distribution in its RECORD.
       - run: uv sync --locked --group deploy --no-editable
       # pyside6-deploy finds the Qt modules the app needs with dumpbin, which is not on the PATH:
@@ -223,10 +231,17 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
-      - run: flutter build appbundle
+      # transversal.md, «Distribución»: the app calls the server of DOMAIN, a variable of the repository.
+      - env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          test -n "$DOMAIN"
+          flutter build appbundle --dart-define=API_BASE_URL="https://$DOMAIN"
       - if: vars.PLAY_PIEZA == 'false'
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
         run: >-
-          flutter build apk
+          flutter build apk --dart-define=API_BASE_URL="https://$DOMAIN"
           && cp build/app/outputs/flutter-apk/app-release.apk PIEZA.apk
           && cp build/app/outputs/bundle/release/app-release.aab PIEZA.aab
           && gh release upload "$GITHUB_REF_NAME" PIEZA.apk PIEZA.aab
@@ -265,7 +280,12 @@ jobs:
         run: |
           python3 ../scripts/apple.py keychain
           python3 ../scripts/apple.py profile
-      - run: flutter build ipa --export-options-plist=ios/ExportOptions.plist
+      # transversal.md, «Distribución»: the app calls the server of DOMAIN, a variable of the repository.
+      - env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          test -n "$DOMAIN"
+          flutter build ipa --export-options-plist=ios/ExportOptions.plist --dart-define=API_BASE_URL="https://$DOMAIN"
       - env:
           API_KEY: ${{ secrets.APPLE_API_KEY_P8 }}
           API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}

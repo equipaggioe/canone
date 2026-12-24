@@ -1,26 +1,18 @@
-# Cómo sabe un instalable dónde está su servidor
+# Cómo recibe una app en Kotlin o en Flet la dirección de su servidor
 
 Tema pendiente: **sin decidir**.
 
-## Estado (verificado 2026-12-04)
+## Estado (verificado 2026-12-24)
 
-`release.yml` construye cada instalable una vez por tag: el programa de `desktop/` y el AAB de cada app de `mobile/`. Canone no dice de dónde sale la dirección del servidor que usan.
+Un cliente que se instala llama al servidor de la variable `DOMAIN` del repositorio, que `release.yml` pone al compilarlo («Distribución» de [transversal.md](../plataformas/transversal.md#distribución), [ADR-0327](../adr/0327-un-cliente-que-se-instala-llama-al-servidor-de-domain.md)). Cómo la recibe está en [flutter.md](../plataformas/flutter.md#openapi-y-clientes) y en [qt.md](../plataformas/qt.md#entrega).
 
-| Repositorio | Cómo la recibe |
-| :--- | :--- |
-| posta, `desktop/` | Una constante, `SERVER_URL`, en `environment.py`, escrita a mano antes de compilar |
-| posta, apps Flutter | `--dart-define=API_BASE_URL`, que el job `mobile` de la plantilla no pasa |
-| banditore, apps Flutter | `--dart-define=API_BASE_URL=https://$DOMAIN` en su `release.yml`, desde la variable `DOMAIN` del repositorio, y falla sin ella |
-| presenze y servizio, `desktop/` | La variable de entorno `SERVER_URL`, con un valor por omisión en presenze |
-
-Qué lleva la dirección de una app Flutter, su origen sin ruta, ya está en «OpenAPI y clientes» de [flutter.md](../plataformas/flutter.md#openapi-y-clientes) ([ADR-0267](../adr/0267-la-direccion-del-servidor-de-una-app-flutter-es-su-origen-sin-ruta.md)).
+Falta en [android.md](../plataformas/android.md) y en [flet.md](../plataformas/flet.md): los jobs `android`, `flet-mobile` y `flet-ios` de la plantilla no la pasan.
 
 ## Qué hay que decidir
 
-- Si la dirección es una constante del código, la del dominio de producción, como pide «Errores» de [transversal.md](../plataformas/transversal.md#errores) para el `type` de un problema.
-- Si el CI la escribe al construir, desde una variable del repositorio, y falla sin ella.
-- Cómo apunta el mismo instalable a la máquina de pruebas o al servidor local.
+- Dónde la guarda una app en Kotlin: un campo de `BuildConfig` que llena Gradle, u otro archivo.
+- Cómo la recibe una app en Flet, que `flet build` empaqueta con su código tal cual.
 
 ## Cuándo se retoma
 
-Antes de que un instalable salga a una máquina real: el de posta se publica desde su v0.0.2.
+Antes de que un repositorio publique una app en Kotlin o en Flet que llame a su servidor.

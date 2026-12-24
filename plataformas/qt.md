@@ -30,6 +30,7 @@ desktop/
       __init__.py
       ruff.toml         prohíbe QtWidgets
       language.py       el idioma de la interfaz
+      environment.py    la dirección del servidor propio
       <módulo>.py
       <dominio>/
         __init__.py
@@ -211,6 +212,7 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 Estándar: [pyside6-deploy](../fuentes/pyside6/deployment-pyside6-deploy.rst) de PySide6.
 
 - La versión de macOS es el `.app` de `pyside6-deploy` dentro del DMG que pide [transversal.md](transversal.md#distribución), que `scripts/apple.py` firma y notariza junto con la app.
+- `services/environment.py` lleva solo `SERVER_URL`, el origen del servidor, sin ruta: en git, el local. El job `desktop` de `release.yml` lo escribe otra vez con `https://<dominio>`, de la variable `DOMAIN` ([transversal.md](transversal.md#distribución)), antes de instalar la app: Nuitka compila la copia instalada. El usuario no lo escribe ni lo cambia, y no se lee del entorno: un programa instalado no tiene quién se lo ponga.
 - Las rutas de `pysidedeploy.spec` son relativas a `desktop/`, y la app se empaqueta solo en CI: cada corrida reescribe en el archivo las rutas absolutas de la máquina.
 - `icon.png` mide 1024 × 1024 px, el mayor tamaño que usa macOS, y es el único icono, en lugar del `.ico` de Windows y el `.icns` de macOS que pide `pyside6-deploy`: Nuitka lo convierte al formato de cada sistema, y un archivo sirve a todos.
 - La ventana principal pone `icon.png` con `setWindowIcon`: en Linux, con el `mode` en `onefile`, Nuitka no lo pone en el binario y avisa que `--linux-app-icon` solo rige con `--mode=app`.

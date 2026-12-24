@@ -69,6 +69,7 @@ Estándar: [WCAG 2.2](../fuentes/w3c/wcag22.html) de W3C.
 
 - Cada repositorio declara en variables de GitHub Actions en qué plataformas construye y publica cada pieza: `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, como `RELEASE_CUSTOMER_IOS` o `RELEASE_DESKTOP_MACOS`. Una app en Flutter o en Flet lleva `ANDROID` e `IOS`, y una en Flutter con `web/`, también `WEB`, su PWA ([flutter.md](flutter.md#web)); una en Kotlin, `ANDROID`, y `desktop/`, `LINUX`, `MACOS` y `WINDOWS`. CI falla si falta una, si vale otra cosa o si no es de ninguna pieza: con un valor por defecto, un repositorio mal configurado dejaría de publicar en una plataforma sin que nadie lo note.
 - Con `RELEASE_<PIEZA>_WEB` en `true`, `release.yml` compila la PWA del tag, y el artefacto la lleva en `<pieza>/`, junto a las demás superficies ([despliegue.md](despliegue.md#versiones)).
+- Un cliente que se instala, y una PWA, llaman a un solo servidor, fijado al compilarlos: `release.yml` toma su dominio de la variable `DOMAIN` del repositorio en GitHub Actions, y falla sin ella. Para probar contra otra máquina se compila con otro `DOMAIN`. En git queda la dirección local, para desarrollar.
 - Los ejecutables y los instaladores de Windows van sin firmar.
 - Una app de iOS se publica en la App Store.
 - La versión de macOS de una app de escritorio es un DMG con la app dentro, notarizado y con el ticket grapado: desde macOS 15, una app descargada sin notarizar no abre sin pasar por los ajustes de seguridad del sistema. [Updates to runtime protection in macOS Sequoia](https://developer.apple.com/news/?id=saqachfa)
@@ -341,6 +342,7 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 | :--- | :--- |
 | Ningún recurso de otro origen en la web | La CSP de [sveltekit.md](sveltekit.md#csp) y la de una PWA de `mobile/`, de [flutter.md](flutter.md#web). En Android, iOS y escritorio no la comprueba ninguna herramienta |
 | Una variable `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, por cada pieza que se publica y cada una de sus plataformas, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
+| La variable `DOMAIN`, con un cliente que se instala o una PWA | `test -n "$DOMAIN"` en cada job de `release.yml` que compila uno en Flutter o en Qt |
 | Una variable `PLAY_<PIEZA>`, con `true` o `false`, por cada app de Android, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
 | `map_dark.json` de la plantilla sale del `dark` de OpenFreeMap de `fuentes/` | `scripts/verificar.py --canone` |
 | La copia de `map_dark.json` de un servidor, sin editar | `scripts/verificar.py --repo` |

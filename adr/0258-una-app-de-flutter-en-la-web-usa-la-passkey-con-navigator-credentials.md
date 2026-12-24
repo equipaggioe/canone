@@ -1,6 +1,9 @@
 # ADR-0258 · Una app de Flutter en la web usa la passkey con `navigator.credentials`
 
-- **Estado:** Propuesta. La propone banditore el 2026-11-30; ningún punto está confirmado
+- **Estado:** Descartada el 2026-12-23 por el usuario: ningún producto usa la passkey en una PWA.
+  banditore entra con el código por SMS y posta no usa passkeys. En la web, una app de Flutter
+  entra con el flujo de la misma pestaña de «Código de autorización» de `flutter.md`. La propuso
+  banditore el 2026-11-30
 - **Fecha:** 2026-11-30
 - **Alcance:** `autenticacion.md`, `flutter.md` y `repositorio.md`
 

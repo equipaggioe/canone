@@ -26,8 +26,6 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 | [0251](../adr/0251-lo-que-corre-mas-seguido-que-cada-minuto-es-un-worker-en-su-unidad.md) | Puntos 6 a 8: `install.py --worker` arranca el worker si hay una versión activa, los workers se detienen con el servidor antes de migrar y en `database.py empty`, y la unidad lleva `Restart=on-failure` |
 | [0256](../adr/0256-la-maquina-de-equipaggio-recibe-el-journal-con-install-py-central-y-aplica-los-peer-de-la-app.md) | Puntos 3 a 6: la carpeta de los `[Peer]` es la hermana del `StateDirectory=` y el servidor la escribe con `ReadWritePaths=`, el programa de root que solo acepta una llave y una dirección del túnel, la unidad que vigila la carpeta y arranca con la interfaz, sin límite de arranques, y que `--central` no va con `--logs` ni falta en una máquina que recibe |
 
-| [0257](../adr/0257-una-app-de-flutter-publicada-en-la-web-es-una-pwa-en-su-propia-ruta.md) | Puntos 2 a 8: la ruta de cada PWA fijada en `release.yml`, `RELEASE_<PIEZA>_WEB`, el artefacto, `install.py --pwa`, la URL de hash, la CSP y el service worker |
-| [0258](../adr/0258-una-app-de-flutter-en-la-web-usa-la-passkey-con-navigator-credentials.md) | Entero, en estado «Propuesta»: en la web, una app de Flutter usa la passkey con `navigator.credentials` y entra por `/api/auth/passkey/cookie` |
 | [0259](../adr/0259-el-stack-de-flutter-suma-geolocator-clock-fake-async-y-flutter-launcher-icons.md) | Entero, en estado «Propuesta»: geolocator, clock, fake_async y flutter_launcher_icons en el bloque de Flutter de `stack.md` |
 | [0260](../adr/0260-el-stack-de-sveltekit-suma-uqr-para-dibujar-un-codigo-qr.md) | Entero, en estado «Propuesta»: `uqr` en el bloque de SvelteKit de `stack.md` |
 | [0276](../adr/0276-un-producto-con-tenants-los-guarda-en-tablas-compartidas-con-rls-y-el-duenio-las-cruza.md) | Entero, en estado «Propuesta»: tablas compartidas con RLS sin `FORCE`, el dueño como conexión privilegiada, `app.scope = 'platform'` para el rol de la app, las pruebas y las claves de Valkey con `tenant_id` |
@@ -35,6 +33,7 @@ Tema pendiente: lo que un ADR deja en propuesta, sin que el desarrollador lo hay
 | [0284](../adr/0284-un-recurso-ajeno-o-que-no-existe-responde-404-tambien-al-borrarlo.md) | Punto 4: `services/rows.py` con `of_another`, `account.passkey_of` y `sessions.session_of` |
 | [0285](../adr/0285-quien-opera-el-servidor-borra-las-passkeys-de-una-cuenta-y-da-un-codigo.md) | Punto 5: `COMMANDS` de `tasks.py`, la línea de `systemd-run` y `Notice.PASSKEYS_RESET` |
 | [0289](../adr/0289-el-titular-elige-donde-guarda-su-passkey-y-ve-si-se-sincroniza.md) | Punto 3: `backup_eligible` en `PasskeyView` |
+| [0322](../adr/0322-la-suscripcion-web-es-una-por-sesion-y-por-app.md) | Punto 4: `style-src` de la PWA con los hashes de los estilos del motor, que la medición del 2026-12-23 mostró que cambian con el motor y con el navegador |
 
 ## Qué hay que decidir
 

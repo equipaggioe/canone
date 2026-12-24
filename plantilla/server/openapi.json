@@ -6171,7 +6171,7 @@
           "push"
         ],
         "summary": "Put Subscription",
-        "description": "Send the pushes of the session to this browser.",
+        "description": "Send the pushes of the session to this browser, for an app.\n\nThe web and each PWA of the domain share the session of the\ncookie.",
         "operationId": "pushPutSubscription",
         "security": [
           {
@@ -8641,6 +8641,10 @@
       },
       "SubscriptionRegistration": {
         "properties": {
+          "app": {
+            "type": "string",
+            "title": "App"
+          },
           "endpoint": {
             "type": "string",
             "maxLength": 2048,
@@ -8665,11 +8669,12 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "app",
           "endpoint",
           "keys"
         ],
         "title": "SubscriptionRegistration",
-        "description": "The subscription of the browser of the session."
+        "description": "The subscription of the browser of the session, for an app."
       },
       "TenantPut": {
         "properties": {

@@ -109,17 +109,17 @@ client = Client()
 async def register(
     session: AsyncSession, session_id: UUID, body: SubscriptionRegistration, language: str
 ) -> None:
-    """Give a session its subscription, the one it had replaced.
+    """Give an app of a session its subscription, replacing its last.
 
-    The same subscription in another session leaves it: the browser has
-    another session now.
+    The same subscription in another session, or of another app, leaves
+    it: the browser has it there now.
     """
-    taken = (PushSubscription.session_id == session_id) | (
-        PushSubscription.endpoint == body.endpoint
-    )
+    own = (PushSubscription.session_id == session_id) & (PushSubscription.app == body.app)
+    taken = own | (PushSubscription.endpoint == body.endpoint)
     await session.execute(sa.delete(PushSubscription).where(taken))
     row = {
         "session_id": session_id,
+        "app": body.app,
         "endpoint": body.endpoint,
         "p256dh": body.keys.p256dh,
         "auth": body.keys.auth,

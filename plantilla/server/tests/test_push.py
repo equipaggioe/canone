@@ -83,9 +83,9 @@ COMPRESSED = BROWSER.public_key().public_bytes(
 KEYS = {"p256dh": b64(point(BROWSER.public_key())), "auth": b64(SECRET)}
 
 
-def subscription(endpoint: str = ENDPOINT, **keys: str) -> dict[str, Any]:
-    """Write a subscription as toJSON() does."""
-    return {"endpoint": endpoint, "expirationTime": None, "keys": {**KEYS, **keys}}
+def subscription(endpoint: str = ENDPOINT, app: str = "web", **keys: str) -> dict[str, Any]:
+    """Write a subscription as toJSON() does, and its app."""
+    return {"app": app, "endpoint": endpoint, "expirationTime": None, "keys": {**KEYS, **keys}}
 
 
 @dataclass
@@ -182,7 +182,9 @@ async def devices(session: AsyncSession, account: Account) -> tuple[UUID, UUID]:
     app_id, _ = await opened(session, account)
     web_id, _ = await browsed(session, account)
     session.add(PushFid(session_id=app_id, fid=FID, language="es"))
-    session.add(PushSubscription(session_id=web_id, endpoint=ENDPOINT, language="es", **KEYS))
+    session.add(
+        PushSubscription(session_id=web_id, app="web", endpoint=ENDPOINT, language="es", **KEYS)
+    )
     await session.flush()
     return app_id, web_id
 
@@ -250,6 +252,7 @@ async def test_web_registers_its_subscription(
         assert await rows(session, PushSubscription) == [
             {
                 "session_id": session_id,
+                "app": "web",
                 "tenant_id": None,
                 "endpoint": ENDPOINT,
                 "language": asked,
@@ -278,6 +281,63 @@ async def test_registering_replaces_the_one_of_the_session(
     assert [(r["session_id"], r["endpoint"]) for r in await rows(session, PushSubscription)] == [
         (web_id, other)
     ]
+
+
+@needs_web
+async def test_each_app_of_a_session_has_its_subscription(
+    client: AsyncClient,
+    session: AsyncSession,
+    account: Account,
+    services: Services,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The web and a PWA share the cookie: each has its own."""
+    monkeypatch.setattr(push, "PWAS", frozenset({"mobile"}))
+    web_id, web = await browsed(session, account)
+    pwa, other = f"{ENDPOINT}/pwa", f"{ENDPOINT}/pwa2"
+    for app, endpoint in (("web", ENDPOINT), ("mobile", pwa), ("mobile", other)):
+        response = await client.put(
+            "/api/account/push/subscription", json=subscription(endpoint, app), headers=web
+        )
+        assert response.status_code == 204
+    found = [
+        (r["session_id"], r["app"], r["endpoint"]) for r in await rows(session, PushSubscription)
+    ]
+    assert sorted(found) == [(web_id, "mobile", other), (web_id, "web", ENDPOINT)]
+    await sent(session, account)
+    assert services.endpoints == {ENDPOINT, other}
+
+
+@needs_web
+async def test_subscription_of_another_app_passes_to_this_one(
+    client: AsyncClient,
+    session: AsyncSession,
+    account: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The same endpoint is one subscription of the browser."""
+    monkeypatch.setattr(push, "PWAS", frozenset({"mobile"}))
+    _, web = await browsed(session, account)
+    for app in ("web", "mobile"):
+        await client.put(
+            "/api/account/push/subscription", json=subscription(ENDPOINT, app), headers=web
+        )
+    assert [r["app"] for r in await rows(session, PushSubscription)] == ["mobile"]
+
+
+@needs_web
+@pytest.mark.parametrize("app", ["mobile", "", "Web"])
+async def test_app_that_is_not_web_nor_a_pwa_is_a_422(
+    client: AsyncClient, session: AsyncSession, account: Account, app: str
+) -> None:
+    """Only web and the PWAs of push.py subscribe."""
+    _, headers = await browsed(session, account)
+    response = await client.put(
+        "/api/account/push/subscription", json=subscription(app=app), headers=headers
+    )
+    assert response.status_code == 422
+    assert [error["pointer"] for error in response.json()["errors"]] == ["/app"]
+    assert await rows(session, PushSubscription) == []
 
 
 @needs_both
@@ -432,7 +492,9 @@ async def test_push_goes_to_the_live_sessions_of_the_account(
     await session.flush()
     web_id, _ = await browsed(session, other)
     session.add(
-        PushSubscription(session_id=web_id, endpoint=f"{ENDPOINT}/bea", language="es", **KEYS)
+        PushSubscription(
+            session_id=web_id, app="web", endpoint=f"{ENDPOINT}/bea", language="es", **KEYS
+        )
     )
     await sent(session, account)
     assert services.fids == {FID}
@@ -761,7 +823,11 @@ async def test_pushes_go_at_once_and_wait_a_little(
         web_id, _ = await browsed(session, account)
         session.add(
             PushSubscription(
-                session_id=web_id, endpoint=f"{ENDPOINT}/{number}", language="es", **KEYS
+                session_id=web_id,
+                app="web",
+                endpoint=f"{ENDPOINT}/{number}",
+                language="es",
+                **KEYS,
             )
         )
     await session.flush()

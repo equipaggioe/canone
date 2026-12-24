@@ -23,7 +23,11 @@ async def get_key() -> PushKey:
 async def put_subscription(
     request: Request, session: SessionDep, principal: PrincipalDep, body: SubscriptionRegistration
 ) -> None:
-    """Send the pushes of the session to this browser."""
+    """Send the pushes of the session to this browser, for an app.
+
+    The web and each PWA of the domain share the session of the
+    cookie.
+    """
     if principal.session.kind != SessionKind.WEB:
         raise HTTPException(HTTPStatus.FORBIDDEN, "Only the web has a subscription")
     asked = language(request.headers.get("accept-language", ""))

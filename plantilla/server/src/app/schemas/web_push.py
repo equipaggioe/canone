@@ -7,9 +7,12 @@ from urllib.parse import urlsplit
 from cryptography.hazmat.primitives.asymmetric import ec
 from pydantic import AfterValidator, Field, StringConstraints
 
+from app import push
 from app.schemas.base import InputSchema, Schema
 
 AUTH_BYTES = 16
+# The app of the subscription of the web.
+WEB = "web"
 
 
 def check_endpoint(value: str) -> str:
@@ -57,9 +60,19 @@ class SubscriptionKeys(InputSchema):
     auth: Annotated[Base64Url, AfterValidator(check_auth)]
 
 
-class SubscriptionRegistration(InputSchema):
-    """The subscription of the browser of the session."""
+def check_app(value: str) -> str:
+    """Require web or a PWA of the product."""
+    if value != WEB and value not in push.PWAS:
+        raise ValueError("expected web or a PWA of the product")
+    return value
 
+
+class SubscriptionRegistration(InputSchema):
+    """The subscription of the browser of the session, for an app."""
+
+    # transversal.md, «Push»: the piece that subscribes, web or the
+    # folder of a PWA.
+    app: Annotated[str, AfterValidator(check_app)]
     endpoint: Endpoint
     # One that expires answers 404 or 410 when it is sent to.
     expiration_time: float | None = None

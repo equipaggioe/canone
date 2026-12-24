@@ -232,6 +232,7 @@ def upgrade() -> None:
     op.create_table(
         "push_subscription",
         sa.Column("session_id", sa.Uuid(), nullable=False),
+        sa.Column("app", sa.TEXT(), nullable=False),
         sa.Column("tenant_id", sa.Uuid(), nullable=True),
         sa.Column("endpoint", sa.TEXT(), nullable=False),
         sa.Column("p256dh", sa.TEXT(), nullable=False),
@@ -240,7 +241,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["session_id"], ["account_session.id"], name=op.f("fk_push_subscription_session_id_account_session"), ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["session_id", "tenant_id"], ["account_session.id", "account_session.tenant_id"], name="fk_push_subscription_session_tenant", ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_push_subscription_tenant_id_tenant"), ondelete="RESTRICT"),
-        sa.PrimaryKeyConstraint("session_id", name=op.f("pk_push_subscription")),
+        sa.PrimaryKeyConstraint("session_id", "app", name=op.f("pk_push_subscription")),
         sa.UniqueConstraint("endpoint", name=op.f("uq_push_subscription_endpoint")),
     )
     op.create_index("ix_push_subscription_session_tenant", "push_subscription", ["session_id", "tenant_id"])

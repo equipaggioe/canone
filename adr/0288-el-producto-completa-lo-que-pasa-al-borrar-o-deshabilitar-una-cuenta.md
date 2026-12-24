@@ -1,6 +1,7 @@
 # ADR-0288 · El producto completa lo que pasa al borrar o deshabilitar una cuenta, en la misma transacción
 
-- **Estado:** Aceptada el 2026-12-09 por el desarrollador
+- **Estado:** Aceptada el 2026-12-09 por el desarrollador. Lo que responde `erasing` lo cambia el
+  [ADR-0326](0326-la-direccion-de-una-cuenta-borrada-queda-retenida-hasta-que-la-liberan.md)
 - **Fecha:** 2026-12-09
 - **Alcance:** «Cuentas» de `autenticacion.md`, «Proyecto» de `fastapi.md`, la plantilla de `server/` y
   `scripts/verificar.py`

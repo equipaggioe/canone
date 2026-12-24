@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.enums import Address, EventLevel, Permission, Role
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
+from app.models.account.held_address import HeldAddress
 from app.models.account.passkey import Passkey
 from app.models.account.password import Password
 from app.models.account.recovery import Recovery
@@ -21,7 +22,18 @@ from app.models.account.recovery_address import RecoveryAddress
 from app.models.account.recovery_code import RecoveryCode
 from app.models.event.event_log import EventLog
 from app.schemas.accounts import AccountCreate, AccountFilter
-from app.services import account, cleanup, events, notices, recovery, sessions, sms, tenants
+from app.schemas.held_addresses import HeldSearch
+from app.services import (
+    account,
+    cleanup,
+    events,
+    held_addresses,
+    notices,
+    recovery,
+    sessions,
+    sms,
+    tenants,
+)
 from app.services.sessions import Client, Principal
 
 # What a disabled account loses: its authenticators, and what recovers.
@@ -65,7 +77,7 @@ def changed(
     )
 
 
-def tenant_of(principal: Principal, filters: AccountFilter) -> UUID | None:
+def tenant_of(principal: Principal, tenant_id: UUID | None) -> UUID | None:
     """Return the tenant whose accounts a caller lists, if any.
 
     The superadmin lists any; the account of a tenant, only its own:
@@ -73,8 +85,8 @@ def tenant_of(principal: Principal, filters: AccountFilter) -> UUID | None:
     """
     actor = principal.account
     if actor.role == Role.SUPERADMIN:
-        return filters.tenant_id
-    if filters.tenant_id is not None and filters.tenant_id != actor.tenant_id:
+        return tenant_id
+    if tenant_id is not None and tenant_id != actor.tenant_id:
         raise HTTPException(HTTPStatus.FORBIDDEN, "The account lists only its tenant")
     return actor.tenant_id
 
@@ -89,7 +101,7 @@ async def listing(
 
     Of the tenant, if one came, and only those that wait if asked.
     """
-    query = sa.select(Account)
+    query = sa.select(Account).where(Account.erased_at.is_(None))
     if filters.email is not None:
         query = query.where(Account.email == filters.email)
     if filters.phone is not None:
@@ -110,7 +122,7 @@ async def other(session: AsyncSession, principal: Principal, account_id: UUID) -
     A superadmin does not act on itself through these routes.
     """
     found = await session.get(Account, account_id, with_for_update=True)
-    if found is None:
+    if found is None or found.erased_at is not None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
     if found.id == principal.account.id:
         raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin does not act on itself here")
@@ -132,7 +144,7 @@ async def managed(
     if actor.role == Role.SUPERADMIN:
         return await other(session, principal, account_id)
     found = await session.get(Account, account_id, with_for_update=True)
-    if found is None or found.tenant_id != actor.tenant_id:
+    if found is None or found.tenant_id != actor.tenant_id or found.erased_at is not None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
     if not tenants.reaches(actor, found):
         raise HTTPException(HTTPStatus.FORBIDDEN, "The role does not reach the account")
@@ -184,6 +196,7 @@ async def create(
     kind = Address.EMAIL if body.email is not None else Address.PHONE
     column = Account.email if kind == Address.EMAIL else Account.phone
     await account.check_free(session, None, column == body.address)
+    await held_addresses.check(session, None, body.address)
     target = Account(
         id=account_id, email=body.email, phone=body.phone, role=body.role, language=language
     )
@@ -292,6 +305,7 @@ async def set_address(
     # A PUT repeated finds the same account with it.
     taken = (column == value) & (Account.id != target.id)
     await account.check_free(session, target.tenant_id, taken)
+    await held_addresses.check(session, target.tenant_id, value)
     if kind == Address.EMAIL:
         previous, target.email = target.email, value
         notice = notices.Notice.EMAIL_CHANGED
@@ -321,3 +335,38 @@ async def close_all(session: AsyncSession, principal: Principal, client: Client)
     others = AccountSession.id != principal.session.id
     await sessions.close_where(session, others, client, "closed_by_admin")
     admin_event(session, principal, client, "session_logout", ("account_session", None))
+
+
+def check_approves(principal: Principal) -> None:
+    """Require the permission of approving, which frees an address."""
+    if not tenants.holds(principal.account, Permission.APPROVE):
+        raise HTTPException(HTTPStatus.FORBIDDEN, f"The role has no {Permission.APPROVE}")
+
+
+async def find_held(
+    session: AsyncSession, principal: Principal, search: HeldSearch
+) -> HeldAddress:
+    """Return the held address of the tenant of the caller, or 404."""
+    check_approves(principal)
+    tenant_id = tenant_of(principal, search.tenant_id)
+    found = await session.scalar(held_addresses.matching(tenant_id, search.address))
+    if found is None:
+        raise HTTPException(HTTPStatus.NOT_FOUND)
+    return found
+
+
+async def free_held(
+    session: AsyncSession, principal: Principal, address_id: UUID, client: Client
+) -> None:
+    """Let a held address register again, in a new account.
+
+    One of another tenant is a 404, as one that does not exist.
+    """
+    check_approves(principal)
+    found = await session.get(HeldAddress, address_id, with_for_update=True)
+    actor = principal.account
+    if found is None or (actor.role != Role.SUPERADMIN and found.tenant_id != actor.tenant_id):
+        raise HTTPException(HTTPStatus.NOT_FOUND)
+    await session.delete(found)
+    target = ("held_address", str(address_id))
+    admin_event(session, principal, client, "address_freed", target)

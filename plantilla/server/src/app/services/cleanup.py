@@ -15,8 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.account.account import Account
 
 
-async def erasing(session: AsyncSession, account: Account) -> None:
-    """Settle what the account leaves, before its row is deleted."""
+async def erasing(session: AsyncSession, account: Account) -> bool:
+    """Settle what the account leaves; tell whether its row stays.
+
+    It stays, empty, if the history of the product names it: the product
+    takes here its own data of the holder.
+    """
+    return False
 
 
 async def disabling(session: AsyncSession, account: Account) -> None:

@@ -387,7 +387,13 @@ async def test_an_open_role_joins_without_an_approval(
     probe = FastAPI()
     errors.install(probe)
     probe.include_router(
-        api_router(METHODS, frozenset(), open_registration=False, open_roles=open_roles)
+        api_router(
+            METHODS,
+            frozenset(),
+            open_registration=False,
+            open_roles=open_roles,
+            hold_addresses=False,
+        )
     )
     shop = await tenant(session, "Tacos Juan")
     joining = {"phone": PHONE, "tenantId": str(shop.id)}

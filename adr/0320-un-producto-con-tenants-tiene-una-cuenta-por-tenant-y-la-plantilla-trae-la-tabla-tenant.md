@@ -16,7 +16,7 @@
   `approve` y `recover`, el nombre del tenant en `user.name` de la passkey, que deshabilitar un
   tenant cierre las sesiones de sus cuentas y que sus rutas pidan volver a autenticarse, y
   `GET /api/tenants`. El mismo día confirmó el punto 13. Los puntos 4 y 9, para un rol abierto, los
-  reemplaza el [ADR-0324](0324-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md). Se eligió al construirlo *(propuesta)*: que
+  reemplaza el [ADR-0325](0325-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md). Se eligió al construirlo *(propuesta)*: que
   una petición sin sesión compruebe la credencial en el tenant de la cuenta que encontró, y escriba
   los fallos de cada una de varias en su tenant.
 - **Fecha:** 2026-12-22

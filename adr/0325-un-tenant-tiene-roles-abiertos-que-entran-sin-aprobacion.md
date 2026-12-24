@@ -1,4 +1,4 @@
-# ADR-0324 · Un tenant tiene roles abiertos, que entran sin aprobación
+# ADR-0325 · Un tenant tiene roles abiertos, que entran sin aprobación
 
 - **Estado:** Aceptada el 2026-12-24 por el desarrollador, en sus puntos 1 y 2. Se eligió al
   construirlo *(propuesta)*: las dos rutas del punto 3, el 422 a un rol que no es abierto y que un rol

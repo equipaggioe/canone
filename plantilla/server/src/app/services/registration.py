@@ -14,7 +14,13 @@ from starlette.concurrency import run_in_threadpool
 from app import methods
 from app.config import settings
 from app.enums import EventLevel, Method, Role
-from app.errors import INVALID_CODE, PASSWORD_BLOCKED, USER_VERIFICATION_REQUIRED, AppError
+from app.errors import (
+    ADDRESS_HELD,
+    INVALID_CODE,
+    PASSWORD_BLOCKED,
+    USER_VERIFICATION_REQUIRED,
+    AppError,
+)
 from app.models.account.account import Account
 from app.models.account.password import Password
 from app.schemas.auth import Identifier, Join, JoinCode, OpenJoin, Registration
@@ -23,6 +29,7 @@ from app.services import (
     authenticators,
     codes,
     events,
+    held_addresses,
     limits,
     passwords,
     scope,
@@ -56,7 +63,7 @@ async def check_open(client: Client) -> None:
 async def check_new(
     session: AsyncSession, identifier: Identifier, client: Client, tenant_id: UUID | None = None
 ) -> None:
-    """Answer 409 if the account exists.
+    """Answer 409 if the account exists, or its address is held.
 
     In the tenant, or without a tenant; one without a tenant, in any
     (tenants.contested). The tenth 409 to an IP in 15 minutes blocks it
@@ -70,11 +77,13 @@ async def check_new(
     taken = tenants.contested(tenant_id, column)
     async with scope.crossing(session):
         found = await session.scalar(sa.select(Account.id).where(taken).limit(1))
-    if found is None:
+    if found is None and not await held_addresses.held(session, tenant_id, identifier.address):
         return
     rule = Rule(f"register:conflict:{client.ip_address}", CONFLICTS, CONFLICT_WINDOW, "")
     if await limits.hit(rule):
         await limits.block(block_key(client), BLOCK)
+    if found is None:
+        raise AppError(ADDRESS_HELD)
     raise HTTPException(HTTPStatus.CONFLICT, "The account exists")
 
 

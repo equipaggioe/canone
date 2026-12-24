@@ -457,7 +457,13 @@ async def test_service_the_product_does_not_use_has_no_routes() -> None:
     probe = FastAPI()
     errors.install(probe)
     probe.include_router(
-        api_router(METHODS, frozenset(), open_registration=True, open_roles=frozenset())
+        api_router(
+            METHODS,
+            frozenset(),
+            open_registration=True,
+            open_roles=frozenset(),
+            hold_addresses=False,
+        )
     )
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
         assert (await client.put("/api/account/push/fid")).status_code == 404

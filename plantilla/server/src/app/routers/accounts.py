@@ -44,7 +44,7 @@ async def page(
 
     The account of a tenant pages only those of its tenant.
     """
-    tenant_id = accounts.tenant_of(principal, params)
+    tenant_id = accounts.tenant_of(principal, params.tenant_id)
     filters = {
         "email": params.email,
         "phone": params.phone,

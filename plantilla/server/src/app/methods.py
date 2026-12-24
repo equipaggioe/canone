@@ -32,6 +32,10 @@ PERMISSIONS: dict[Role, frozenset[StrEnum]] = {Role.USER: frozenset()}
 # permission; the rest of the people of a tenant wait.
 OPEN_ROLES: frozenset[Role] = frozenset()
 
+# autenticacion.md, «Cuentas»: whether the email and the phone of a
+# deleted account register again only once whoever approves frees them.
+HOLD_ADDRESSES = False
+
 
 class JoinData(InputSchema):
     """What one who joins a tenant writes, besides the address.

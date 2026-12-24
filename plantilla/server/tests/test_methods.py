@@ -23,7 +23,13 @@ async def test_a_method_the_product_does_not_use_has_no_routes() -> None:
     probe = FastAPI()
     errors.install(probe)
     probe.include_router(
-        api_router(frozenset(), frozenset(), open_registration=False, open_roles=frozenset())
+        api_router(
+            frozenset(),
+            frozenset(),
+            open_registration=False,
+            open_roles=frozenset(),
+            hold_addresses=False,
+        )
     )
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
         for path in (
@@ -53,6 +59,7 @@ async def test_a_method_the_product_does_not_use_has_no_routes() -> None:
         # Their path is also the one of GET /api/auth/join/{tenant_id}.
         for path in ("/api/auth/join/cookie", "/api/auth/join/token"):
             assert (await client.post(path, json={})).status_code == 405, path
+        assert (await client.get("/api/held-addresses")).status_code == 404
         assert (await client.put("/api/account/password", json={})).status_code == 404
         assert (await client.get("/api/auth/web/start")).status_code == 404
         assert (await client.put("/api/account/recovery-code", json={})).status_code == 404

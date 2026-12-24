@@ -21,7 +21,7 @@ class Account(Base):
 
     __tablename__ = "account"
     __table_args__ = (
-        sa.CheckConstraint("email IS NOT NULL OR phone IS NOT NULL", name="identified"),
+        sa.CheckConstraint("email IS NOT NULL OR phone IS NOT NULL OR erased_at IS NOT NULL", name="identified"),
         # What a row of the account points to, with its tenant.
         sa.UniqueConstraint("id", "tenant_id"),
         sa.Index(
@@ -61,6 +61,9 @@ class Account(Base):
     approved_at: Mapped[datetime | None] = mapped_column(default=sa.func.now())
     # A disabled account keeps its email and phone, and nothing else.
     disabled_at: Mapped[datetime | None]
+    # A deleted one that the history of the product names keeps its row,
+    # without its email, its phone nor anything else.
+    erased_at: Mapped[datetime | None]
 
 
 def tenant_of_account(context: DefaultExecutionContext) -> UUID | None:

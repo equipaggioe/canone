@@ -2,7 +2,7 @@
 
 Tema pendiente: **sin decidir**. Propuesta de posta del 2026-12-23. Su otra parte, los clientes que se
 registran solos, la cerró el
-[ADR-0324](../adr/0324-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md).
+[ADR-0325](../adr/0325-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md).
 
 ## Estado (verificado 2026-12-24)
 

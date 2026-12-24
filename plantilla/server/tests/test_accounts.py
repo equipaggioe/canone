@@ -462,9 +462,10 @@ async def test_disabling_and_deleting_run_the_cleanup_of_the_product(
     """Once each, with the account: disabling it again runs none."""
     calls: list[tuple[str, UUID]] = []
 
-    async def erasing(_: AsyncSession, target: Account) -> None:
+    async def erasing(_: AsyncSession, target: Account) -> bool:
         """Keep the call."""
         calls.append(("erasing", target.id))
+        return False
 
     async def disabling(_: AsyncSession, target: Account) -> None:
         """Keep the call."""

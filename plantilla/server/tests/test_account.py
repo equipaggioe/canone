@@ -808,9 +808,10 @@ async def test_holder_deleting_the_account_runs_the_cleanup_of_the_product(
     """With the account, before its row goes."""
     calls: list[Account] = []
 
-    async def erasing(_: AsyncSession, target: Account) -> None:
+    async def erasing(_: AsyncSession, target: Account) -> bool:
         """Keep the call."""
         calls.append(target)
+        return False
 
     monkeypatch.setattr(cleanup, "erasing", erasing)
     assert (await client.delete("/api/account", headers=bearer(app_tokens))).status_code == 204

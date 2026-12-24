@@ -10,7 +10,7 @@ from app import errors, ijson, store, tracing
 from app.database import check_role, engine
 from app.dependencies import check_client_version, check_origin, deny_by_default
 from app.enums import EventLevel, Method, Push, Role
-from app.methods import METHODS, OPEN_REGISTRATION, OPEN_ROLES
+from app.methods import HOLD_ADDRESSES, METHODS, OPEN_REGISTRATION, OPEN_ROLES
 from app.push import PUSH
 from app.routers import (
     account,
@@ -20,6 +20,7 @@ from app.routers import (
     contact,
     fcm,
     health,
+    held_addresses,
     messages,
     passkey,
     password,
@@ -65,11 +66,12 @@ def api_router(
     push: frozenset[Push],
     open_registration: bool,
     open_roles: frozenset[Role],
+    hold_addresses: bool,
 ) -> APIRouter:
     """Mount the routers of /api: a method if the product has it.
 
-    So with each service of push, with the code of a new account, and
-    with joining a tenant without an approval.
+    So with each service of push, with the code of a new account, with
+    joining a tenant without an approval, and with the held addresses.
     """
     api = APIRouter(
         prefix="/api",
@@ -108,6 +110,8 @@ def api_router(
         api.include_router(auth.signup)
     if open_roles:
         api.include_router(auth.open_join)
+    if hold_addresses:
+        api.include_router(held_addresses.router)
     if Push.FCM in push:
         api.include_router(fcm.router)
     if Push.WEB in push:
@@ -131,4 +135,4 @@ app.openapi = errors.with_schemas(  # pyrefly: ignore[method-assign]
 )
 ijson.install(app)
 tracing.install()
-app.include_router(api_router(METHODS, PUSH, OPEN_REGISTRATION, OPEN_ROLES))
+app.include_router(api_router(METHODS, PUSH, OPEN_REGISTRATION, OPEN_ROLES, HOLD_ADDRESSES))

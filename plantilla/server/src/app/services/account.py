@@ -17,6 +17,9 @@ from app.models.account.account_session import AccountSession
 from app.models.account.passkey import Passkey
 from app.models.account.password import Password
 from app.models.account.phone import Phone
+from app.models.account.recovery import Recovery
+from app.models.account.recovery_address import RecoveryAddress
+from app.models.account.recovery_code import RecoveryCode
 from app.models.event.event_log import EventLog
 from app.schemas.account import AccountView, FailureView, PasskeyLink, PasswordView, PhoneView
 from app.services import (
@@ -25,6 +28,7 @@ from app.services import (
     cleanup,
     codes,
     events,
+    held_addresses,
     limits,
     notices,
     recovery,
@@ -52,6 +56,8 @@ WAYS = {
     "phone": Credential.PHONE_RECOVERY,
     "saved_code": Credential.SAVED_CODE,
 }
+# What an account loses if its row stays, besides its sessions.
+OWNED = (Passkey, Password, Phone, RecoveryCode, Recovery, RecoveryAddress)
 
 
 def event(
@@ -220,11 +226,13 @@ async def erase(
 ) -> None:
     """Delete an account, its authenticators and its sessions.
 
-    The product settles first what the base does not delete. Every
-    address hears the notice, with its name.
+    The product settles first what the base does not delete, and says
+    whether the row stays, empty, for its history. Every address hears
+    the notice, with its name.
     """
-    await cleanup.erasing(session, account)
+    stays = await cleanup.erasing(session, account)
     await notices.notify(session, account, notice[0], name=notice[1])
+    await held_addresses.hold(session, account)
     target = ("account", str(account.id))
     session.add(
         events.event(
@@ -239,7 +247,13 @@ async def erase(
     )
     # The base deletes the rest; the connections of a session need it.
     await sessions.drop(session, AccountSession.account_id == account.id)
-    await session.delete(account)
+    if not stays:
+        await session.delete(account)
+        return
+    for model in OWNED:
+        await session.execute(sa.delete(model).where(model.account_id == account.id))
+    account.email = account.phone = None
+    account.erased_at = datetime.now(UTC)
 
 
 async def check_free(
@@ -260,6 +274,7 @@ async def check_free(
 async def ask_email(session: AsyncSession, account: Account, email: str, client: Client) -> UUID:
     """Send a code to the new email of the account."""
     await check_free(session, account.tenant_id, Account.email == email)
+    await held_addresses.check(session, account.tenant_id, email)
     await limits.take(client, *codes.email_rules(email))
     code = await codes.issue(PURPOSE, f"{account.id}:{email}")
     return await codes.send_email(email, code, account.language)
@@ -270,6 +285,7 @@ async def ask_phone(
 ) -> UUID:
     """Send a code to the new phone of the account."""
     await check_free(session, account.tenant_id, Account.phone == phone)
+    await held_addresses.check(session, account.tenant_id, phone)
     await limits.take(client, *codes.sms_rules(phone, client))
     code = await codes.issue(PURPOSE, f"{account.id}:{phone}")
     return await codes.send_sms(phone, codes.sms_text(code, account.language, host, client.piece))
@@ -282,6 +298,7 @@ async def change_email(
     if not await codes.take(PURPOSE, f"{account.id}:{email}", code):
         raise AppError(INVALID_CODE)
     await check_free(session, account.tenant_id, Account.email == email)
+    await held_addresses.check(session, account.tenant_id, email)
     previous, account.email = account.email, email
     await recovery.reopen(session, account, Address.EMAIL, granted=False)
     details = events.changes("account", {"email": email})
@@ -297,6 +314,7 @@ async def change_phone(
     if not await codes.take(PURPOSE, f"{account.id}:{phone}", code):
         raise AppError(INVALID_CODE)
     await check_free(session, account.tenant_id, Account.phone == phone)
+    await held_addresses.check(session, account.tenant_id, phone)
     previous, account.phone = account.phone, phone
     await sms.rebind(session, account)
     await recovery.reopen(session, account, Address.PHONE, granted=False)

@@ -113,6 +113,12 @@ APPROVAL_PENDING = ProblemType(
     HTTPStatus.FORBIDDEN,
     "Wait until the tenant approves the account, and sign in again.",
 )
+ADDRESS_HELD = ProblemType(
+    "address-held",
+    "Address held",
+    HTTPStatus.CONFLICT,
+    "The account of the address was deleted: write to the administrator, who frees it.",
+)
 MESSAGE_NOT_SENT = ProblemType(
     "message-not-sent",
     "Message not sent",
@@ -134,6 +140,7 @@ TYPES = {
         TENANT_REQUIRED,
         TENANT_DISABLED,
         APPROVAL_PENDING,
+        ADDRESS_HELD,
         MESSAGE_NOT_SENT,
     )
 }

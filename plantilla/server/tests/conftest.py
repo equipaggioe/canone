@@ -21,6 +21,12 @@ from app.services import scope, transport
 # install.py creates them.
 SERVER = "PRODUCTO"
 OWNER = "PRODUCTO_owner"
+# postgres.md, «Aislamiento por tenant»: the tables with tenant_id and
+# without RLS, shared on purpose; the template has none.
+SHARED: frozenset[str] = frozenset()
+# autenticacion.md, «Tenants»: what one who joins writes, the fields of
+# JoinData of methods.py; the template asks for nothing.
+JOIN_DATA: dict[str, object] = {}
 # The test sets up and reads its rows across the tenants, like a task;
 # each request of the app sets its own scope (scope.py).
 PLATFORM = sa.text(

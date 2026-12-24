@@ -43,7 +43,7 @@ from app.models.event.event_log import EventLog
 from app.schemas.base import Day, InputSchema, Schema, Timestamp
 from app.schemas.page import decode_token, encode_token
 from app.services import events
-from tests.conftest import SERVER
+from tests.conftest import SERVER, SHARED
 
 
 def import_all(package: ModuleType) -> list[ModuleType]:
@@ -260,11 +260,6 @@ async def test_database_has_no_triggers(session: AsyncSession) -> None:
     triggers = list(await session.scalars(sa.text(query)))
     triggers += await session.scalars(sa.text("SELECT evtname FROM pg_event_trigger"))
     assert triggers == []
-
-
-# postgres.md, «Aislamiento por tenant»: the tables with tenant_id and
-# without RLS, shared on purpose; the template has none.
-SHARED: frozenset[str] = frozenset()
 
 
 async def test_every_table_with_a_tenant_has_its_policy(session: AsyncSession) -> None:

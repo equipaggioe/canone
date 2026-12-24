@@ -367,7 +367,7 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant por `PUT /api/accounts/{id}/email` o `/phone`, que es recuperarla, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
 - `reset-passkeys` nombra una dirección de varios tenants con el id de su tenant delante: `python -m app.tasks reset-passkeys <tenant>/<correo o teléfono>`.
 
-Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS`, `OPEN_ROLES`, `JoinData` y `joined` de `methods.py`, `services/scope.py` y `tests/test_tenants.py`.
+Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS`, `OPEN_ROLES`, `JoinData` y `joined` de `methods.py`, `services/scope.py`, `tests/test_tenants.py` y, en `tests/conftest.py`, `JOIN_DATA`, con lo que `test_tenants.py` escribe en los campos de `JoinData`.
 
 ## Token de acceso
 

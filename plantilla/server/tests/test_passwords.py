@@ -318,9 +318,10 @@ async def test_registration_takes_a_password(
     [{}, {"password": NEW, "passkeyName": "Phone", "credential": {}}, {"passkeyName": "Phone"}],
 )
 async def test_registration_takes_one_authenticator(
-    client: AsyncClient, extra: dict[str, object]
+    client: AsyncClient, extra: dict[str, object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A registration brings a named passkey or a password, not both."""
+    monkeypatch.setattr(methods, "OPEN_REGISTRATION", True)
     body = {"email": "bea@example.com", "code": "123456", **extra}
     assert (await client.post("/api/auth/register/token", json=body)).status_code == 422
 

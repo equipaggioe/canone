@@ -31,6 +31,7 @@ from app.models.account.tenant import Tenant
 from app.services import account as account_service
 from app.services import accounts, passwords, recovery, scope, sessions, tenants
 from app.services.sessions import Client
+from tests.conftest import JOIN_DATA
 
 EMAIL = "ana@example.com"
 PHONE = "+56221234567"
@@ -38,8 +39,6 @@ PASSWORD = "Correct horse battery"
 OTHER_PASSWORD = "Another horse battery"
 HOST = settings.domain
 CLIENT = Client("127.0.0.1", "test")
-# What one who joins writes: the template asks for nothing.
-NO_DATA: dict[str, str] = {}
 needs_password = pytest.mark.skipif(
     Method.PASSWORD not in METHODS, reason="the product offers no password"
 )
@@ -349,7 +348,7 @@ async def test_one_who_joins_by_the_link_waits_for_the_approval(
     joining = {"email": "luis@example.com", "tenantId": str(shop.id)}
     asked = await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
     assert asked.status_code == HTTPStatus.ACCEPTED
-    body = {**joining, "code": code_in(sent[-1]), "password": PASSWORD, "data": NO_DATA}
+    body = {**joining, "code": code_in(sent[-1]), "password": PASSWORD, "data": JOIN_DATA}
     joined = await client.post("/api/auth/join", json=body)
     assert joined.status_code == HTTPStatus.ACCEPTED
     assert joined.content == b""
@@ -400,7 +399,7 @@ async def test_an_open_role_joins_without_an_approval(
     path = f"/api/auth/join/{kind}"
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
         await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
-        body = {**joining, "code": code_in(sent[-1]), "data": NO_DATA}
+        body = {**joining, "code": code_in(sent[-1]), "data": JOIN_DATA}
         # Another role does not join by itself, and leaves the code.
         for other in (body, {**body, "role": "superadmin"}):
             refused = await client.post(path, json=other)
@@ -568,11 +567,11 @@ async def test_the_product_keeps_what_one_who_joins_writes(
     body = {**joining, "code": code_in(sent[-1]), "password": PASSWORD}
     missing = await client.post("/api/auth/join", json=body)
     assert missing.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
-    joined_now = await client.post("/api/auth/join", json={**body, "data": NO_DATA})
+    joined_now = await client.post("/api/auth/join", json={**body, "data": JOIN_DATA})
     assert joined_now.status_code == HTTPStatus.ACCEPTED
     new = await session.scalar(sa.select(Account).where(Account.email == "luis@example.com"))
     assert new is not None
-    assert kept == [(new.id, shop.id, methods.JoinData())]
+    assert kept == [(new.id, shop.id, methods.JoinData.model_validate(JOIN_DATA))]
 
 
 async def test_whoever_recovers_gives_an_address_only_in_its_tenant(

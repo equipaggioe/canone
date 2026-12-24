@@ -49,6 +49,33 @@ jobs:
           distribution: temurin
           java-version: "25.0.5"
       - run: python3 scripts/java.py PIEZA_JAVA CLASE dist
+      # transversal.md, «Distribución», and flutter.md, «Web»: the PWA of an app of Flutter, at its
+      # route of the domain, in PIEZA_PWA/ of the artifact. Its API is the domain, from the variable
+      # DOMAIN of the repository, and its version, the tag. One block for each app with web/.
+      - if: vars.RELEASE_PIEZA_PWA_WEB == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+      - if: vars.RELEASE_PIEZA_PWA_WEB == 'true'
+        run: flutter pub get && dart run swagger_parser && dart run build_runner build --delete-conflicting-outputs
+        working-directory: PIEZA_PWA
+      - if: vars.RELEASE_PIEZA_PWA_WEB == 'true'
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: >-
+          test -n "$DOMAIN"
+          && flutter build web --release --base-href /RUTA/ --no-web-resources-cdn --csp
+          --dart-define=API_BASE_URL="https://$DOMAIN" --dart-define=APP_VERSION="${GITHUB_REF_NAME#v}"
+        working-directory: PIEZA_PWA
+      # flutter.md, «Web»: the fonts, the scanner and the map from the PWA itself, and 200.html,
+      # which Caddy answers at a route of the app.
+      - if: vars.RELEASE_PIEZA_PWA_WEB == 'true'
+        run: |
+          python3 scripts/pwa.py PIEZA_PWA
+          cp PIEZA_PWA/build/web/index.html PIEZA_PWA/build/web/200.html
+          mkdir -p dist/PIEZA_PWA
+          cp -r PIEZA_PWA/build/web/. dist/PIEZA_PWA
       - run: |
           mkdir -p dist/PIEZA
           cp -r PIEZA/build/. dist/PIEZA

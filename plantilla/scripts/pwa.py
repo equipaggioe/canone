@@ -3,7 +3,7 @@
     python scripts/pwa.py mobile-operations
     python scripts/pwa.py mobile-operations --families notosansjp
 
-Copied from canone without edits: plataformas/flutter.md, «Entrega».
+Copied from canone without edits: plataformas/flutter.md, «Web».
 It runs after `flutter build web --no-web-resources-cdn`, which already
 bundles CanvasKit and Roboto, and copies into <app>/build/web/:
 
@@ -14,6 +14,9 @@ bundles CanvasKit and Roboto, and copies into <app>/build/web/:
 - zxing-wasm/: if the app uses mobile_scanner, the zxing-wasm reader at
   the version mobile_scanner pins, from npm, with its .wasm next to it.
   The app passes zxing-wasm/reader.js to setBarcodeLibraryScriptUrl.
+- maplibre-gl/: if the app uses maplibre_gl, maplibre-gl.mjs, its
+  worker and its stylesheet at the version maplibre_gl_web pins, from
+  npm. The app names them with MapLibreJsSource.urls.
 """
 
 import argparse
@@ -28,7 +31,7 @@ import urllib.request
 from pathlib import Path
 
 FONTS = "https://fonts.gstatic.com/s/"
-NPM = "https://registry.npmjs.org/zxing-wasm/"
+NPM = "https://registry.npmjs.org/"
 # The families every app gets: a name or a note can carry an emoji or a
 # symbol in any language.
 FAMILIES = ("notocoloremoji", "notosanssymbols", "notosanssymbols2")
@@ -66,47 +69,58 @@ def copy_fonts(build: Path, families: list[str]) -> None:
             target.write_bytes(fetch(FONTS + path))
 
 
-def scanner_version(app: Path) -> str | None:
-    """Return the zxing-wasm version mobile_scanner pins, if it is used."""
+def pinned(app: Path, package: str, file: str, constant: str) -> str | None:
+    """Return the version that a package pins, if the app uses it."""
     config = json.loads((app / ".dart_tool" / "package_config.json").read_text(encoding="utf-8"))
-    roots = [p["rootUri"] for p in config["packages"] if p["name"] == "mobile_scanner"]
+    roots = [p["rootUri"] for p in config["packages"] if p["name"] == package]
     if not roots:
         return None
     root = Path(urllib.request.url2pathname(roots[0].removeprefix("file:")))
-    versions = (root / "lib" / "src" / "web" / "web_library_versions.dart").read_text(
-        encoding="utf-8"
-    )
-    found = re.search(r"zxingWasmVersion = '([\d.]+)'", versions)
+    found = re.search(rf"{constant} = '([\d.]+)'", (root / file).read_text(encoding="utf-8"))
     if found is None:
-        sys.exit(f"{root}: no zxingWasmVersion")
+        sys.exit(f"{root}: no {constant}")
     return found.group(1)
 
 
-def copy_scanner(build: Path, version: str) -> None:
-    """Copy the zxing-wasm reader, checked against npm's integrity."""
-    dist = json.loads(fetch(f"{NPM}{version}"))["dist"]
+def npm_files(package: str, version: str, names: list[str]) -> list[bytes]:
+    """Return files of dist/ of an npm package, checked by integrity."""
+    dist = json.loads(fetch(f"{NPM}{package}/{version}"))["dist"]
     tarball = fetch(dist["tarball"])
     algorithm, digest = dist["integrity"].split("-", 1)
     if base64.b64encode(hashlib.new(algorithm, tarball).digest()).decode() != digest:
-        sys.exit(f"zxing-wasm {version}: the tarball does not match its integrity")
+        sys.exit(f"{package} {version}: the tarball does not match its integrity")
+    files = []
     with tarfile.open(fileobj=io.BytesIO(tarball)) as archive:
-
-        def member(name: str) -> bytes:
+        for name in names:
             extracted = archive.extractfile(f"package/dist/{name}")
             if extracted is None:
-                sys.exit(f"zxing-wasm {version}: no dist/{name}")
-            return extracted.read()
+                sys.exit(f"{package} {version}: no dist/{name}")
+            files.append(extracted.read())
+    return files
 
-        script = member("iife/reader/index.js").decode()
-        wasm = member("reader/zxing_reader.wasm")
+
+def copy_scanner(build: Path, version: str) -> None:
+    """Copy the zxing-wasm reader, with its .wasm next to it."""
+    script, wasm = npm_files(
+        "zxing-wasm", version, ["iife/reader/index.js", "reader/zxing_reader.wasm"]
+    )
     target = build / "zxing-wasm"
     target.mkdir(exist_ok=True)
-    (target / "reader.js").write_text(script + LOCATE, encoding="utf-8")
+    (target / "reader.js").write_text(script.decode() + LOCATE, encoding="utf-8")
     (target / "zxing_reader.wasm").write_bytes(wasm)
 
 
+def copy_maplibre(build: Path, version: str) -> None:
+    """Copy maplibre-gl, its worker and its stylesheet."""
+    names = ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl.css"]
+    target = build / "maplibre-gl"
+    target.mkdir(exist_ok=True)
+    for name, body in zip(names, npm_files("maplibre-gl", version, names), strict=True):
+        (target / name).write_bytes(body)
+
+
 def main() -> None:
-    """Copy the fonts and, if the app scans, the barcode reader."""
+    """Copy the fonts and, if the app uses them, scanner and map."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("app", type=Path, help="the folder of the Flutter app")
     parser.add_argument(
@@ -120,9 +134,17 @@ def main() -> None:
         sys.exit(f"{build}: run flutter build web first")
     extra = [family for family in args.families.split(",") if family]
     copy_fonts(build, [*FAMILIES, *extra])
-    version = scanner_version(args.app)
-    if version is not None:
-        copy_scanner(build, version)
+    scanner = pinned(
+        args.app,
+        "mobile_scanner",
+        "lib/src/web/web_library_versions.dart",
+        "zxingWasmVersion",
+    )
+    if scanner is not None:
+        copy_scanner(build, scanner)
+    maplibre = pinned(args.app, "maplibre_gl_web", "lib/src/js_loader.dart", "kMapLibreJsVersion")
+    if maplibre is not None:
+        copy_maplibre(build, maplibre)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ r"""Install the users, database, units, Valkey, Caddy, firewall, journal, coturn
 
     python3 install.py <app> <domain> <memory> --admin <name> --key <key> --key <key> \
         --signer <key> --signer <key> --owner <owner> [--private] [--desktop linux|windows|macos] [--mobile <piece>] \
+        [--pwa <piece>=<name>] \
         [--without sweep|web|panel|landing] [--allow <feature>] [--extension <name>] \
         [--turn [--turn-ip <public ipv4>]] [--mail <host> [--mail-domain <domain>]] [--central] \
         [--logs <host:port> --logs-key <key of equipaggio> --logs-ip <address in the tunnel>] \
@@ -24,6 +25,9 @@ program that applies the [Peer] the app writes, and the timer that closes each d
 
 --proxy takes, on a machine behind the NAT of its provider, the PROXY header of the TCP proxy that
 reaches it from that address, one --proxy for each; without it, Caddy takes none (nat.md).
+
+--pwa serves the build of a piece of mobile/ that the release brings, current/<piece>/, as a PWA at
+/<name>/ of the domain, like --pwa mobile-customer=cliente.
 
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
@@ -184,6 +188,49 @@ def downloads_site(pieces: list[str]) -> str:
         for path in paths.split():
             lines.append(f"redir {path} /downloads/{piece}.apk\n")
     return "".join(lines)
+
+
+# despliegue.md, «Caddy»: the route of a PWA, which no other piece of the domain takes.
+PWA_NAME = re.compile(r"[a-z][a-z0-9-]{0,30}")
+TAKEN = {"api", "downloads", "web", "panel"}
+
+
+def pwa(spec: str) -> tuple[str, str]:
+    """Return the piece of mobile/ and the route of a PWA, from <piece>=<name>."""
+    piece, _, name = spec.partition("=")
+    mobile_piece(piece)
+    if not PWA_NAME.fullmatch(name) or name in TAKEN:
+        raise argparse.ArgumentTypeError(f"{name} cannot be the route of a PWA")
+    return piece, name
+
+
+def check_pwas(pwas: list[tuple[str, str]]) -> None:
+    """Fail on a piece or a route that two --pwa name."""
+    pieces = [piece for piece, _ in pwas]
+    names = [name for _, name in pwas]
+    if len(set(pieces)) != len(pieces) or len(set(names)) != len(names):
+        raise SystemExit(f"Each --pwa has its own piece and route: {pwas}.")
+
+
+def pwa_site(app: str, piece: str, name: str) -> str:
+    """Write the piece of the site that serves a PWA at /<name>/.
+
+    flutter.md, «Web»: the URL of the PWA is a route of the app, so the piece block answers its
+    200.html, which release.yml copies from index.html, at a path that is not a file. The build of
+    Flutter puts no hash in the names of its files: every file goes with no-cache. Nothing is
+    indexed, and the log of the landing counts none of it.
+    """
+    return (
+        f"# despliegue.md, «Caddy»: {piece} as a PWA, at /{name}/.\n"
+        f"redir /{name} /{name}/\n"
+        f"@pwa-{name} path /{name} /{name}/*\n"
+        f"log_skip @pwa-{name}\n"
+        f"handle_path /{name}/* {{\n"
+        f"\timport piece {app} {piece}\n"
+        "\theader Cache-Control no-cache\n"
+        '\theader X-Robots-Tag "noindex, nofollow"\n'
+        "}\n"
+    )
 
 
 # java.md: a piece in Java is a folder at the root of the repository, and its unit is an
@@ -392,6 +439,13 @@ def parse() -> argparse.Namespace:
         default=[],
         type=mobile_piece,
         help="an app of mobile/ also downloaded outside the store, like mobile-customer",
+    )
+    parser.add_argument(
+        "--pwa",
+        action="append",
+        default=[],
+        type=pwa,
+        help="a piece of mobile/ served as a PWA at its route, like mobile-customer=cliente",
     )
     parser.add_argument("--turn", action="store_true", help="the app relays calls with coturn")
     parser.add_argument(
@@ -814,6 +868,7 @@ def main() -> None:
     check_logs(arguments)
     check_central(arguments)
     check_tasks(arguments.task + arguments.browser, arguments.worker)
+    check_pwas(arguments.pwa)
     admin = find_admin(arguments)
     check_keys(arguments.key + arguments.signer)
     create_admin(admin, arguments.key)
@@ -929,6 +984,9 @@ def main() -> None:
     if arguments.mobile:
         downloads = pieces / DOWNLOADS_SITE.replace("PRODUCTO", app)
         downloads.write_text(downloads_site(arguments.mobile), encoding="utf-8")
+    for piece, name in arguments.pwa:
+        site = pieces / f"{app}-pwa-{name}.caddy"
+        site.write_text(pwa_site(app, piece, name), encoding="utf-8")
     triggers += install_tasks(app, TASK_UNIT, arguments.task)
     triggers += install_tasks(app, BROWSER_UNIT, arguments.browser)
     install_workers(app, arguments.worker)

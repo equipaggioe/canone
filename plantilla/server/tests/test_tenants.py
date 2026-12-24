@@ -11,15 +11,16 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import sqlalchemy as sa
-from fastapi import HTTPException
-from httpx import AsyncClient
+from fastapi import FastAPI, HTTPException
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import methods
+from app import errors, methods
 from app.config import settings
 from app.enums import Method, Permission, Role
 from app.errors import TENANT_DISABLED, AppError
+from app.main import api_router
 from app.methods import METHODS
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
@@ -370,6 +371,46 @@ async def test_one_who_joins_by_the_link_waits_for_the_approval(
     )
     assert again.status_code == HTTPStatus.CONFLICT
     assert (await client.post("/api/auth/password/token", json=login)).status_code == 200
+
+
+@needs_sms
+@pytest.mark.parametrize("kind", ["cookie", "token"])
+async def test_an_open_role_joins_without_an_approval(
+    session: AsyncSession,
+    sent: list[httpx.Request],
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    """One code creates the account, with its role, and signs it in."""
+    open_roles = frozenset({Role.USER})
+    monkeypatch.setattr(methods, "OPEN_ROLES", open_roles)
+    probe = FastAPI()
+    errors.install(probe)
+    probe.include_router(
+        api_router(METHODS, frozenset(), open_registration=False, open_roles=open_roles)
+    )
+    shop = await tenant(session, "Tacos Juan")
+    joining = {"phone": PHONE, "tenantId": str(shop.id)}
+    path = f"/api/auth/join/{kind}"
+    async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
+        await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
+        body = {**joining, "code": code_in(sent[-1]), "data": NO_DATA}
+        # Another role does not join by itself, and leaves the code.
+        for other in (body, {**body, "role": "superadmin"}):
+            refused = await client.post(path, json=other)
+            assert refused.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+            assert [error["pointer"] for error in refused.json()["errors"]] == ["/role"]
+        joined = await client.post(path, json={**body, "role": "user"})
+    assert joined.status_code == (HTTPStatus.OK if kind == "token" else HTTPStatus.NO_CONTENT)
+    assert ("access_token" in joined.text) == (kind == "token")
+    assert (sessions.COOKIE in joined.cookies) == (kind == "cookie")
+    await scope.platform(session)
+    new = await session.scalar(sa.select(Account).where(Account.phone == PHONE))
+    assert new is not None
+    assert (new.tenant_id, new.role) == (shop.id, Role.USER)
+    assert new.approved_at is not None
+    row = sa.select(AccountSession.tenant_id).where(AccountSession.account_id == new.id)
+    assert await session.scalar(row) == shop.id
 
 
 async def test_a_disabled_tenant_takes_no_one(client: AsyncClient, session: AsyncSession) -> None:

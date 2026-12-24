@@ -1,7 +1,7 @@
 # ADR-0323 · La ruta que ve el usuario también es código y va en inglés
 
 - **Estado:** Aceptada el 2026-12-24 por el desarrollador, que pidió quitar la ambigüedad de la regla
-  y escribir qué más es código
+  y eligió su texto
 - **Fecha:** 2026-12-24
 - **Alcance:** `principios.md` («Idioma»), `plantilla/.github/workflows/release.yml`,
   `plantilla/infra/install.py`, `plantilla/flutter/.gitignore`,
@@ -20,9 +20,8 @@ La plantilla también tenía casos que la lista no nombraba: la clave `archivo` 
 
 ## Decisión
 
-1. Es código todo lo que lleva el repositorio de una aplicación, salvo la documentación y los textos
-   para una persona. `principios.md` nombra los casos de los dos lados.
-2. La ruta de una página, de una pantalla o de una PWA va en inglés, aunque el usuario la vea.
+1. La ruta de una página, de una pantalla o de una PWA va en inglés, aunque el usuario la vea.
+2. También van en inglés los nombres de los archivos y la configuración, con sus comentarios.
 
 ## Consecuencias
 
@@ -34,5 +33,7 @@ La plantilla también tenía casos que la lista no nombraba: la clave `archivo` 
 
 ## Descartado
 
+- **Una lista de cada caso que es código y de cada texto que no lo es.** Convierte una línea en ocho,
+  y lo que faltaba aclarar eran las rutas y la configuración.
 - **La ruta de una PWA en el idioma del usuario.** La misma app tendría unas rutas en inglés, como
   `/panel/` o `/web/account`, y otras en español, y cada producto decidiría caso por caso.

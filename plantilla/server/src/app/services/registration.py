@@ -17,7 +17,7 @@ from app.enums import EventLevel, Method, Role
 from app.errors import INVALID_CODE, PASSWORD_BLOCKED, USER_VERIFICATION_REQUIRED, AppError
 from app.models.account.account import Account
 from app.models.account.password import Password
-from app.schemas.auth import Identifier, Join, JoinCode, Registration
+from app.schemas.auth import Identifier, Join, JoinCode, OpenJoin, Registration
 from app.services import (
     attestation,
     authenticators,
@@ -250,12 +250,15 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
     """Create the account of one who joins a tenant by its link.
 
     It waits for the approval of the tenant, with the role user: whoever
-    approves gives the role. The passkey is checked first.
+    approves gives the role. One of OPEN_ROLES is born approved, with
+    it. The passkey is checked first.
     """
+    given = body.role if isinstance(body, OpenJoin) else None
+    account_role = given or Role.USER
     await check_open(client)
     tenant = await tenants.joinable(session, body.tenant_id)
     created = None
-    check_offered(body, Role.USER)
+    check_offered(body, account_role)
     if body.credential is not None:
         created = await attestation.create(session, body.credential, client)
     elif body.password is not None and passwords.blocked(body.password):
@@ -269,16 +272,17 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
         tenant_id=tenant.id,
         email=body.email,
         phone=body.phone,
-        role=Role.USER,
+        role=account_role,
         language=language,
     )
     if created is not None:
         account.user_handle = created.user_handle
     session.add(account)
     await session.flush()
-    # The ORM takes a null as no value, and writes the default.
-    account.approved_at = None
-    details = events.changes("account", {"identifier": body.address, "role": Role.USER})
+    if given is None:
+        # The ORM takes a null as no value, and writes the default.
+        account.approved_at = None
+    details = events.changes("account", {"identifier": body.address, "role": account_role})
     session.add(
         events.event(
             "user_created",

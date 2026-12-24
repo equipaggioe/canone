@@ -9,8 +9,8 @@ from fastapi.routing import APIRoute
 from app import errors, ijson, store, tracing
 from app.database import check_role, engine
 from app.dependencies import check_client_version, check_origin, deny_by_default
-from app.enums import EventLevel, Method, Push
-from app.methods import METHODS, OPEN_REGISTRATION
+from app.enums import EventLevel, Method, Push, Role
+from app.methods import METHODS, OPEN_REGISTRATION, OPEN_ROLES
 from app.push import PUSH
 from app.routers import (
     account,
@@ -61,11 +61,15 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
 
 
 def api_router(
-    methods: frozenset[Method], push: frozenset[Push], open_registration: bool
+    methods: frozenset[Method],
+    push: frozenset[Push],
+    open_registration: bool,
+    open_roles: frozenset[Role],
 ) -> APIRouter:
     """Mount the routers of /api: a method if the product has it.
 
-    So with each service of push, and with the code of a new account.
+    So with each service of push, with the code of a new account, and
+    with joining a tenant without an approval.
     """
     api = APIRouter(
         prefix="/api",
@@ -102,6 +106,8 @@ def api_router(
         api.include_router(recovery.router)
     if open_registration:
         api.include_router(auth.signup)
+    if open_roles:
+        api.include_router(auth.open_join)
     if Push.FCM in push:
         api.include_router(fcm.router)
     if Push.WEB in push:
@@ -125,4 +131,4 @@ app.openapi = errors.with_schemas(  # pyrefly: ignore[method-assign]
 )
 ijson.install(app)
 tracing.install()
-app.include_router(api_router(METHODS, PUSH, OPEN_REGISTRATION))
+app.include_router(api_router(METHODS, PUSH, OPEN_REGISTRATION, OPEN_ROLES))

@@ -347,22 +347,24 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - Una petición sin sesión comprueba la credencial en el tenant de la cuenta que encontró; con varias cuentas, el fallo de cada una va en su tenant.
 - El superadministrador ve los tenants en `GET /api/tenants`, del más viejo al más nuevo, crea un tenant o cambia su nombre por `PUT /api/tenants/{id}`, lo deshabilita por `POST /api/tenants/{id}/disable` y lo vuelve a habilitar por `POST /api/tenants/{id}/enable`, después de volver a autenticarse.
 - Una cuenta de un tenant deshabilitado no entra, con 403 de tipo `tenant-disabled`, y deshabilitar el tenant cierra las sesiones de sus cuentas.
-- Una cuenta de un tenant no se da de alta con el registro abierto ni la crea un superadministrador por `PUT /api/accounts/{id}`: se da de alta con el enlace de su tenant, y la aprueba una cuenta del tenant con `approve`, o un superadministrador, que le da el rol al aprobarla ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)).
+- Una cuenta de un tenant no se da de alta con el registro abierto ni la crea un superadministrador por `PUT /api/accounts/{id}`: se da de alta con el enlace de su tenant, y la aprueba una cuenta del tenant con `approve`, o un superadministrador, que le da el rol al aprobarla ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)). Un rol abierto no espera aprobación.
+- El repositorio declara en `OPEN_ROLES` de `methods.py` los roles abiertos, los de quien usa el tenant sin trabajar en él, como el cliente de una tienda. Quien pide uno al darse de alta con el enlace nace aprobado, con ese rol, y entra en el momento. Un rol abierto no tiene permisos en `PERMISSIONS` ([ADR-0324](../adr/0324-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md)).
+- El alta con un rol abierto es `POST /api/auth/join/cookie` en la web y `POST /api/auth/join/token` en una app: reciben lo mismo que `POST /api/auth/join`, y el rol en `role`, y responden con la sesión, como el registro. Otro rol responde 422 y no gasta el código. Sin roles abiertos, el servidor no las monta.
 - Una persona que se da de alta con el enlace verifica su correo o su teléfono con un código, como en [Cuentas](#cuentas), antes de que la aprueben, y escribe sus datos si el producto los pide. `POST /api/auth/join` los recibe en `data`, con los campos de `JoinData` de `methods.py`, y `joined` de `methods.py` los guarda en la tabla del repositorio, en la misma transacción que crea la cuenta y en su tenant: quien aprueba sabe a quién aprueba.
-- La cuenta que se da de alta con el enlace nace con `approved_at` nulo y el rol `user`, y no entra hasta que la aprueban: entrar responde 403 de tipo `approval-pending`. Las demás cuentas nacen aprobadas.
+- La cuenta que se da de alta por `POST /api/auth/join` nace con `approved_at` nulo y el rol `user`, y no entra hasta que la aprueban: entrar responde 403 de tipo `approval-pending`. Las demás cuentas nacen aprobadas.
 - El enlace lleva a la pieza que da de alta con el id del tenant: `GET /api/auth/join/{tenantId}` responde su nombre, `POST /api/auth/join/code` manda el código a la dirección, y `POST /api/auth/join` crea la cuenta con el código y su primer autenticador, como el registro, y responde 202 sin sesión. Un tenant que no existe o está deshabilitado responde 404.
 - Quien aprueba ve las cuentas que esperan en `GET /api/accounts?pending=true`, aprueba una por `POST /api/accounts/{id}/approve` con su rol, y la rechaza borrándola por `DELETE /api/accounts/{id}`. Aprobar y rechazar avisan al titular, a su dirección verificada, y aprobar otra vez responde 409.
 - Una cuenta de un tenant con `approve` cambia el rol de otra cuenta aprobada de su tenant, la deshabilita, la habilita y la borra, por las mismas rutas que el superadministrador: solo de quien alcanza su rol, a un rol que da, y después de volver a autenticarse.
 - Una cuenta de un tenant con `approve` o `recover` ve en `GET /api/accounts` solo las de su tenant, y pedir otro responde 403. Una de otro tenant responde 404 en cada ruta, como una que no existe.
 - Hacer superadministrador una cuenta de un tenant responde 409: el superadministrador no tiene tenant.
-- El enlace es uno por tenant, sirve para cualquiera y no vence: lo que filtra es la aprobación. Lleva solo el tenant.
+- El enlace es uno por tenant, sirve para cualquiera y no vence: lo que filtra al personal es la aprobación. Lleva solo el tenant.
 - El primer administrador de un tenant nuevo se da de alta con el mismo enlace, y lo aprueba un superadministrador.
 - Canone define dos permisos, en `Permission` de `enums.py`, que el repositorio da a sus roles en `PERMISSIONS`: `approve`, aprobar el alta de una cuenta de su tenant, y `recover`, recuperar o cambiar el correo o el teléfono de otra cuenta de su tenant. El superadministrador los tiene en todos los tenants.
 - Un rol da solo roles cuyos permisos tiene, y alcanza a una cuenta cuyo rol no tiene un permiso que él no tenga.
 - Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant por `PUT /api/accounts/{id}/email` o `/phone`, que es recuperarla, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
 - `reset-passkeys` nombra una dirección de varios tenants con el id de su tenant delante: `python -m app.tasks reset-passkeys <tenant>/<correo o teléfono>`.
 
-Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS`, `JoinData` y `joined` de `methods.py`, `services/scope.py` y `tests/test_tenants.py`.
+Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS`, `OPEN_ROLES`, `JoinData` y `joined` de `methods.py`, `services/scope.py` y `tests/test_tenants.py`.
 
 ## Token de acceso
 
@@ -497,7 +499,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Agregar o cambiar la contraseña pide volver a autenticarse | `test_password_change_needs_a_reauth` |
 | El registro acepta una contraseña: una de la lista no gasta el código, y con el código de instalación responde 403 | `test_registration_takes_a_password` |
 | El registro lleva una passkey con su nombre o una contraseña, no las dos | `test_registration_takes_one_authenticator` |
-| Un método que el producto no usa no tiene rutas, el código de autorización va con la passkey, y la solicitud del código de una cuenta nueva, con el registro abierto | `test_a_method_the_product_does_not_use_has_no_routes` |
+| Un método que el producto no usa no tiene rutas, el código de autorización va con la passkey, la solicitud del código de una cuenta nueva, con el registro abierto, y el alta sin aprobación, con un rol abierto | `test_a_method_the_product_does_not_use_has_no_routes` |
 | Con el registro cerrado, un registro con un código responde 403, y el primer superadministrador se registra con el código de instalación | `test_closed_registration_takes_only_the_setup_code` |
 | El registro acepta solo los autenticadores que usa el producto, y otro responde 422 | `test_registration_takes_only_the_methods_of_the_product` |
 | Un usuario tiene al menos un método, y cada uno es del producto | `test_a_user_has_only_methods_of_the_product` |
@@ -580,6 +582,8 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | `reset-passkeys` pide el tenant de una dirección de varios | `test_reset_passkeys_of_several_tenants_needs_the_tenant` |
 | El `user.name` de la passkey lleva el nombre del tenant | `test_the_passkey_names_the_tenant_of_its_account` |
 | Quien se da de alta con el enlace espera sin sesión, entrar responde `approval-pending`, y quien aprueba le da el rol | `test_one_who_joins_by_the_link_waits_for_the_approval` |
+| Quien pide un rol abierto entra con un solo código, aprobado y con ese rol, y otro rol responde 422 sin gastar el código | `test_an_open_role_joins_without_an_approval` |
+| Un rol abierto no tiene permisos | `test_an_open_role_has_no_permission` |
 | El enlace de un tenant deshabilitado, o de ninguno, responde 404 | `test_a_disabled_tenant_takes_no_one` |
 | Un rol da y alcanza solo roles cuyos permisos tiene, y nadie da el superadministrador | `test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has`, `test_whoever_approves_gives_no_role_it_does_not_give` |
 | Quien tiene `approve` cambia el rol, deshabilita, habilita y borra las cuentas que alcanza | `test_whoever_approves_manages_the_accounts_it_reaches` |

@@ -6,14 +6,7 @@ Este archivo es la fuente. `~/.claude/CLAUDE.md` no las repite: apunta al [READM
 
 ## Idioma
 
-- **El código de una aplicación se escribe en inglés**, y es código todo lo que lleva el repositorio salvo la documentación y los textos para una persona:
-  - Los identificadores: variables, funciones, clases, tablas, columnas y enums.
-  - Las rutas, aunque el usuario las vea: los endpoints, las páginas de cada web, las pantallas de cada app y la ruta de cada PWA, como `/customer/`.
-  - Los nombres de archivos y carpetas, salvo dentro de `docs/`.
-  - Los valores que lee el código: las claves de un JSON, los permisos, los tipos de error y los nombres de evento, de credencial y de archivo que una pieza manda a otra.
-  - Los workflows, los scripts y la configuración: jobs, variables y claves de una matriz.
-  - Los comentarios, también los de `.gitignore` y los de un YAML.
-- **Un texto para una persona no es código** y va en el idioma que ella lee: los de la UI, los correos y los SMS, los documentos que se imprimen o se descargan, con su nombre de archivo, el `name:` de un job ([repositorio.md](repositorio.md#ci)) y los datos de ejemplo que escribiría un usuario.
+- **El código de una aplicación se escribe en inglés**: variables, funciones, clases, tablas, columnas, enums, archivos, configuración, comentarios y rutas, también las que ve el usuario.
 - **Los mensajes de commit se escriben en español.**
 - **La documentación se escribe en español.** La UI se diseña multilingüe, con el español como idioma base ([transversal.md](plataformas/transversal.md#idiomas)).
 - **Español neutro.** Ni rioplatense ni de España.

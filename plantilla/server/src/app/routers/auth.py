@@ -18,6 +18,7 @@ from app.schemas.auth import (
     Join,
     JoinCode,
     JoinTenant,
+    OpenJoin,
     Registration,
     SetupState,
     TokenError,
@@ -31,6 +32,8 @@ from app.translations import language
 router = APIRouter(prefix="/auth", tags=["auth"])
 # The code of a new account, mounted only where anyone registers.
 signup = APIRouter(prefix="/auth", tags=["auth"])
+# Joining a tenant without an approval, mounted only with OPEN_ROLES.
+open_join = APIRouter(prefix="/auth", tags=["auth"])
 
 FORM = "application/x-www-form-urlencoded"
 # RFC 6749: the tokens are not cached.
@@ -218,6 +221,24 @@ async def join(request: Request, session: SessionDep, body: Join, caller: Client
     """
     await registration.join(session, body, caller, accepted(request))
     return Response(status_code=HTTPStatus.ACCEPTED)
+
+
+@open_join.post("/join/cookie", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)])
+async def join_cookie(
+    request: Request, response: Response, session: SessionDep, body: OpenJoin, caller: ClientDep
+) -> None:
+    """Join a tenant with an open role, and sign in the web."""
+    account = await registration.join(session, body, caller, accepted(request))
+    await open_cookie(request, response, session, account, caller)
+
+
+@open_join.post("/join/token", dependencies=[Depends(public)])
+async def join_token(
+    request: Request, response: Response, session: SessionDep, body: OpenJoin, caller: ClientDep
+) -> TokenResponse:
+    """Join a tenant with an open role, and sign in an app."""
+    account = await registration.join(session, body, caller, accepted(request))
+    return await open_token(request, response, session, account, caller)
 
 
 @router.get("/setup", dependencies=[Depends(public)])

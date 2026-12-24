@@ -17,11 +17,14 @@ async def test_a_method_the_product_does_not_use_has_no_routes() -> None:
     """Without a method its routes are gone; the rest of /api stays.
 
     The authorization code goes with the passkey, which its page asks,
-    and the code of a new account with the open registration.
+    the code of a new account with the open registration, and joining a
+    tenant without an approval with the roles that may.
     """
     probe = FastAPI()
     errors.install(probe)
-    probe.include_router(api_router(frozenset(), frozenset(), open_registration=False))
+    probe.include_router(
+        api_router(frozenset(), frozenset(), open_registration=False, open_roles=frozenset())
+    )
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
         for path in (
             "/api/auth/password/token",
@@ -47,6 +50,9 @@ async def test_a_method_the_product_does_not_use_has_no_routes() -> None:
             "/api/account/passkeys/00000000-0000-4000-8000-000000000000/enable",
         ):
             assert (await client.post(path, json={})).status_code == 404, path
+        # Their path is also the one of GET /api/auth/join/{tenant_id}.
+        for path in ("/api/auth/join/cookie", "/api/auth/join/token"):
+            assert (await client.post(path, json={})).status_code == 405, path
         assert (await client.put("/api/account/password", json={})).status_code == 404
         assert (await client.get("/api/auth/web/start")).status_code == 404
         assert (await client.put("/api/account/recovery-code", json={})).status_code == 404
@@ -85,3 +91,9 @@ def test_a_user_has_only_methods_of_the_product() -> None:
     """A user has a method at least, and each is one of the product."""
     assert methods.USER_METHODS
     assert methods.USER_METHODS <= methods.METHODS
+
+
+def test_an_open_role_has_no_permission() -> None:
+    """Whoever joins without an approval manages nothing."""
+    for role in methods.OPEN_ROLES:
+        assert methods.PERMISSIONS[role] == frozenset()

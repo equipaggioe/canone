@@ -7,7 +7,8 @@ from uuid import UUID
 import phonenumbers
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
 
-from app.enums import TokenErrorCode
+from app import methods
+from app.enums import Role, TokenErrorCode
 from app.methods import JoinData
 from app.schemas.base import InputSchema, Schema
 
@@ -313,6 +314,19 @@ class Join(JoinCode):
         if self.credential is not None and self.password is not None:
             raise ValueError("send either a passkey or a password")
         return self
+
+
+def check_open(value: Role) -> Role:
+    """Require a role that joins without an approval."""
+    if value not in methods.OPEN_ROLES:
+        raise ValueError("this role waits for an approval")
+    return value
+
+
+class OpenJoin(Join):
+    """One who joins a tenant with a role that waits for no approval."""
+
+    role: Annotated[Role, AfterValidator(check_open)]
 
 
 class JoinTenant(Schema):

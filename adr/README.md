@@ -328,4 +328,5 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0321](0321-la-minima-de-una-pieza-es-un-release-publicado.md) | La mínima de una pieza es la versión de un release publicado | `transversal.md` |
 | [0322](0322-la-suscripcion-web-es-una-por-sesion-y-por-app.md) | La suscripción web es una por sesión y por app, y la PWA guarda solo su página sin conexión | `transversal.md`, `sveltekit.md`, `flutter.md`, `plantilla/server/`, `plantilla/flutter/web/`, `plantilla/scripts/pwa.py` y `scripts/verificar.py` |
 | [0323](0323-la-ruta-que-ve-el-usuario-tambien-es-codigo-y-va-en-ingles.md) | La ruta que ve el usuario también es código y va en inglés | `principios.md`, `plantilla/` y `scripts/infra/caddy.sh` |
+| [0324](0324-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md) | Un tenant tiene roles abiertos, que entran sin aprobación | `autenticacion.md` y `plantilla/server/` |
 | [0324](0324-cada-repositorio-elige-de-donde-salen-las-teselas-de-openfreemap-o-de-su-servidor.md) | Cada repositorio elige de dónde salen las teselas: de OpenFreeMap o de su servidor | Con mapas |

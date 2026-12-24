@@ -27,6 +27,11 @@ OPEN_REGISTRATION = True
 # permissions it has.
 PERMISSIONS: dict[Role, frozenset[StrEnum]] = {Role.USER: frozenset()}
 
+# autenticacion.md, «Tenants»: the roles that join a tenant by its link
+# and sign in without an approval, as its customers. They have no
+# permission; the rest of the people of a tenant wait.
+OPEN_ROLES: frozenset[Role] = frozenset()
+
 
 class JoinData(InputSchema):
     """What one who joins a tenant writes, besides the address.

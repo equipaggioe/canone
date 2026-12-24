@@ -140,13 +140,17 @@ Estándares: [RFC 5646](../fuentes/rfc/rfc5646.txt) y [RFC 9110](../fuentes/rfc/
 Estándares: la [guía de atribución](../fuentes/osm/attribution-guidelines.md) de OpenStreetMap y [RFC 7946](../fuentes/rfc/rfc7946.txt).
 
 - Toda posición o trazado en la API es una geometría GeoJSON.
-- Las teselas son vectoriales, de OpenFreeMap.
+- Las teselas son vectoriales, con el esquema de OpenMapTiles, y cada repositorio elige de dónde salen:
+  - **De OpenFreeMap:** el servidor no guarda ni renueva nada, y OpenFreeMap ve la dirección IP de cada usuario y la zona que mira.
+  - **De su servidor:** ningún tercero ve qué zona mira un usuario, y el servidor guarda los archivos PMTiles, los renueva y entrega cada tesela. Un recorte de México pesa 841 MB. [Comprobado](../comprobaciones/transversal.md)
+  - **De las dos:** de su servidor en las zonas que cubre, y de OpenFreeMap en las demás.
+- Donde las teselas son propias, el servidor entrega también el estilo, las fuentes y los íconos: el estilo es el mismo, con las URL del servidor en lugar de las de OpenFreeMap. Ningún registro anota qué tesela pidió cada quien.
 - El mapa usa el estilo `positron` de OpenFreeMap en el modo claro, y en el oscuro `map_dark.json`, de la plantilla del servidor: el [`dark`](../fuentes/openfreemap/dark.json) de OpenFreeMap con fondo azul noche, un color por cada tipo de vía y de superficie, los nombres de las calles al tamaño de `positron` y en mayúsculas y minúsculas, y las calles 1,5 veces más anchas. El mapa sigue el modo de la app ([Tema](#tema)), y los dos estilos comparten las teselas.
 - La URL de cada estilo y la atribución las entrega el servidor en su configuración pública: cambiar de proveedor no exige publicar otra versión de las apps.
 - El servidor entrega `map_dark.json` en `/api/config/map/dark`, y la configuración da su URL completa con `?v=` y los primeros 12 caracteres hexadecimales del SHA-256 del archivo: cada versión del estilo tiene su propia URL.
 - Cada cliente muestra la atribución de la configuración, y apaga el control de atribución de MapLibre: MapLibre la esconde detrás de un botón desde que se abre el mapa, en las apps siempre y en la web en un mapa de hasta 640 px de ancho. [MapLibre GL JS 6.19.0](https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v6.19.0/src/ui/control/attribution_control.ts) [maplibre_gl 0.28.1](https://raw.githubusercontent.com/maplibre/flutter-maplibre-gl/v0.28.1/maplibre_gl/lib/src/maplibre_map.dart) [MapLibre Android 13.7.1](https://raw.githubusercontent.com/maplibre/maplibre-native/android-v13.7.1/platform/android/MapLibreAndroid/src/main/java/org/maplibre/android/maps/AttributionDialogManager.java)
 - Los clientes buscan direcciones en el servidor, que consulta a Nominatim: su límite es por aplicación, y solo el servidor ve el total. [Nominatim](https://raw.githubusercontent.com/openstreetmap/owg-website/fd6937012a5b2d8f4c0255148342b97191c840e7/policies/nominatim.md)
-- La atribución nombra además a OpenFreeMap y a OpenMapTiles, como la que publica OpenFreeMap con sus teselas.
+- La atribución nombra además a OpenMapTiles, y a OpenFreeMap si las teselas salen de su servicio o de los archivos que publica: unas y otros la llevan escrita.
 - Una posición lleva solo la longitud y la latitud, sin altitud ([RFC 7946 §3.1.1](../fuentes/rfc/rfc7946.txt)).
 - La atribución es una línea de enlaces en una esquina del mapa, de 10 sp en las apps y de 10 px en la web, a la vista al abrir el mapa. A los 5 s, o al primer toque del mapa, se pliega en un botón (i) de 48 × 48 que la vuelve a abrir ([OSM, *Requirements to fit within OSMF’s safe harbour*](../fuentes/osm/attribution-guidelines.md) y [*Interactive maps*](../fuentes/osm/attribution-guidelines.md)).
 - Las coordenadas van en WGS 84, en grados decimales, primero la longitud y después la latitud ([RFC 7946 §3.1.1](../fuentes/rfc/rfc7946.txt) y [§4](../fuentes/rfc/rfc7946.txt)).

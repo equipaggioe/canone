@@ -1,6 +1,7 @@
 # ADR-0158 · Las teselas son vectoriales, de OpenFreeMap, y cada cliente las dibuja con MapLibre
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 1 y el descarte de los PMTiles propios los reemplaza el
+  [ADR-0324](0324-cada-repositorio-elige-de-donde-salen-las-teselas-de-openfreemap-o-de-su-servidor.md)
 - **Fecha:** 2026-11-16
 - **Alcance:** [`plataformas/transversal.md`](../plataformas/transversal.md), «Mapas»; «Mapas» de [`sveltekit.md`](../plataformas/sveltekit.md), [`android.md`](../plataformas/android.md) y [`flutter.md`](../plataformas/flutter.md); «CSP» de `sveltekit.md`; [`stack.md`](../stack.md); `scripts/verificar.py`
 

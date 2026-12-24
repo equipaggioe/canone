@@ -38,7 +38,7 @@ from app.models.account.push_subscription import PushSubscription
 from app.routers import fcm as fcm_router
 from app.routers import web_push as web_push_router
 from app.services import account as account_service
-from app.services import accounts, fcm, messages, notices, sessions, web_push
+from app.services import accounts, fcm, messages, notices, scope, sessions, web_push
 from app.services import push as push_service
 from app.services.fcm import Content
 from app.services.sessions import Client, Principal
@@ -211,9 +211,14 @@ def render(language: str) -> Content:
 
 
 async def sent(session: AsyncSession, account: Account) -> None:
-    """Push to the account, and send as after the commit."""
+    """Push to the account, and send as after the commit.
+
+    The transaction of the request ended, and its scope with it.
+    """
     await push_service.later(session, account.id, render)
+    await scope.clear(session)
     await messages.flush(session)
+    await scope.platform(session)
 
 
 @needs_fcm

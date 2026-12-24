@@ -43,6 +43,7 @@ from app.models.event.event_log import EventLog
 from app.schemas.base import Day, InputSchema, Schema, Timestamp
 from app.schemas.page import decode_token, encode_token
 from app.services import events
+from tests.conftest import SERVER
 
 
 def import_all(package: ModuleType) -> list[ModuleType]:
@@ -848,6 +849,7 @@ async def test_traceparent_starts_a_new_trace() -> None:
 # imports it in a process of its own.
 TELEMETRY_PROBE = """
 import asyncio
+import sys
 from opentelemetry.sdk.trace import TracerProvider
 added = []
 TracerProvider.add_span_processor = lambda _, processor: added.append(processor)
@@ -857,7 +859,7 @@ from app.main import app
 from app.services import events
 @event.listens_for(engine.sync_engine, "connect")
 def run_as_server(connection, entry):
-    connection.run_async(lambda driver: driver.execute("SET ROLE PRODUCTO"))
+    connection.run_async(lambda driver: driver.execute("SET ROLE " + sys.argv[1]))
 async def skip(row):
     pass
 events.record = skip
@@ -878,7 +880,7 @@ def test_otlp_variables_export_nothing() -> None:
         "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:4318",
     }
     result = subprocess.run(
-        [sys.executable, "-c", TELEMETRY_PROBE],
+        [sys.executable, "-c", TELEMETRY_PROBE, SERVER],
         env=environment,
         capture_output=True,
         encoding="utf-8",

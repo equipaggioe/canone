@@ -14,7 +14,7 @@ from app import push
 from app.database import SessionFactory
 from app.enums import Push
 from app.models.account.account_session import AccountSession
-from app.services import fcm, messages, sessions, web_push
+from app.services import fcm, messages, scope, sessions, web_push
 from app.services.fcm import Content
 
 logger = logging.getLogger(__name__)
@@ -69,6 +69,9 @@ async def send(
         sending.append(within(fcm.send(sends), "FCM"))
     gone = [statement for found in await asyncio.gather(*sending) for statement in found]
     if gone:
+        # The devices are of an account of any tenant, and the scope of
+        # the request ended with its transaction.
         async with SessionFactory.begin() as session:
+            await scope.platform(session)
             for statement in gone:
                 await session.execute(statement)

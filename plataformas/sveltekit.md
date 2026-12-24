@@ -266,6 +266,7 @@ Contrato: [transversal.md](transversal.md#push).
 - En `pushsubscriptionchange`, el service worker vuelve a llamar a `subscribe()` con la misma `applicationServerKey` y le manda al servidor el `toJSON()` de la suscripción que recibe: Firefox lanza el evento sin `newSubscription`. [BCD 8.1.8](https://raw.githubusercontent.com/mdn/browser-compat-data/v8.1.8/api/ServiceWorkerGlobalScope.json)
 - Al iniciar sesión, y cada vez que abre con una sesión, la web compara la `applicationServerKey` de `getSubscription()` con la clave que responde el servidor. Si cambió, llama a `unsubscribe()` y se suscribe con la nueva: el servicio de push rechaza lo firmado con otra clave, y `subscribe()` falla con `InvalidStateError` mientras quede la suscripción anterior ([Push API, *PushManager interface*](../fuentes/w3c/push-api.html)).
 - Al iniciar sesión, y cada vez que abre con una sesión, la web le manda al servidor el `toJSON()` de `getSubscription()`: Safari en iOS no lanza `pushsubscriptionchange`. [BCD 8.1.8](https://raw.githubusercontent.com/mdn/browser-compat-data/v8.1.8/api/ServiceWorkerGlobalScope.json)
+- Lo que la web manda al servidor es el `toJSON()` de la suscripción con `app: "web"` ([transversal.md](transversal.md#push)).
 - `subscribe()` lleva `userVisibleOnly: true`: cada push muestra una notificación ([Push API, *PushSubscriptionOptionsInit dictionary*](../fuentes/w3c/push-api.html)).
 - El permiso de push se pide con `subscribe()` ([Push API, *PushManager interface*](../fuentes/w3c/push-api.html)).
 

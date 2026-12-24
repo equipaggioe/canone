@@ -4,7 +4,7 @@ Una app en Flutter.
 
 ## Proyecto
 
-- La app es para Android y para iOS, y para escritorio y la web si el repositorio lo elige. En la web es una PWA en su propia ruta ([despliegue.md](despliegue.md#caddy)).
+- La app es para Android y para iOS, y para escritorio y la web si el repositorio lo elige. En la web es una PWA en su propia ruta ([Web](#web)).
 - `pubspec.yaml` declara exactos flutter_riverpod y riverpod_annotation, y en `dev_dependencies`, riverpod_generator: las mutations de Riverpod son experimentales y pueden cambiar sin una versión mayor. [Riverpod 3.5.0](https://raw.githubusercontent.com/rrousselGit/riverpod/flutter_riverpod-v3.5.0/website/docs/concepts2/mutations.mdx)
 - Las demás dependencias van exactas o con `^`.
 - CI corre `dart run dependency_validator`, que falla con un paquete importado sin declarar o una dependencia que no se usa ([stack.md](../stack.md#qué-entra)). Corre después de swagger_parser y build_runner: solo el código que generan usa dependencias como http y freezed_annotation, y antes de generarlo parecen sin usar. `pubspec.yaml` lleva `dependency_validator:` con `allow_pins: true`: sin él, también falla con cada versión exacta, y las de Riverpod lo son.
@@ -406,6 +406,27 @@ Contrato: [transversal.md](transversal.md#versión-mínima-de-cliente).
 - El `http.Client` de la app pone el `User-Agent` de pieza en cada petición: sin él, `dart:io` manda `Dart/<versión> (dart:io)`. [Dart 3.14.0](https://raw.githubusercontent.com/dart-lang/sdk/3.14.0/sdk/lib/_http/http.dart)
 - La versión del `User-Agent` sale de `PackageInfo.fromPlatform()`, de package_info_plus: la versión vive solo en `pubspec.yaml`.
 
+## Web
+
+Contrato: [despliegue.md](despliegue.md#caddy), [transversal.md](transversal.md#distribución), [transversal.md](transversal.md#recursos-de-terceros) y [sveltekit.md](sveltekit.md#push).
+
+- La app que el repositorio publica en la web es una PWA en su propia ruta del dominio, `/<nombre>/`, que `release.yml` fija con `--base-href /<nombre>/` y que `id`, `start_url` y `scope` de `web/manifest.json` repiten.
+- Se compila con `flutter build web --release --base-href /<nombre>/ --no-web-resources-cdn --csp`, con `--dart-define=API_BASE_URL=https://<dominio>` y `--dart-define=APP_VERSION=<versión del tag>`: `--no-web-resources-cdn` pone CanvasKit y Roboto en el build, y `--csp` quita el `eval` del JavaScript que genera. Sin la bandera, CanvasKit sale de `www.gstatic.com`. [Comprobado](../comprobaciones/flutter.md)
+- `release.yml` copia `index.html` del build a `200.html`: el bloque `piece` de Caddy lo responde a una ruta que no es un archivo ([despliegue.md](despliegue.md#versiones)).
+- El código propio de la web va detrás de imports condicionales, `export 'x_android.dart' if (dart.library.js_interop) 'x_web.dart'`, con una implementación por plataforma de cada servicio: las pruebas de la VM no cargan `package:web`. `kIsWeb` queda en `main.dart`.
+- La URL es la ruta, como en la web: `main()` llama a `usePathUrlStrategy()`. Mientras carga la sesión, el router guarda la ruta con que abrió la app y la abre al entrar: una recarga o un aviso tocado abre la app en una ruta.
+- La sesión es la cookie de la web, por `/api/auth/<método>/cookie` ([autenticacion.md](autenticacion.md#sesión)): el `http.Client` de la PWA no lleva `Authorization` ni refresca, y un 401 cierra la sesión. La sesión abierta se retoma con `GET /api/account`. `User-Agent` es el del navegador: un script no lo cambia.
+- El campo del código por SMS es un `TextField` con `AutofillHints.oneTimeCode`, que el motor escribe como `autocomplete="one-time-code"`, más WebOTP, `navigator.credentials.get({otp})`, con un `AbortSignal` que se cancela al salir de la pantalla. sms_autofill no tiene implementación web. [Comprobado](../comprobaciones/flutter.md)
+- Los avisos llegan por la Push API, sin el SDK de FCM, con lo que [sveltekit.md](sveltekit.md#push) pide a la web, y la suscripción lleva `app`, la carpeta de la pieza ([transversal.md](transversal.md#push)).
+- `web/sw.js`, que se copia sin editar, es el service worker: la app lo registra como `sw.js?app=<pieza>&version=<versión>` con alcance `./`. Muestra cada push y avisa a una ventana abierta de su alcance por `postMessage`; al tocarlo, enfoca esa ventana y le pasa la ruta, o abre `new URL(navigate, registration.scope)`. Guarda una sola página, `offline.html`, en una caché con la versión en el nombre, y la responde a una navegación que la red pierde. Ninguna otra petición pasa por él.
+- `web/flutter_bootstrap.js`, que se copia sin editar, arranca el motor con `fontFallbackBaseUrl: "fonts/"` y sin `serviceWorkerSettings`: sin el primero, las fuentes de respaldo salen de `fonts.gstatic.com`, y el de `flutter build web` registra `flutter_service_worker.js`, que se borra solo y reemplaza el de la app. [Comprobado](../comprobaciones/flutter.md)
+- Después del build, `release.yml` corre `scripts/pwa.py`, que se copia sin editar. Copia a `fonts/` las fuentes de respaldo del emoji y de los símbolos, y con `--families` las de cada idioma de la app que Roboto no cubre, con las rutas que pide el motor del build; a `zxing-wasm/`, el lector de [Códigos de barras](#códigos-de-barras), y a `maplibre-gl/`, si la app usa maplibre_gl, `maplibre-gl.mjs`, `maplibre-gl-worker.mjs` y `maplibre-gl.css` de la versión que fija maplibre_gl_web, del paquete de npm revisado contra su integridad. `MapLibreMap.webLibrarySource` las nombra con `MapLibreJsSource.urls`: sin eso, el plugin la baja de unpkg.com. [Comprobado](../comprobaciones/flutter.md)
+- Lo que la app dibuja con texto en una imagen, como un ícono del mapa, se dibuja otra vez cuando `PaintingBinding.instance.systemFonts` avisa: el motor baja la fuente de un emoji la primera vez que lo dibuja. [Comprobado](../comprobaciones/flutter.md)
+- La CSP va en una etiqueta `meta` de `web/index.html`, con `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, e `img-src` y `connect-src` con `'self'` y los orígenes del estilo del mapa: CanvasKit es WebAssembly, y lo que la app carga de otro origen depende de ella. [Comprobado](../comprobaciones/flutter.md)
+- Al abrir y cada vez que la pestaña vuelve a estar visible, la app pide `version.json` con `cache: 'no-store'` y lo compara con `APP_VERSION`; si es otra, recarga la página. `package_info_plus` lee el mismo `version.json`, y no sirve para comparar.
+- `web/manifest.json` lleva `id`, `start_url` y `scope` en la ruta, `display: standalone`, `lang`, el nombre de la app de Android y los colores de `brand/tokens/`, y `web/index.html`, `apple-touch-icon` y `apple-mobile-web-app-title`.
+- En una pantalla ancha, la app ocupa una columna centrada, con el fondo del tema a los lados: el `builder` de `MaterialApp` la envuelve, y la columna le da su ancho a `MediaQuery`.
+
 ## WebSocket
 
 Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autenticacion.md#websocket).
@@ -429,8 +450,7 @@ Contrato: [transversal.md](transversal.md#distribución).
 - El número de build es el que sigue al `+` en `version`, de `pubspec.yaml`.
 - La versión de Android se compila con `flutter build appbundle` y se firma con la llave de subida que nombra `android/key.properties`, que git ignora. [Build and release an Android app](https://docs.flutter.dev/deployment/android)
 - La versión de iOS es el `.ipa` de `flutter build ipa --export-options-plist=ios/ExportOptions.plist`, que CI sube a App Store Connect con `xcrun altool` y una llave de la API de App Store Connect. [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)
-- La PWA se compila con `flutter build web --no-web-resources-cdn`, que pone CanvasKit y Roboto en el build, y lleva `web/flutter_bootstrap.js` de la plantilla, que apunta `fontFallbackBaseUrl` a `fonts/` de la PWA: sin los dos, CanvasKit sale de `www.gstatic.com` y las fuentes de respaldo, de `fonts.gstatic.com` ([transversal.md](transversal.md#recursos-de-terceros)). ([comprobaciones/flutter.md](../comprobaciones/flutter.md)).
-- Después del build, `scripts/pwa.py` de la plantilla copia a `fonts/` las fuentes de respaldo del emoji y de los símbolos, y con `--families` las de cada idioma de la app que Roboto no cubre, con las rutas que pide el motor del build, y a `zxing-wasm/` el lector de [Códigos de barras](#códigos-de-barras).
+- La PWA se compila y se publica como dice [Web](#web).
 - El target `Runner` firma la configuración Release a mano, con el certificado Apple Distribution y el perfil de App Store de la app, y `ios/ExportOptions.plist` lleva `method` `app-store-connect`, `signingStyle` `manual` y ese perfil en `provisioningProfiles`. CI instala el certificado y el perfil desde sus secretos, con `scripts/apple.py`.
 
 ## Cumplimiento
@@ -445,7 +465,9 @@ Contrato: [transversal.md](transversal.md#distribución).
 | Las versiones exactas de Riverpod | [scripts/verificar.py](../scripts/verificar.py) |
 | Todo paquete que importa el código está declarado, y toda dependencia declarada se usa | `dart run dependency_validator` en CI |
 | Un `ProviderScope` en la raíz del `runApp` | `missing_provider_scope` de riverpod_lint |
-| La PWA sin recursos de otro origen: `--no-web-resources-cdn`, `web/flutter_bootstrap.js`, `scripts/pwa.py` y el lector de mobile_scanner en la PWA | La CSP de la ruta de la PWA ([despliegue.md](despliegue.md#caddy)), que bloquea lo que llegue de otro origen |
+| La PWA sin recursos de otro origen: `--no-web-resources-cdn`, `web/flutter_bootstrap.js`, `scripts/pwa.py` y el lector de mobile_scanner en la PWA | La CSP de `web/index.html`, que bloquea lo que llegue de otro origen |
+| `web/sw.js` y `web/flutter_bootstrap.js` de cada PWA, y `scripts/pwa.py`, son los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) y [scripts/copiar.py](../scripts/copiar.py) |
+| La ruta de `--base-href` en `release.yml` es `id`, `start_url` y `scope` del manifiesto, y `index.html` lleva la CSP con `default-src 'self'` | [scripts/verificar.py](../scripts/verificar.py) |
 | *DO format your code using `dart format`* | `dart format --output=none --set-exit-if-changed` en CI |
 | *DO use curly braces for all flow control statements* | `curly_braces_in_flow_control_structures` |
 | *PREFER using interpolation to compose strings and values*, *AVOID using curly braces in interpolation when not needed* y *AVOID using `Iterable.forEach()` with a function literal* | `prefer_interpolation_to_compose_strings`, `unnecessary_brace_in_string_interps` y `avoid_function_literals_in_foreach_calls` |

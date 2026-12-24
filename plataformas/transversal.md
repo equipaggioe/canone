@@ -67,7 +67,8 @@ Estándar: [WCAG 2.2](../fuentes/w3c/wcag22.html) de W3C.
 
 ## Distribución
 
-- Cada repositorio declara en variables de GitHub Actions en qué plataformas construye y publica cada pieza: `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, como `RELEASE_CUSTOMER_IOS` o `RELEASE_DESKTOP_MACOS`. Una app en Flutter o en Flet lleva `ANDROID` e `IOS`; una en Kotlin, `ANDROID`, y `desktop/`, `LINUX`, `MACOS` y `WINDOWS`. CI falla si falta una, si vale otra cosa o si no es de ninguna pieza: con un valor por defecto, un repositorio mal configurado dejaría de publicar en una plataforma sin que nadie lo note.
+- Cada repositorio declara en variables de GitHub Actions en qué plataformas construye y publica cada pieza: `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, como `RELEASE_CUSTOMER_IOS` o `RELEASE_DESKTOP_MACOS`. Una app en Flutter o en Flet lleva `ANDROID` e `IOS`, y una en Flutter con `web/`, también `WEB`, su PWA ([flutter.md](flutter.md#web)); una en Kotlin, `ANDROID`, y `desktop/`, `LINUX`, `MACOS` y `WINDOWS`. CI falla si falta una, si vale otra cosa o si no es de ninguna pieza: con un valor por defecto, un repositorio mal configurado dejaría de publicar en una plataforma sin que nadie lo note.
+- Con `RELEASE_<PIEZA>_WEB` en `true`, `release.yml` compila la PWA del tag, y el artefacto la lleva en `<pieza>/`, junto a las demás superficies ([despliegue.md](despliegue.md#versiones)).
 - Los ejecutables y los instaladores de Windows van sin firmar.
 - Una app de iOS se publica en la App Store.
 - La versión de macOS de una app de escritorio es un DMG con la app dentro, notarizado y con el ticket grapado: desde macOS 15, una app descargada sin notarizar no abre sin pasar por los ajustes de seguridad del sistema. [Updates to runtime protection in macOS Sequoia](https://developer.apple.com/news/?id=saqachfa)
@@ -221,9 +222,10 @@ Estándares: la [*Push API*](../fuentes/w3c/push-api.html) de W3C, [RFC 8030](..
 - Un push vence cuando caduca lo que avisa; el de una llamada entrante, cuando deja de sonar.
 - El FID y la suscripción web pertenecen a la sesión: se borran cuando la sesión se cierra o vence.
 - Una app registra su FID por `PUT /api/account/push/fid`, y la web, su suscripción por `PUT /api/account/push/subscription`. Responden 204, y 403 a la sesión de la otra forma.
+- La suscripción lleva `app`, la pieza que se suscribe: `web`, o la carpeta de una PWA de `PWAS`, de `push.py`, como `mobile-customer`. La sesión de la cookie es la de todo el dominio, y la web y cada PWA tienen su propia suscripción en ella; el servidor responde 422 a otra `app`.
 - La app manda su FID al iniciar sesión y, con una sesión abierta, cada vez que el SDK se lo entrega: al arrancar y cuando cambia. [FCM](https://firebase.google.com/docs/cloud-messaging/manage-tokens)
 - Un FID o una suscripción que tenía otra sesión pasa a la que lo registra: es el mismo dispositivo, con otra sesión.
-- Registrar un FID o una suscripción web reemplaza el que tenía la sesión, y registrar el mismo otra vez no cambia nada: la web no sabe cuál tenía antes, y la vuelve a mandar al abrir y cuando el navegador la renueva.
+- Registrar un FID reemplaza el que tenía la sesión, y una suscripción web, la que tenía la misma `app` en la sesión; registrar el mismo otra vez no cambia nada: la web no sabe cuál tenía antes, y la vuelve a mandar al abrir y cuando el navegador la renueva.
 - La web recibe push con la Push API, sin el SDK de FCM: la CSP queda en `'self'`.
 - La web pide la clave pública de VAPID en `GET /api/account/push/key`.
 - En la web, el push de una llamada entrante lleva `Urgency: high` ([RFC 8030 §5.3](../fuentes/rfc/rfc8030.txt)).
@@ -332,7 +334,7 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 
 | Convención | Herramienta |
 | :--- | :--- |
-| Ningún recurso de otro origen en la web | La CSP de [sveltekit.md](sveltekit.md#csp) y la de la ruta de una PWA de `mobile/`, de [despliegue.md](despliegue.md#caddy). En Android, iOS y escritorio no la comprueba ninguna herramienta |
+| Ningún recurso de otro origen en la web | La CSP de [sveltekit.md](sveltekit.md#csp) y la de una PWA de `mobile/`, de [flutter.md](flutter.md#web). En Android, iOS y escritorio no la comprueba ninguna herramienta |
 | Una variable `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, por cada pieza que se publica y cada una de sus plataformas, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
 | Una variable `PLAY_<PIEZA>`, con `true` o `false`, por cada app de Android, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
 | `map_dark.json` de la plantilla sale del `dark` de OpenFreeMap de `fuentes/` | `scripts/verificar.py --canone` |

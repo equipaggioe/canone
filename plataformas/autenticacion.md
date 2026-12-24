@@ -255,6 +255,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/recover
 Estándares: de ASVS 5.0, los capítulos [V3 *Web Frontend Security*](../fuentes/owasp/ASVS_V3_Web_Frontend_Security.md) y [V7 *Session Management*](../fuentes/owasp/ASVS_V7_Session_Management.md); [RFC 6749](../fuentes/rfc/rfc6749.txt); [RFC 9700](../fuentes/rfc/rfc9700.txt), y [RFC 9110](../fuentes/rfc/rfc9110.txt).
 
 - La web y una app que corre en el navegador presentan su sesión con una cookie, y una app instalada, con un token de acceso que renueva con un token de refresco. En el navegador, ningún token queda al alcance de un script.
+- Una app de Flutter publicada como PWA entra por `/api/auth/<método>/cookie`, como la web, y su sesión es la de la web: la cookie es del dominio, con `Path=/`, y salir en una sale en todas ([flutter.md](flutter.md#web)).
 - La web y las apps comparten la tabla de sesiones: cambia solo el token que presenta cada una.
 - Una sesión no tiene vencimiento total: pedir entrar de nuevo cada mes aleja al usuario de una app de uso diario, y el refresco rotado descubre un token robado cuando el dueño vuelve a refrescar.
 - La sesión vence tras 30 días sin uso.

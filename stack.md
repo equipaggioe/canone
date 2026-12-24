@@ -196,7 +196,7 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | flutter_secure_storage | 11.2.0 | [Almacenamiento](plataformas/flutter.md#almacenamiento) |
 | oauth2 | 2.0.5 | [Código de autorización](plataformas/flutter.md#código-de-autorización) |
 | url_launcher | 6.3.3 | [Código de autorización](plataformas/flutter.md#código-de-autorización) |
-| web | 1.1.2 | [Código de autorización](plataformas/flutter.md#código-de-autorización) |
+| web | 1.1.2 | [Código de autorización](plataformas/flutter.md#código-de-autorización) y [Web](plataformas/flutter.md#web) |
 | sms_autofill | 2.6.1 | [Código por SMS](plataformas/flutter.md#código-por-sms) |
 | flutter_stripe, con Stripe | 15.0.0 | [Pagos](plataformas/flutter.md#pagos) |
 | flutter_webrtc | 1.6.3 | [Llamadas de voz y video](plataformas/flutter.md#llamadas-de-voz-y-video) |

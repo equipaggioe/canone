@@ -35,8 +35,9 @@ Reemplaza el punto 1 del ADR-0158 y su descarte de los PMTiles propios.
 - Un servidor con teselas propias suma disco, la renovación de los archivos y una petición por tesela.
 - Con las dos fuentes, OpenFreeMap ve las zonas que el servidor no cubre.
 - Falta decidir cómo consigue los archivos un servidor con teselas propias, si los corta del planeta
-  de OpenFreeMap o los genera con Planetiler, y con qué biblioteca los lee. Hasta entonces `stack.md`
-  no suma paquetes.
+  de OpenFreeMap o los genera con Planetiler, y con qué biblioteca los lee
+  ([pendientes/origen-de-las-teselas-propias.md](../pendientes/origen-de-las-teselas-propias.md)).
+  Hasta entonces `stack.md` no suma paquetes.
 
 ## Descartado
 

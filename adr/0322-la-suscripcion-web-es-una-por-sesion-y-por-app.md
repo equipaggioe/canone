@@ -2,8 +2,9 @@
 
 - **Estado:** Aceptada en sus puntos 1 a 3, el 2026-12-19, cuando el usuario confirmó las
   decisiones 4 y 10 del plan de banditore `docs/planes/apps_en_la_web.md`, y en los puntos 4 a 6,
-  el 2026-12-23. El punto 4 proponía los hashes de los estilos, y quedó con `'unsafe-inline'`. Lo
-  escribió banditore el 2026-12-19 como ADR-0310, en una rama de Canone que no llegó a `main`.
+  el 2026-12-23. El punto 4 proponía los hashes de los estilos, y quedó con `'unsafe-inline'`. El
+  mismo día el usuario acotó el punto 1: un aviso puede nombrar sus piezas. Lo escribió banditore
+  el 2026-12-19 como ADR-0310, en una rama de Canone que no llegó a `main`.
 - **Fecha:** 2026-12-19
 - **Alcance:** `transversal.md` («Push»), `sveltekit.md` («Push»), `flutter.md` («Web»),
   `plantilla/server/`, `plantilla/flutter/web/`, `plantilla/scripts/pwa.py` y
@@ -31,7 +32,8 @@ cubren CanvasKit ni Firefox, que corre CanvasKit también con un build `--wasm`.
 1. La suscripción web lleva `app`, la pieza que se suscribe: `web`, o la carpeta de una PWA de
    `PWAS`, de `push.py`. Su clave es la sesión y la app, y el servidor responde 422 a otra `app`.
    Un push va a cada suscripción de las sesiones vigentes de la cuenta, como en Android va a cada
-   app instalada.
+   app instalada, salvo que el aviso nombre sus piezas: entonces va solo a ellas. La pieza de una
+   app instalada es la del `User-Agent` que abrió su sesión.
 2. Registrar una suscripción reemplaza la de la misma app en la sesión, y el mismo endpoint en
    otra sesión o en otra app pasa a la que lo registra: es el mismo navegador.
 3. El service worker de la PWA, `web/sw.js` de la plantilla, guarda una sola página,
@@ -59,6 +61,7 @@ cubren CanvasKit ni Firefox, que corre CanvasKit también con un build `--wasm`.
 - Una app no versiona la copia de maplibre-gl: sale del paquete de npm de la versión que fija el
   plugin, revisado contra su integridad.
 - `verificar.py` comprueba `style-src` en la CSP de cada PWA.
+- `push.later` recibe `pieces`, y una app no manda nada nuevo al registrar su FID.
 
 ## Descartado
 

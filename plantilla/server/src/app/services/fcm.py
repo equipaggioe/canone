@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import MutableMapping, Sequence
+from collections.abc import Collection, MutableMapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import cache
@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.models.account.account_session import AccountSession
 from app.models.account.push_fid import PushFid
 from app.schemas.fcm import FidRegistration
 
@@ -102,10 +103,20 @@ async def register(
     await session.execute(insert(PushFid).values(row).on_conflict_do_nothing())
 
 
-async def find(session: AsyncSession, live: sa.Select[UUID]) -> list[Installation]:
-    """Return the installations of the sessions."""
+async def find(
+    session: AsyncSession, live: sa.Select[UUID], pieces: Collection[str] | None = None
+) -> list[Installation]:
+    """Return the installations of the sessions, of some pieces or all.
+
+    The piece of an app is in the User-Agent that opened its session.
+    """
     query = sa.select(PushFid.session_id, PushFid.fid, PushFid.language)
-    rows = await session.execute(query.where(PushFid.session_id.in_(live)))
+    query = query.where(PushFid.session_id.in_(live))
+    if pieces is not None:
+        piece = sa.func.split_part(AccountSession.user_agent, "/", 1)
+        query = query.join(AccountSession, AccountSession.id == PushFid.session_id)
+        query = query.where(piece.in_(pieces))
+    rows = await session.execute(query)
     return [Installation(session_id, fid, language) for session_id, fid, language in rows]
 
 

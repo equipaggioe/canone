@@ -224,6 +224,7 @@ Estándares: la [*Push API*](../fuentes/w3c/push-api.html) de W3C, [RFC 8030](..
 - Una app registra su FID por `PUT /api/account/push/fid`, y la web, su suscripción por `PUT /api/account/push/subscription`. Responden 204, y 403 a la sesión de la otra forma.
 - La suscripción lleva `app`, la pieza que se suscribe: `web`, o la carpeta de una PWA de `PWAS`, de `push.py`, como `mobile-customer`. La sesión de la cookie es la de todo el dominio, y la web y cada PWA tienen su propia suscripción en ella; el servidor responde 422 a otra `app`.
 - La app manda su FID al iniciar sesión y, con una sesión abierta, cada vez que el SDK se lo entrega: al arrancar y cuando cambia. [FCM](https://firebase.google.com/docs/cloud-messaging/manage-tokens)
+- Un aviso de una sola audiencia, como uno para el vendedor en un producto con una app para él y otra para el cliente, nombra sus piezas, y su push llega solo a ellas: a la suscripción web, por su `app`, y al FID, por la pieza del `User-Agent` que abrió su sesión. Uno de la cuenta, como los de seguridad, no nombra ninguna, y llega a todas.
 - Un FID o una suscripción que tenía otra sesión pasa a la que lo registra: es el mismo dispositivo, con otra sesión.
 - Registrar un FID reemplaza el que tenía la sesión, y una suscripción web, la que tenía la misma `app` en la sesión; registrar el mismo otra vez no cambia nada: la web no sabe cuál tenía antes, y la vuelve a mandar al abrir y cuando el navegador la renueva.
 - La web recibe push con la Push API, sin el SDK de FCM: la CSP queda en `'self'`.

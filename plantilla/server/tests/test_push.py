@@ -749,6 +749,27 @@ async def test_device_that_no_longer_receives_is_deleted(
 
 
 @needs_both
+async def test_push_for_a_piece_goes_only_to_it(
+    session: AsyncSession, account: Account, services: Services
+) -> None:
+    """By the app of a subscription, and the User-Agent of an app."""
+    await devices(session, account)
+    other = Client("127.0.0.1", "mobile-other/1.0.0")
+    issued = await sessions.open_app(session, account, other, "es")
+    session.add(PushFid(session_id=issued.session_id, fid=OTHER_FID, language="es"))
+    await session.flush()
+    await push_service.later(session, account.id, render, {"mobile-other"})
+    await messages.flush(session)
+    assert (services.fids, services.endpoints) == ({OTHER_FID}, set())
+    await push_service.later(session, account.id, render, {"web"})
+    await messages.flush(session)
+    assert (services.fids, services.endpoints) == ({OTHER_FID}, {ENDPOINT})
+    await push_service.later(session, account.id, render)
+    await messages.flush(session)
+    assert services.fids == {FID, OTHER_FID}
+
+
+@needs_both
 async def test_device_that_registered_again_meanwhile_stays(
     session: AsyncSession, account: Account, services: Services
 ) -> None:

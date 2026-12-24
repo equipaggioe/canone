@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Collection, Coroutine
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from uuid import UUID
@@ -25,17 +25,24 @@ WAIT = timedelta(seconds=5)
 type Render = Callable[[str], Content]
 
 
-async def later(session: AsyncSession, account_id: UUID, render: Render) -> None:
+async def later(
+    session: AsyncSession,
+    account_id: UUID,
+    render: Render,
+    pieces: Collection[str] | None = None,
+) -> None:
     """Push to every live session once the request commits.
 
-    The devices are read now: the request may end their sessions.
+    transversal.md, «Push»: only to the pieces it is for, or to all of
+    them if it names none. The devices are read now: the request may end
+    their sessions.
     """
     live = sa.select(AccountSession.id).where(
         AccountSession.account_id == account_id,
         AccountSession.last_used_at > datetime.now(UTC) - sessions.IDLE,
     )
-    installations = await fcm.find(session, live) if Push.FCM in push.PUSH else []
-    subscriptions = await web_push.find(session, live) if Push.WEB in push.PUSH else []
+    installations = await fcm.find(session, live, pieces) if Push.FCM in push.PUSH else []
+    subscriptions = await web_push.find(session, live, pieces) if Push.WEB in push.PUSH else []
     if installations or subscriptions:
         found = partial(send, installations, subscriptions, render)
         messages.later(session, found)

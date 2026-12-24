@@ -5,6 +5,7 @@ import json
 import logging
 import socket
 import time
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import timedelta
 from http import HTTPStatus
@@ -129,16 +130,20 @@ async def register(
     await session.execute(insert(PushSubscription).values(row).on_conflict_do_nothing())
 
 
-async def find(session: AsyncSession, live: sa.Select[UUID]) -> list[Subscription]:
-    """Return the subscriptions of the sessions."""
+async def find(
+    session: AsyncSession, live: sa.Select[UUID], pieces: Collection[str] | None = None
+) -> list[Subscription]:
+    """Return the subscriptions of the sessions, of some apps or all."""
     query = sa.select(
         PushSubscription.session_id,
         PushSubscription.endpoint,
         PushSubscription.p256dh,
         PushSubscription.auth,
         PushSubscription.language,
-    )
-    rows = await session.execute(query.where(PushSubscription.session_id.in_(live)))
+    ).where(PushSubscription.session_id.in_(live))
+    if pieces is not None:
+        query = query.where(PushSubscription.app.in_(pieces))
+    rows = await session.execute(query)
     return [
         Subscription(session_id, endpoint, p256dh, auth, language)
         for session_id, endpoint, p256dh, auth, language in rows

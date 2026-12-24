@@ -1,6 +1,7 @@
 # ADR-0257 · Una app de Flutter publicada en la web es una PWA en su propia ruta
 
-- **Estado:** Aceptada. El punto 1, el 2026-12-01 por el desarrollador: la PWA de una app de
+- **Estado:** Aceptada. Las rutas del punto 2 las reemplaza el
+  [ADR-0323](0323-la-ruta-que-ve-el-usuario-tambien-es-codigo-y-va-en-ingles.md). El punto 1, el 2026-12-01 por el desarrollador: la PWA de una app de
   Flutter va en su propia ruta de `<dominio>`. Los puntos 2 a 4, 7 y 8, el 2026-12-19, cuando el
   usuario confirmó las decisiones del plan de banditore `docs/planes/apps_en_la_web.md`. El punto
   6 cambió ese día: la URL es la ruta, no el hash. El 2026-12-23 el usuario aceptó que la PWA use

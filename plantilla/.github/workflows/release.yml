@@ -105,9 +105,9 @@ jobs:
         run: |
           include='[]'
           add() { include=$(echo "$include" | jq -c --argjson os "$1" --argjson entry "$2" '. + [$entry + {os: $os}]'); }
-          if [ "$LINUX" = true ]; then add "$LINUX_RUNNER" '{"system":"linux","ext":"bin","archivo":"desktop-linux.bin"}'; fi
-          if [ "$WINDOWS" = true ]; then add "$WINDOWS_RUNNER" '{"system":"windows","ext":"exe","archivo":"desktop-windows.exe"}'; fi
-          if [ "$MACOS" = true ]; then add "$MACOS_RUNNER" '{"system":"macos","ext":"app","archivo":"desktop-macos.dmg"}'; fi
+          if [ "$LINUX" = true ]; then add "$LINUX_RUNNER" '{"system":"linux","ext":"bin","file":"desktop-linux.bin"}'; fi
+          if [ "$WINDOWS" = true ]; then add "$WINDOWS_RUNNER" '{"system":"windows","ext":"exe","file":"desktop-windows.exe"}'; fi
+          if [ "$MACOS" = true ]; then add "$MACOS_RUNNER" '{"system":"macos","ext":"app","file":"desktop-macos.dmg"}'; fi
           echo "include=$include" >> "$GITHUB_OUTPUT"
 
   # Not run yet on macOS: check it the first time a repository publishes there.
@@ -162,7 +162,7 @@ jobs:
       - run: mkdir -p dist
       - run: uv run --no-editable pyside6-deploy -c pysidedeploy.spec --force --no-install
       - if: runner.os != 'macOS'
-        run: mv dist/*.${{ matrix.ext }} "${{ matrix.archivo }}"
+        run: mv dist/*.${{ matrix.ext }} "${{ matrix.file }}"
       # transversal.md, «Distribución»: the .app goes in a DMG signed with Developer ID, notarized
       # and stapled.
       - if: runner.os == 'macOS'
@@ -175,8 +175,8 @@ jobs:
           API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           python3 ../scripts/apple.py keychain
-          python3 ../scripts/apple.py dmg dist/*.app "${{ matrix.archivo }}" --sign-app
-      - run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.archivo }}"
+          python3 ../scripts/apple.py dmg dist/*.app "${{ matrix.file }}" --sign-app
+      - run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.file }}"
 
   # transversal.md, «Distribución»: the version goes to the internal track of Play, and the
   # direct download is the universal APK that Play builds from it, as PIEZA.apk. Before its first
@@ -497,18 +497,18 @@ jobs:
       - if: runner.os == 'Linux'
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: VERSION="${GITHUB_REF_NAME#v}" bash build-appimage.sh && mv build/PIEZA.AppImage "${{ matrix.archivo }}"
+        run: VERSION="${GITHUB_REF_NAME#v}" bash build-appimage.sh && mv build/PIEZA.AppImage "${{ matrix.file }}"
       # The Windows runner has Inno Setup 6, with iscc on the PATH.
       - if: runner.os == 'Windows'
-        run: iscc installer.iss && mv build/installer/setup.exe "${{ matrix.archivo }}"
+        run: iscc installer.iss && mv build/installer/setup.exe "${{ matrix.file }}"
       - if: runner.os == 'macOS'
         env:
           IDENTITY: ${{ secrets.APPLE_DEVELOPER_ID_IDENTITY }}
           API_KEY: ${{ secrets.APPLE_API_KEY_P8 }}
           API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: python3 ../scripts/apple.py dmg build/macos/*.app "${{ matrix.archivo }}"
-      - run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.archivo }}"
+        run: python3 ../scripts/apple.py dmg build/macos/*.app "${{ matrix.file }}"
+      - run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.file }}"
 
   # One .sha256 for every file of the release: the signature covers them all.
   # A platform the repository does not publish leaves its job skipped, not failed.

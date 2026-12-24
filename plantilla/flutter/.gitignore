@@ -37,7 +37,7 @@ app.*.map.json
 /android/key.properties
 *.jks
 
-# Lo que `flutter pub get` genera en cada máquina (en `flutter create` lo ignoran android/.gitignore e ios/.gitignore).
+# What `flutter pub get` generates on each machine (`flutter create` ignores it in android/.gitignore and ios/.gitignore).
 /android/local.properties
 GeneratedPluginRegistrant.*
 /ios/Flutter/Generated.xcconfig

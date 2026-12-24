@@ -27,7 +27,7 @@ program that applies the [Peer] the app writes, and the timer that closes each d
 reaches it from that address, one --proxy for each; without it, Caddy takes none (nat.md).
 
 --pwa serves the build of a piece of mobile/ that the release brings, current/<piece>/, as a PWA at
-/<name>/ of the domain, like --pwa mobile-customer=cliente.
+/<name>/ of the domain, like --pwa mobile-customer=customer.
 
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
@@ -445,7 +445,7 @@ def parse() -> argparse.Namespace:
         action="append",
         default=[],
         type=pwa,
-        help="a piece of mobile/ served as a PWA at its route, like mobile-customer=cliente",
+        help="a piece of mobile/ served as a PWA at its route, like mobile-customer=customer",
     )
     parser.add_argument("--turn", action="store_true", help="the app relays calls with coturn")
     parser.add_argument(

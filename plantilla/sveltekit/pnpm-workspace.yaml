@@ -1,5 +1,5 @@
-# plataformas/sveltekit.md, «Proyecto»: openapi-typescript pide TypeScript 5 y genera igual con
-# el de stack.md.
+# plataformas/sveltekit.md, «Proyecto»: openapi-typescript asks for TypeScript 5 and generates
+# the same with the one of stack.md.
 peerDependencyRules:
   allowedVersions:
     openapi-typescript>typescript: '6'

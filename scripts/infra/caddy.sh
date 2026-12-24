@@ -11,6 +11,8 @@
 # installers, and each app of mobile/ from /downloads/<name>, the only one also from /downloads/,
 # the log of the landing keeps its pages and the downloads, without the address of the visitor,
 # /stats/ reaches GoatCounter only with the session of a superadmin and stays out of the log,
+# a PWA of --pwa serves its build at its route with the piece block, its 200.html at a route that
+# is not a file, with no-cache and noindex, and stays out of the log of the landing,
 # without a landing the root goes to the web, or to the panel without a web, and a path that no
 # piece serves answers 404. Caddy signs its own certificates.
 #
@@ -304,6 +306,35 @@ goes https://example.com/downloads/customer /downloads/mobile-customer.apk
 downloads mobile
 goes https://example.com/downloads/ /downloads/mobile.apk
 rm "$sites/app/app-downloads.caddy"
+
+step "A PWA of install.py --pwa serves its build at its route, 200.html at a route of the app, with no-cache and noindex, out of the log"
+mkdir -p /srv/app/current/mobile-customer/assets
+echo pwa > /srv/app/current/mobile-customer/index.html
+echo fallback > /srv/app/current/mobile-customer/200.html
+echo asset > /srv/app/current/mobile-customer/assets/app.mjs
+python3 - "$infra" > "$sites/app/app-pwa-cliente.caddy" <<'EOF'
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import install
+
+print(install.pwa_site("app", "mobile-customer", "cliente"), end="")
+EOF
+caddy reload --config "$work/caddy/Caddyfile"
+for pair in /cliente/:pwa /cliente/account:fallback /cliente/map/vendors/1:fallback /cliente/assets/app.mjs:asset; do
+    fetch "https://example.com${pair%%:*}"
+    test "$(cat "$work/body")" = "${pair#*:}"
+    headers "$work/clean"
+    grep -qix 'cache-control: no-cache' "$work/clean"
+    grep -qix 'x-robots-tag: noindex, nofollow' "$work/clean"
+done
+grep -qix 'content-type: text/javascript; charset=utf-8' "$work/clean"
+fetch https://example.com/cliente
+grep -qx 'location: /cliente/' "$work/clean"
+if grep -qF '"uri":"/cliente' "$log"; then echo "/cliente in $log"; exit 1; fi
+rm "$sites/app/app-pwa-cliente.caddy"
+caddy reload --config "$work/caddy/Caddyfile"
+test "$(status https://example.com/cliente/)" = 404
 
 step "Without a landing, the root goes to the web, and a path that no piece serves answers 404"
 pieces web root web panel

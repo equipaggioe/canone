@@ -1685,6 +1685,10 @@ def permisos_passkey(repo: Path) -> list[str]:
     ]
 
 
+# flutter.md, «Web»: lo que cada PWA copia sin editar en su web/.
+PWA = ("sw.js", "flutter_bootstrap.js")
+
+
 def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
     """Devuelve cada archivo que el repositorio copia sin editar, con su canónico.
 
@@ -1737,6 +1741,12 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
         pares.append((f"{app.name}/analysis_options.yaml", PLANTILLA / "flutter/analysis_options.yaml"))
         if (app / "android/settings.gradle.kts").exists():
             pares.append((f"{app.name}/android/{WRAPPER.as_posix()}", PLANTILLA / "android" / WRAPPER))
+        # flutter.md, «Web»: el service worker y el arranque de cada PWA, y lo que release.yml
+        # copia al build con scripts/pwa.py.
+        if (app / "web").is_dir():
+            pares.extend((f"{app.name}/web/{nombre}", PLANTILLA / "flutter/web" / nombre) for nombre in PWA)
+            if ("scripts/pwa.py", PLANTILLA / "scripts/pwa.py") not in pares:
+                pares.append(("scripts/pwa.py", PLANTILLA / "scripts/pwa.py"))
 
     # Android: solo para las apps que existan.
     for settings in repo.glob("*/settings.gradle.kts") if "android.md" in paginas else []:
@@ -1767,6 +1777,43 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
     return pares
 
 
+# flutter.md, «Web»: la ruta de cada PWA, la de --base-href en release.yml, es la de su manifiesto,
+# y su index.html lleva la CSP en una etiqueta meta, con default-src 'self'.
+BASE_HREF = re.compile(r"flutter build web\b[^\n]*?--base-href (\S+)")
+CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"')
+
+
+def pwas(repo: Path) -> list[str]:
+    fallas: list[str] = []
+    release = repo / ".github/workflows/release.yml"
+    trabajos = jobs(release.read_text(encoding="utf-8")) if release.exists() else {}
+    for pubspec in sorted(repo.glob("*/pubspec.yaml")):
+        app = pubspec.parent
+        if not (app / "web").is_dir():
+            continue
+        rutas = {
+            ruta
+            for cuerpo in trabajos.values()
+            for bloque in re.split(r"\n\s+- ", cuerpo)
+            if re.search(rf"^\s+working-directory: {re.escape(app.name)}\s*$", bloque, re.M)
+            for ruta in BASE_HREF.findall(bloque)
+        }
+        if len(rutas) != 1:
+            fallas.append(f"flutter.md: release.yml no compila {app.name} para la web con un --base-href")
+        manifiesto = app / "web/manifest.json"
+        datos = json.loads(manifiesto.read_text(encoding="utf-8")) if manifiesto.exists() else {}
+        for campo in ("id", "start_url", "scope"):
+            if rutas and datos.get(campo) not in rutas:
+                fallas.append(
+                    f"flutter.md: {campo} de {app.name}/web/manifest.json no es la ruta {sorted(rutas)[0]}"
+                )
+        indice = app / "web/index.html"
+        csp = CSP_META.search(indice.read_text(encoding="utf-8")) if indice.exists() else None
+        if csp is None or "default-src 'self'" not in csp[1].split(";")[0]:
+            fallas.append(f"flutter.md: {app.name}/web/index.html no lleva la CSP con default-src 'self'")
+    return fallas
+
+
 def revisar(repo: Path) -> list[str]:
     fallas: list[str] = []
     paginas = vigentes()
@@ -1777,6 +1824,8 @@ def revisar(repo: Path) -> list[str]:
         fallas.extend(catalogos(repo))
 
     fallas.extend(piezas_java(repo))
+    if "flutter.md" in paginas:
+        fallas.extend(pwas(repo))
 
     for carpeta in sorted(p for p in repo.iterdir() if p.is_dir()):
         if carpeta.name.startswith("."):
@@ -2003,7 +2052,10 @@ def plataformas_por_pieza(repo: Path) -> dict[str, tuple[str, ...]]:
         ).get("tool", {})
         if carpeta.name == "desktop":
             piezas[carpeta.name] = ESCRITORIO
-        elif (carpeta / "pubspec.yaml").exists() or flet:
+        elif (carpeta / "pubspec.yaml").exists():
+            # transversal.md, «Distribución»: una app con web/ también se publica como PWA.
+            piezas[carpeta.name] = MOVIL + (("WEB",) if (carpeta / "web").is_dir() else ())
+        elif flet:
             piezas[carpeta.name] = MOVIL
         elif (carpeta / "settings.gradle.kts").exists():
             piezas[carpeta.name] = ("ANDROID",)

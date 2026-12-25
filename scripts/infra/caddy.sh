@@ -7,7 +7,8 @@
 # index.html serves 200.html at its root and at any other route, one without 200.html answers a
 # route that does not exist with its 404.html and a 404, /api/* carries the headers too and
 # no-store unless the server set its own Cache-Control, a body over its limit gets 413, by its
-# Content-Length or cut by request_body, and never reaches the server whole, /downloads/ serves the
+# Content-Length or cut by request_body, and never reaches the server whole, --upload raises only the
+# limit of multipart, /downloads/ serves the
 # installers, and each app of mobile/ from /downloads/<name>, the only one also from /downloads/,
 # the log of the landing keeps its pages and the downloads, without the address of the visitor,
 # /stats/ reaches GoatCounter only with the session of a superadmin and stays out of the log,
@@ -43,12 +44,13 @@ EOF
 sites=$work/caddy/sites
 mkdir -p "$sites"
 printf '{\n\tlocal_certs\n\tskip_install_trust\n}\n' | cat - "$infra/Caddyfile" > "$work/caddy/Caddyfile"
+upload=10MB
 # Writes a site of plantilla/infra as install.py does: the site in sites/, a piece in sites/app/.
 place() {
     target=$sites/app/$(basename "$1" | sed s/PRODUCTO/app/)
     if [ "$(basename "$1")" = PRODUCTO.caddy ]; then target=$sites/app.caddy; fi
     sed -e s/PRODUCTO/app/g -e s/DOMINIO/example.com/g -e "s/PERMISOS/$policy/g" \
-        -e "s/ENTRADA/$2/g" "$1" > "$target"
+        -e "s/SUBIDA/$upload/g" -e "s/ENTRADA/$2/g" "$1" > "$target"
 }
 # Writes the pieces it receives in a new sites/app/, and reloads Caddy if it runs.
 pieces() {
@@ -76,7 +78,7 @@ log=/var/log/app-stats/access.log
 # here the cookie superadmin, 403 to another, and 401 without one.
 cat > "$work/server.py" <<'EOF'
 import sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -117,7 +119,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-HTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
+# With a thread for each connection: Caddy keeps its idle ones open two minutes, and one would hold
+# the next request.
+ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
 EOF
 python3 "$work/server.py" 8000 2> "$work/server.log" &
 pids="$pids $!"
@@ -238,6 +242,20 @@ test "$(reached /api/huge)" = 0
 step "Over the limit without a Content-Length, request_body cuts it with 413"
 test "$(status --http1.1 -H 'Content-Type: application/json' -H 'Transfer-Encoding: chunked' --data-binary @"$work/1mb+" https://example.com/api/chunked)" = 413
 if grep -q 'POST /api/chunked 1000001' "$work/server.log"; then exit 1; fi
+
+step "--upload raises the limit of multipart, and only that one"
+upload=11MB
+place "$infra/PRODUCTO.caddy" ""
+caddy reload --config "$work/caddy/Caddyfile"
+head -c 11000001 /dev/zero > "$work/11mb+"
+test "$(status -F file=@"$work/10mb+" https://example.com/api/raised)" = 200
+test "$(reached 'POST /api/raised')" = 1
+test "$(status -F file=@"$work/11mb+" https://example.com/api/over)" = 413
+test "$(reached /api/over)" = 0
+test "$(status -H 'Content-Type: application/json' --data-binary @"$work/1mb+" https://example.com/api/json)" = 413
+upload=10MB
+place "$infra/PRODUCTO.caddy" ""
+caddy reload --config "$work/caddy/Caddyfile"
 
 step "/downloads/ serves the installers"
 test "$(https https://example.com/downloads/desktop-linux.bin)" = installer

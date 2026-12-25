@@ -25,7 +25,7 @@ step() { printf '\n== %s\n' "$*"; }
 caddy=$work/caddy
 mkdir -p "$caddy/sites/app"
 cp "$infra/Caddyfile" "$caddy/Caddyfile"
-sed -e s/PRODUCTO/app/g -e s/DOMINIO/example.com/g -e 's/PERMISOS/geolocation=()/g' \
+sed -e s/PRODUCTO/app/g -e s/DOMINIO/example.com/g -e 's/PERMISOS/geolocation=()/g' -e s/SUBIDA/10MB/g \
     "$infra/PRODUCTO.caddy" > "$caddy/sites/app.caddy"
 # The proxy.caddy of install.py, written in nat/ next to the Caddyfile, and without --proxy deleted.
 python3 - "$infra" "$caddy/nat/proxy.caddy" <<'EOF'

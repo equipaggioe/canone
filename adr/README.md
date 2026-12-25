@@ -335,3 +335,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0328](0328-una-pwa-abierta-avisa-de-la-version-nueva-y-no-se-recarga-sola.md) | Una PWA en uso avisa de la versión nueva, y no se recarga sola | «Web» de `flutter.md` |
 | [0329](0329-la-web-dibuja-sobre-el-mapa-con-terra-draw.md) | La web dibuja sobre el mapa con Terra Draw | «Mapas» de `sveltekit.md` y `stack.md` |
 | [0330](0330-una-clave-foranea-lleva-su-rol-cuando-la-tabla-no-lo-dice.md) | Una clave foránea lleva su rol cuando el nombre de la tabla no lo dice | «Nombres» de `postgres.md` |
+| [0331](0331-cada-servidor-declara-su-subida-mas-grande.md) | Cada servidor declara su subida más grande, y Caddy la deja pasar | «Caddy» de `despliegue.md` e `install.py` |

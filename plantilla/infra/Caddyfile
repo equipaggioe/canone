@@ -2,8 +2,8 @@
 # imports nothing.
 import nat/*.caddy
 
-# The arguments: the app and its Permissions-Policy. The server listens on
-# 8000 (despliegue.md, «Procesos»).
+# The arguments: the app, its Permissions-Policy and the largest upload. The
+# server listens on 8000 (despliegue.md, «Procesos»).
 (site) {
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
@@ -25,7 +25,7 @@ import nat/*.caddy
 		# despliegue.md, «Caddy»: request_body answers 413 to a Content-Length
 		# over its limit, before the body reaches the server.
 		request_body @upload {
-			max_size 10MB
+			max_size {args.2}
 		}
 		request_body @other {
 			max_size 1MB

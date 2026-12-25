@@ -3,7 +3,8 @@ r"""Install the users, database, units, Valkey, Caddy, firewall, journal, coturn
     python3 install.py <app> <domain> <memory> --admin <name> --key <key> --key <key> \
         --signer <key> --signer <key> --owner <owner> [--private] [--desktop linux|windows|macos] [--mobile <piece>] \
         [--pwa <piece>=<name>] \
-        [--without sweep|web|panel|landing] [--allow <feature>] [--extension <name>] \
+        [--without sweep|web|panel|landing] [--allow <feature>] [--upload <MB>] \
+        [--extension <name>] \
         [--turn [--turn-ip <public ipv4>]] [--mail <host> [--mail-domain <domain>]] [--central] \
         [--logs <host:port> --logs-key <key of equipaggio> --logs-ip <address in the tunnel>] \
         [--java <piece>] [--task <task>=<OnCalendar>] [--browser <task>=<OnCalendar>] \
@@ -28,6 +29,9 @@ reaches it from that address, one --proxy for each; without it, Caddy takes none
 
 --pwa serves the build of a piece of mobile/ that the release brings, current/<piece>/, as a PWA at
 /<name>/ of the domain, like --pwa mobile-customer=customer.
+
+--upload takes the megabytes of the largest multipart request, for an app whose files pass the 10 MB
+that Caddy takes without it.
 
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
@@ -412,6 +416,17 @@ def write(source: Path, target: Path, values: dict[str, str]) -> None:
     target.write_text(text, encoding="utf-8")
 
 
+# despliegue.md, «Caddy»: the megabytes of the largest multipart request without --upload.
+UPLOAD = 10
+
+
+def upload(text: str) -> int:
+    """Return the megabytes of --upload, over those Caddy takes without it."""
+    if not text.isascii() or not text.isdigit() or int(text) <= UPLOAD:
+        raise argparse.ArgumentTypeError(f"{text} is not a whole number of megabytes over {UPLOAD}")
+    return int(text)
+
+
 def parse() -> argparse.Namespace:
     """Read the arguments of the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -420,6 +435,9 @@ def parse() -> argparse.Namespace:
     parser.add_argument("memory", help="the maxmemory of its Valkey, like 256mb")
     parser.add_argument("--without", action="append", default=[], choices=OPTIONAL)
     parser.add_argument("--allow", action="append", default=[], choices=FEATURES)
+    parser.add_argument(
+        "--upload", type=upload, default=UPLOAD, help="the megabytes of the largest upload, like 50"
+    )
     parser.add_argument("--extension", action="append", default=[], help="like postgis")
     parser.add_argument("--admin", help="the account that administers the machine")
     parser.add_argument("--key", action="append", default=[], help="a public key of --admin")
@@ -882,6 +900,7 @@ def main() -> None:
         "PRODUCTO": app,
         "DOMINIO": arguments.domain,
         "PERMISOS": policy,
+        "SUBIDA": f"{arguments.upload}MB",
         "ENTRADA": entry,
         "MEMORIA": arguments.memory,
         "SECRETO": turn_secret() if arguments.turn else "",

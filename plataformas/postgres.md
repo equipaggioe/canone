@@ -12,7 +12,7 @@ Estándares: [*Data Definition*](../fuentes/postgresql/ddl.sgml) e [*Indexes*](.
 
 - Los nombres van en snake_case y sin comillas.
 - Una clave primaria de una sola columna que no es clave foránea se llama `id`.
-- Una clave foránea se llama `<tabla>_id`, o `<rol>_id` si hay más de una hacia la misma tabla o si apunta a la propia.
+- Una clave foránea se llama `<tabla>_id`, o `<rol>_id` si hay más de una hacia la misma tabla o si apunta a la propia. Una sola lleva también su rol, `<rol>_<tabla>_id`, si el nombre de la tabla no dice qué hace ahí esa fila, como `registered_by_account_id` en un pago.
 - Una columna que guarda una magnitud lleva de sufijo, en minúsculas, la abreviatura oficial de su unidad: `distance_m`, `weight_g`.
 - Una columna `timestamptz` termina en `_at` si marca un instante, y en `_from` o `_until` si marca el inicio o el fin de un periodo.
 - Las tablas van en singular ([Data Definition, *Table Basics*](../fuentes/postgresql/ddl.sgml)).

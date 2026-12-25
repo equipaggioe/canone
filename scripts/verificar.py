@@ -1117,6 +1117,7 @@ NPM_NOMBRES = {
     "Prettier": "prettier",
     "Svelte": "svelte",
     "SvelteKit": "@sveltejs/kit",
+    "Terra Draw": "terra-draw",
     "TypeScript": "typescript",
     "UnoCSS": "unocss",
     "Vite": "vite",

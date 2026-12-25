@@ -249,6 +249,9 @@ Contrato: [transversal.md](transversal.md#mapas).
 - El worker de MapLibre sale del mismo origen: `setWorkerUrl` recibe el `maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url` de Vite. Sin él, MapLibre lo arranca desde una URL `blob:`, que la CSP no deja pasar. [MapLibre GL JS 6.19.0](https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v6.19.0/docs/index.md)
 - El mapa se crea con `attributionControl: false`, y la página muestra la atribución de la configuración ([transversal.md](transversal.md#mapas)).
 - El contenido de un popup va con `setText` o `setDOMContent`, nunca con `setHTML`: `setHTML` lo inserta con `innerHTML`. [MapLibre GL JS 6.19.0](https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v6.19.0/src/ui/popup.ts)
+- Lo que el usuario dibuja o edita sobre el mapa, como un polígono o una línea, se hace con Terra Draw y su adaptador de MapLibre.
+- Antes de un `setStyle`, el dibujo se detiene con `stop()`, y al cargar el estilo nuevo empieza con `start()` y vuelve a recibir sus figuras: `setStyle` quita las capas de Terra Draw, y un `stop()` posterior falla. [Comprobado](../comprobaciones/sveltekit.md)
+- Una figura guardada entra a Terra Draw con sus coordenadas redondeadas a 9 decimales: `addFeatures` no agrega la que lleva más, y solo lo dice en lo que devuelve. [Comprobado](../comprobaciones/sveltekit.md)
 
 ## Pagos
 

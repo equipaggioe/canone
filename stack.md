@@ -156,6 +156,8 @@ Página: [sveltekit.md](plataformas/sveltekit.md).
 | `openapi-typescript` | 7.13.0 | [Carga de datos](plataformas/sveltekit.md#carga-de-datos) |
 | `openapi-fetch` | 0.17.0 | [Carga de datos](plataformas/sveltekit.md#carga-de-datos) |
 | MapLibre GL JS, `maplibre-gl` | 6.19.0 | [Mapas](plataformas/sveltekit.md#mapas) |
+| Terra Draw, `terra-draw` | 1.41.0 | [Mapas](plataformas/sveltekit.md#mapas) |
+| `terra-draw-maplibre-gl-adapter`, con Terra Draw | 1.5.0 | [Mapas](plataformas/sveltekit.md#mapas) |
 | `@stripe/stripe-js`, con Stripe | 10.3.0 | [Pagos](plataformas/sveltekit.md#pagos) |
 | Vitest | 5.1.1 | [Pruebas](plataformas/sveltekit.md#pruebas) |
 | Playwright | 1.65.1 | [Pruebas](plataformas/sveltekit.md#pruebas) |

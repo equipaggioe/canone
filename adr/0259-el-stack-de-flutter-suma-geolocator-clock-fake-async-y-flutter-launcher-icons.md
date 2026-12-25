@@ -1,6 +1,7 @@
 # ADR-0259 · El stack de Flutter suma geolocator, clock, fake_async y flutter_launcher_icons
 
-- **Estado:** Propuesta. La propone banditore el 2026-11-30; ningún punto está confirmado
+- **Estado:** Propuesta. La propone banditore el 2026-11-30; ningún punto está confirmado. En geolocator, el punto 1 lo reemplaza el
+  [ADR-0332](0332-el-stack-de-flutter-suma-la-posicion-los-avisos-locales-las-zonas-horarias-y-el-qr.md)
 - **Fecha:** 2026-11-30
 - **Alcance:** `stack.md` y `flutter.md`
 

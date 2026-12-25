@@ -180,7 +180,10 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | http_parser | 4.1.3 | — |
 | maplibre_gl | 0.28.1 | [Mapas](plataformas/flutter.md#mapas) |
 | mobile_scanner | 7.5.1 | [Códigos de barras](plataformas/flutter.md#códigos-de-barras) |
+| barcode_widget | 2.0.5 | — |
 | zxing-wasm | 3.1.8, la que fija mobile_scanner 7.5.1 | [Códigos de barras](plataformas/flutter.md#códigos-de-barras) |
+| geolocator | 14.2.0 | — |
+| flutter_local_notifications | 23.2.0 | — |
 | image_picker | 1.2.4 | — |
 | share_plus | 13.3.1 | — |
 | wakelock_plus | 1.8.2 | — |
@@ -210,6 +213,7 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | uuid | 4.6.0 | — |
 | package_info_plus | 10.2.2 | [Versión mínima de cliente](plataformas/flutter.md#versión-mínima-de-cliente) |
 | flutter_timezone | 5.1.1 | [Fechas](plataformas/flutter.md#fechas) |
+| timezone | 0.11.2 | — |
 | flutter_lints | 6.0.0 | [Estilo](plataformas/flutter.md#estilo) |
 | flutter_test | el de Flutter 3.50.1 | [Pruebas](plataformas/flutter.md#pruebas) y [Accesibilidad](plataformas/flutter.md#accesibilidad) |
 

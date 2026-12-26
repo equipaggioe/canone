@@ -4,6 +4,8 @@
   el tipo de proceso *worker*, `WORKERS` en `tasks.py`, la unidad `<app>-worker@<tarea>` con la
   cuenta y las credenciales del servidor, `install.py --worker`, que `deploy.py` la reinicia antes
   que el servidor y `uninstall.py` la borra, y la cola con `FOR UPDATE SKIP LOCKED`.
+  En los puntos 3 y 6, quién habilita el worker lo reemplaza el
+  [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-11-27
 - **Alcance:** [`plataformas/fastapi.md`](../plataformas/fastapi.md), «Tareas»;
   [`plataformas/despliegue.md`](../plataformas/despliegue.md), «Procesos», «PostgreSQL» y

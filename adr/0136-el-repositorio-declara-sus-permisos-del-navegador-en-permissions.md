@@ -1,6 +1,6 @@
 # ADR-0136 · El repositorio declara las funciones de `Permissions-Policy` que usa en `permissions`
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 2 lo reemplaza el [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-11-10
 - **Alcance:** «Archivos del raíz» de [`repositorio.md`](../repositorio.md), «Caddy» de
   [`plataformas/despliegue.md`](../plataformas/despliegue.md) y `scripts/verificar.py`

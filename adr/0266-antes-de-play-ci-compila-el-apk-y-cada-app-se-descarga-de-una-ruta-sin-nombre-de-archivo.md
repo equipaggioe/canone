@@ -4,6 +4,8 @@
   Play se descarga igual desde el dominio, y cada app tiene una ruta sin el nombre de su archivo,
   `/downloads/` si es la única y `/downloads/<nombre>` si hay varias. Los puntos marcados
   *(propuesta)* se eligieron al construirlo, sin preguntar.
+  En el punto 3, de dónde salen las apps lo reemplaza el
+  [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-12-03
 - **Alcance:** «Distribución» de [`plataformas/transversal.md`](../plataformas/transversal.md),
   «Caddy» y «Versiones» de [`plataformas/despliegue.md`](../plataformas/despliegue.md);

@@ -1,6 +1,7 @@
 # ADR-0172 · Una tarea que maneja Chromium corre en su instancia de `PRODUCTO-browser@`, con el Chromium de Debian
 
-- **Estado:** Aceptada. Los puntos 4 y 5 son *(propuesta)*.
+- **Estado:** Aceptada. Los puntos 4 y 5 son *(propuesta)*. El punto 3, y en el 5 quién escribe el calendario, los
+  reemplaza el [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-11-17
 - **Alcance:** [`plataformas/despliegue.md`](../plataformas/despliegue.md), «Máquina» y «Procesos»; [`plataformas/fastapi.md`](../plataformas/fastapi.md), «Tareas»; [`stack.md`](../stack.md); `install.py`, `packages.py`, `PRODUCTO-browser@.service` y `PRODUCTO-browser@.timer` de `plantilla/infra/`
 

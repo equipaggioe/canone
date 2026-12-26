@@ -1,6 +1,7 @@
 # ADR-0151 · Una tarea con otro calendario corre en su instancia de `PRODUCTO-task@`, y la app lo declara en `TIMERS`
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. En el punto 2, quién habilita el timer y escribe su calendario lo reemplaza el
+  [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-11-15
 - **Alcance:** [`plataformas/fastapi.md`](../plataformas/fastapi.md), «Tareas periódicas»; [`plataformas/despliegue.md`](../plataformas/despliegue.md), «Procesos»; `install.py`, `uninstall.py`, `PRODUCTO-task@.service` y `PRODUCTO-task@.timer` de `plantilla/infra/`
 

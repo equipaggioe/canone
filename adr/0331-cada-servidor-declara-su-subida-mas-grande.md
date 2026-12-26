@@ -1,6 +1,7 @@
 # ADR-0331 · Cada servidor declara su subida más grande, y Caddy la deja pasar
 
-- **Estado:** Aceptada el 2026-12-24 por el desarrollador
+- **Estado:** Aceptada el 2026-12-24 por el desarrollador. El punto 3 lo reemplaza el
+  [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-12-24
 - **Alcance:** «Caddy» de [`plataformas/despliegue.md`](../plataformas/despliegue.md) y `install.py`
 

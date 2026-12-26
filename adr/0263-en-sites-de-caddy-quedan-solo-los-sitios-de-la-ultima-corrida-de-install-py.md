@@ -3,6 +3,8 @@
 - **Estado:** Aceptada el 2026-12-03 por el desarrollador: lo que una corrida anterior dejó en
   `/etc/caddy/sites/` con el nombre de la app y la corrida de ahora no escribe se borra. El punto
   marcado *(propuesta)* se eligió al construirlo, sin preguntar.
+  En el punto 1, quién borra y escribe los sitios lo reemplaza el
+  [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-12-03
 - **Alcance:** «Proyecto» y «Caddy» de [`plataformas/despliegue.md`](../plataformas/despliegue.md);
   `install.py` de `plantilla/infra/`; `scripts/infra/install.sh`

@@ -8,7 +8,9 @@
   el bloque `piece` con un `200.html` (punto 5) y que su CSP vaya solo en su `index.html` (punto 7).
   La propuso banditore el 2026-11-30, con un host propio, y el 2026-12-01 pasó a una ruta propia,
   por el
-  [ADR-0262](0262-cada-superficie-tiene-su-ruta-en-el-dominio-y-la-web-y-el-panel-comparten-la-sesion.md)
+  [ADR-0262](0262-cada-superficie-tiene-su-ruta-en-el-dominio-y-la-web-y-el-panel-comparten-la-sesion.md).
+  En el punto 5, quién escribe el sitio de la PWA lo reemplaza el
+  [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-11-30
 - **Alcance:** `flutter.md`, `transversal.md`, `despliegue.md`, `autenticacion.md`,
   `plantilla/infra/`, `plantilla/.github/workflows/release.yml` y `scripts/verificar.py`

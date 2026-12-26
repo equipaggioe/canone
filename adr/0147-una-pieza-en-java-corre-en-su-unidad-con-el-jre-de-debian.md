@@ -1,6 +1,8 @@
 # ADR-0147 · Una pieza en Java corre en su unidad, con el JRE de Debian 13, y se compila con sus dependencias fijadas por SHA-256
 
-- **Estado:** Aceptada en los puntos 1 a 4, que pidió el usuario (2026-11-13). Los puntos 5 a 8 son *(propuesta)*: se eligieron al construir. El punto 7 lo reemplaza el [ADR-0173](0173-una-pieza-en-java-se-compila-con-el-jdk-del-ci-sin-advertencias-y-el-servidor-la-prueba-corriendo.md)
+- **Estado:** Aceptada en los puntos 1 a 4, que pidió el usuario (2026-11-13). Los puntos 5 a 8 son *(propuesta)*: se eligieron al construir. El punto 7 lo reemplaza el [ADR-0173](0173-una-pieza-en-java-se-compila-con-el-jdk-del-ci-sin-advertencias-y-el-servidor-la-prueba-corriendo.md).
+  En el punto 1, quién habilita la unidad lo reemplaza el
+  [ADR-0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md)
 - **Fecha:** 2026-11-13
 - **Alcance:** [`plataformas/java.md`](../plataformas/java.md); [`plataformas/despliegue.md`](../plataformas/despliegue.md), «Máquina», «Procesos» y «Versiones»; `packages.py`, `install.py`, `deploy.py` y `PRODUCTO-java@.service` de `plantilla/infra/`; `plantilla/scripts/java.py` y el `release.yml` de la plantilla
 

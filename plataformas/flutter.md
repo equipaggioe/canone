@@ -244,7 +244,8 @@ Estándares: de Riverpod, [*DO/DON'T*](../fuentes/riverpod/do_dont.mdx), [*Provi
 - `ref.read` se usa en respuesta a una acción del usuario, y nunca en lugar de `ref.watch` para reconstruir menos: para eso está `select` ([Refs, *Interacting with the provider's state inside user interactions*](../fuentes/riverpod/refs.mdx)).
 - Fuera de `build`, un widget escucha un provider con `listenManual`, y no con `listen` ([Refs, *Ref.listen*](../fuentes/riverpod/refs.mdx)).
 - El callback de `ref.onDispose` no causa efectos ni modifica providers ([Automatic disposal, *Reacting to state disposal*](../fuentes/riverpod/auto_dispose.mdx)).
-- La app arranca con un `ProviderScope` en la raíz, y no usa `ProviderContainer` directamente ([ProviderContainers/ProviderScopes, *Using a ProviderScope for Flutter applications*](../fuentes/riverpod/containers.mdx)).
+- La app arranca con un `ProviderScope` en la raíz, y no usa `ProviderContainer` directamente ([ProviderContainers/ProviderScopes, *Using a ProviderScope for Flutter applications*](../fuentes/riverpod/containers.mdx)), salvo en un punto de entrada que puede correr sin interfaz, como el que recibe un push: ahí no hay un árbol de widgets donde poner un `ProviderScope`.
+- Un punto de entrada que puede correr sin interfaz crea un solo `ProviderContainer`, con el `retry` y los `overrides` de la app. Si después muestra la interfaz, la raíz lo recibe con `UncontrolledProviderScope`, en lugar de un `ProviderScope`.
 
 ## Accesibilidad
 
@@ -464,7 +465,7 @@ Contrato: [transversal.md](transversal.md#distribución).
 | La lista de flutter_lints, riverpod_lint y los tipos estrictos | `dart analyze --fatal-infos` en CI |
 | Las versiones exactas de Riverpod | [scripts/verificar.py](../scripts/verificar.py) |
 | Todo paquete que importa el código está declarado, y toda dependencia declarada se usa | `dart run dependency_validator` en CI |
-| Un `ProviderScope` en la raíz del `runApp` | `missing_provider_scope` de riverpod_lint |
+| Un `ProviderScope` o un `UncontrolledProviderScope` en la raíz del `runApp` | `missing_provider_scope` de riverpod_lint |
 | La PWA sin recursos de otro origen: `--no-web-resources-cdn`, `web/flutter_bootstrap.js`, `scripts/pwa.py` y el lector de mobile_scanner en la PWA | La CSP de `web/index.html`, que bloquea lo que llegue de otro origen |
 | `web/sw.js` y `web/flutter_bootstrap.js` de cada PWA, y `scripts/pwa.py`, son los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) y [scripts/copiar.py](../scripts/copiar.py) |
 | La ruta de `--base-href` en `release.yml` es `id`, `start_url` y `scope` del manifiesto, y `index.html` lleva la CSP con `default-src 'self'` y `style-src 'self' 'unsafe-inline'` | [scripts/verificar.py](../scripts/verificar.py) |

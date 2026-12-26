@@ -57,7 +57,7 @@ La revisión de `flutter.md` del 2026-11-18 encontró contratos de `transversal.
 ## Consecuencias
 
 - Nada de esto corrió en una app real. Lo que queda sin decidir, como el login en iOS y los canales
-  de notificación, está en [pendientes/firma-y-publicacion.md](../pendientes/firma-y-publicacion.md).
+  de notificación, está en [pendientes/06-firma-y-publicacion.md](../pendientes/06-firma-y-publicacion.md).
 - El idioma por app de Android solo existe desde la API 33: antes, la app sigue el idioma del
   sistema.
 

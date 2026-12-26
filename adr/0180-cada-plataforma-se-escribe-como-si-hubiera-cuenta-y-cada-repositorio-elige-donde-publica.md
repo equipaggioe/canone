@@ -50,7 +50,7 @@ Reemplaza el punto 5 del ADR-0174 y, del punto 3 del ADR-0141, la espera a la cu
 ## Consecuencias
 
 - Ningún job de Apple corrió: el primer tag que los active es la prueba. Lo que falta comprobar y
-  decidir está en [pendientes/firma-y-publicacion.md](../pendientes/firma-y-publicacion.md).
+  decidir está en [pendientes/06-firma-y-publicacion.md](../pendientes/06-firma-y-publicacion.md).
 - `install.py --desktop macos` espera `desktop-macos.dmg`.
 - Un repositorio sin las cinco variables falla en CI desde su próximo commit.
 

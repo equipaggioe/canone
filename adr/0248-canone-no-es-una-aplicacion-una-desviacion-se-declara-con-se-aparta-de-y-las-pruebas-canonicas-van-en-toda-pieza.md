@@ -51,7 +51,7 @@ install` termina bien sin `pnpm-workspace.yaml`, y que openapi-typescript genera
 - Los comentarios de cinco canónicos del servidor nombran el ADR de Canone que citan: cada
   repositorio con servidor falla en `verificar.py` hasta copiarlos con `copiar.py --aplicar`.
 - Con el punto 4, una pieza de Qt o de Flet sin `tests/` falla hasta tener sus pruebas.
-- Las propuestas sin confirmar de los ADR quedan en `pendientes/propuestas-sin-confirmar.md`.
+- Las propuestas sin confirmar de los ADR quedan en `pendientes/09-propuestas-sin-confirmar.md`.
 - `scripts/recuperar.py` sale de Canone: no sirve a ninguna convención.
 
 ## Descartado

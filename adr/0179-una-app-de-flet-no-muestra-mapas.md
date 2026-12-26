@@ -20,7 +20,7 @@ Flet no trae ninguna de las tres, y una extensión propia no está probada en Wi
 ## Consecuencias
 
 - Las tres formas de dibujar un mapa en Flet quedan sin desarrollar, en
-  [pendientes/flet-mapa-y-codigo-de-autorizacion.md](../pendientes/flet-mapa-y-codigo-de-autorizacion.md).
+  [pendientes/03-flet-mapa-y-codigo-de-autorizacion.md](../pendientes/03-flet-mapa-y-codigo-de-autorizacion.md).
 
 ## Descartado
 

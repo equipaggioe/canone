@@ -29,7 +29,7 @@ Ninguna página decía qué lleva `API_BASE_URL`.
   `baseUrl` del cliente generado.
 - Una dirección con `/api` se ve al abrir la app, y no como un 404 en una pantalla.
 - De dónde sale la dirección al compilar sigue en
-  [origen-del-servidor-en-un-instalable.md](../pendientes/origen-del-servidor-en-un-instalable.md).
+  [04-origen-del-servidor-en-un-instalable.md](../pendientes/04-origen-del-servidor-en-un-instalable.md).
 
 ## Descartado
 

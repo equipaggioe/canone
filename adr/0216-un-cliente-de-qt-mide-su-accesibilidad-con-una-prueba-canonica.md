@@ -57,7 +57,7 @@ ventana terminara de acomodarse.
   se agrega a `status_changes`.
 - La prueba abre la ventana una vez por cada comprobación: en Consola, unos 15 s más en CI.
 - Compose, Flutter, Flet y la web no tienen todavía su equivalente
-  ([pendientes/medicion-de-accesibilidad.md](../pendientes/medicion-de-accesibilidad.md)).
+  ([pendientes/08-medicion-de-accesibilidad.md](../pendientes/08-medicion-de-accesibilidad.md)).
 
 ## Descartado
 

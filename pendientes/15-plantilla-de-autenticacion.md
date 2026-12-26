@@ -14,7 +14,7 @@ La plantilla de autenticación existe y son estos archivos de [plantilla/](../pl
 | `packages/sms/` | `plantilla/packages/sms/` | Canónico |
 
 Lo que falta probar de ella en dispositivos y servicios está aparte, en
-[autenticacion-sin-probar.md](autenticacion-sin-probar.md).
+[07-autenticacion-sin-probar.md](07-autenticacion-sin-probar.md).
 
 ## Hecho (2026-12-23)
 

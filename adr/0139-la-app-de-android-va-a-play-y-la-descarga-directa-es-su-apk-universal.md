@@ -40,7 +40,7 @@ verificado, y una app que está en Play se registra desde Play Console.
   a la API de publicación y los secretos de la llave de subida en GitHub.
 - La primera versión de cada app se sube a mano en Play Console: la API no crea la app.
 - `release.yml` y `scripts/play.py` no corrieron nunca contra Play: queda en
-  [pendientes/](../pendientes/play-y-apk-universal.md).
+  [pendientes/](../pendientes/01-play-y-apk-universal.md).
 
 ## Descartado
 

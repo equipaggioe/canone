@@ -27,7 +27,7 @@ repositorio, tomada de banditore. Los demás instalables no tenían regla: el jo
 - Un instalable sirve para un solo servidor. Para probar contra otra máquina se compila otro.
 - presenze y servizio leen la dirección del entorno, y les falta este cambio.
 - Kotlin y Flet siguen en
-  [origen-del-servidor-en-un-instalable.md](../pendientes/origen-del-servidor-en-un-instalable.md).
+  [04-origen-del-servidor-en-un-instalable.md](../pendientes/04-origen-del-servidor-en-un-instalable.md).
 
 ## Descartado
 

@@ -32,7 +32,7 @@ ocultar ([comprobaciones/qt.md](../comprobaciones/qt.md)).
   apps móviles.
 - En escritorio no hay passkey.
 - Cómo vuelve el código de autorización a la app móvil de Flet queda por comprobar, en
-  [pendientes/flet-mapa-y-codigo-de-autorizacion.md](../pendientes/flet-mapa-y-codigo-de-autorizacion.md).
+  [pendientes/03-flet-mapa-y-codigo-de-autorizacion.md](../pendientes/03-flet-mapa-y-codigo-de-autorizacion.md).
 
 ## Descartado
 

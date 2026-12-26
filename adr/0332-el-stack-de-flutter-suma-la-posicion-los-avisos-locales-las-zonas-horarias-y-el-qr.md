@@ -31,7 +31,7 @@ El bloque de Flutter suma:
 - Los canales de los avisos que llegan por FCM los sigue creando la `Application`
   ([ADR-0183](0183-windows-va-sin-firmar-y-los-canales-de-flutter-los-crea-su-application.md)).
 - Cómo sigue la posición con el teléfono en reposo queda en
-  [pendientes/posicion-en-segundo-plano.md](../pendientes/posicion-en-segundo-plano.md).
+  [pendientes/18-posicion-en-segundo-plano.md](../pendientes/18-posicion-en-segundo-plano.md).
 
 ## Descartado
 

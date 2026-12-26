@@ -19,7 +19,7 @@ flet-map 1.1.2: depende de flutter_map 8.3, y sus capas de teselas son `TileLaye
 ## Consecuencias
 
 - El proveedor de las teselas raster, y cómo el servidor entrega su URL, quedan sin decidir, en
-  [pendientes/flet-mapa-y-codigo-de-autorizacion.md](../pendientes/flet-mapa-y-codigo-de-autorizacion.md).
+  [pendientes/03-flet-mapa-y-codigo-de-autorizacion.md](../pendientes/03-flet-mapa-y-codigo-de-autorizacion.md).
 
 ## Descartado
 

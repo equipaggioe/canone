@@ -333,6 +333,8 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 - El valor de `type` va en snake_case, como los valores de un enum.
 - Un mensaje que el servidor no acepta recibe uno de `type` `error`, con su problem+json en `data`, y la conexión sigue.
 - Los esquemas de los mensajes van en `components` del `openapi.json`: los modelos del WebSocket se generan como los demás.
+- Lo que el usuario crea o cambia va por la API, como el mensaje de un chat o su lectura, y no por el WebSocket: ahí tiene sus reintentos, su problem+json y su lugar en el `openapi.json` ([Reintentos](#reintentos)). Por el WebSocket, el servidor avisa lo que cambió, y el cliente manda solo lo que no se guarda, como la señalización de una llamada.
+- Un cliente abre una sola conexión, que comparten sus pantallas y que no se cierra al pasar de una a otra: lo que llega mientras se mira otra pantalla no se pierde, y cada conexión ocupa un lugar de los del usuario.
 - Al perder la conexión, el cliente reconecta con espera exponencial y jitter, con hasta 30 segundos entre intentos, y vuelve a pedir el estado por REST. Lo que se envió mientras estaba desconectado no se repite.
 - Un cliente se conecta solo por `wss://` ([WebSocket Security, *Always Use WSS (WebSocket Secure)*](../fuentes/owasp/WebSocket_Security.md)).
 

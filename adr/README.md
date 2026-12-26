@@ -338,3 +338,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0331](0331-cada-servidor-declara-su-subida-mas-grande.md) | Cada servidor declara su subida más grande, y Caddy la deja pasar | «Caddy» de `despliegue.md` e `install.py` |
 | [0332](0332-el-stack-de-flutter-suma-la-posicion-los-avisos-locales-las-zonas-horarias-y-el-qr.md) | El stack de Flutter suma geolocator, flutter_local_notifications, timezone y barcode_widget | El bloque de Flutter de `stack.md` |
 | [0333](0333-el-dato-vivo-no-pasa-por-un-load.md) | El dato vivo no pasa por un `load` | «Carga de datos» de `sveltekit.md` |
+| [0334](0334-lo-que-el-usuario-cambia-va-por-la-api-y-un-cliente-abre-un-solo-websocket.md) | Lo que el usuario cambia va por la API, y un cliente abre un solo WebSocket | «WebSocket» de `transversal.md` |

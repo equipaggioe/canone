@@ -10,15 +10,15 @@ varias sesiones, y el plan para cerrarlo midiendo; se borra cuando canone escrib
 real de WhatsApp: sin huecos de más de 70 s, el plazo de contacto, con la solución más barata
 que lo logre.
 
-## Estado (verificado 2026-12-11)
+## Estado (verificado 2026-12-26)
 
 | Punto | Estado |
 | :--- | :--- |
 | Qué se transmite | Decidido y escrito en canone (ADR-0294, ADR-0295) y aplicado en banditore (ADR-0092, ADR-0093) |
-| Cómo se sigue transmitiendo en reposo | Sin decidir. Ninguna solución sin la exención de batería está medida |
-| Decisión del desarrollador | Probar primero sin la exención, como hacen Telegram y vettore, porque sería lo más barato. El push (FCM) queda aparte por ahora |
+| Cómo se sigue transmitiendo en reposo | Sin decidir. Hay corridas medidas con la sonda, pero no son equivalentes («Medido con la sonda»): falta repetirlas en las mismas condiciones |
+| Decisión del desarrollador | Probar primero sin la exención, como hacen Telegram y vettore, porque sería lo más barato. La forma de vettore se midió así el 2026-12-25, con huecos de 18 y 12 min en reposo profundo forzado. El push (FCM) queda aparte por ahora |
 | banditore mientras tanto | Sigue pidiendo la exención con el diálogo directo (su ADR-0043), lo único medido que funciona |
-| La prueba | Planeada, sin construir: falta lo que se le pidió al desarrollador (ver «Lo que falta para empezar») |
+| La prueba | A medias, en el S10e con `E:\Git\sonda-posicion`: falta la comparación equivalente y lo de «Lo que no se midió» |
 
 ## Lo medido
 
@@ -34,9 +34,37 @@ de banditore (hallazgos 1 y 2) y en su ADR-0043.
 | Con la exención pedida con el diálogo del sistema, 1 h en batería con la pantalla apagada | 61 posiciones, sin un hueco de más de 60 s |
 | Batería, 1 h de venta con la pantalla apagada | Con la exención, del 89 % al 81 %. Sin ella, del 100 % al 93 % en unos 45 min |
 
-**Lo que no se midió:** el teléfono en movimiento, un Android 14 o más nuevo, otra marca,
-vettore, Telegram y WhatsApp en reposo, y cuánta batería cuesta recibir todas las lecturas sin
-el filtro de distancia del sistema (lo pide el ADR-0295).
+### Medido con la sonda
+
+El 2026-12-25, en el mismo S10e, con `E:\Git\sonda-posicion`: una app con Flutter 3.50.1 y
+geolocator 14.2.0 que anota por separado las lecturas del GPS, los disparos de un `Timer` de 60 s y
+los envíos que llegan a la PC. «Como vettore» y «como banditore» copian su servicio y su forma de
+pedir la posición, no sus apps.
+
+| Corrida | Lecturas del GPS | `Timer` de 60 s | Envíos que llegan | Hueco mayor |
+| :--- | :--- | :--- | :--- | :--- |
+| Como vettore (servicio propio, sin *wakelock*, filtro nativo de 20 m), sin la exención, reposo profundo forzado, 30 min | 4, entregadas todas juntas al minuto 18 | 1 disparo | 5, todos en ese momento | **1088 s**, y otro de 720 s |
+| Como banditore (servicio de geolocator con *wakelock*, todas las lecturas), con la exención, reposo natural, 60 min | 592, con un hueco mayor de 8 s | 60 disparos | 64 | **60 s** |
+
+- **Las dos corridas no se comparan entre sí:** cambian a la vez la forma, la exención y el tipo de
+  reposo. No dicen si la forma de vettore serviría con la exención, ni si la de banditore aguanta el
+  reposo profundo. La comparación equivalente son las cuatro combinaciones de forma y exención, todas
+  en reposo profundo forzado y con la misma duración.
+- Con el teléfono despierto, la forma de vettore sí corrió: 2 lecturas, 1 disparo y 2 envíos en unos
+  75 s. Los huecos son del reposo.
+- La hora natural no pasó del reposo ligero (`light-idle` en `dumpsys deviceidle`): el profundo
+  todavía no había empezado al terminar. Ese mismo día el teléfono tardó cerca de hora y media en
+  entrar en él, en otro rato quieto.
+- La batería bajó del 95 % al 86 % en esa hora, con el GPS dando una lectura cada 6 s: es el costo
+  de recibirlas todas, más el del resto del teléfono.
+- Una corrida quedó descartada, con la exención y reposo profundo forzado: la sonda no llegó a
+  abrir el GPS ([comprobaciones/flutter.md](../comprobaciones/flutter.md)). Sus 28 latidos llegaron,
+  con huecos de hasta 74 s: con la exención hay red y corre el `Timer`, pero sin el *wakelock* del
+  servicio se atrasa más que los 70 s del contacto.
+
+**Lo que no se midió:** el reposo profundo con la exención y lecturas nuevas del GPS (el 2026-10-05
+se contaron latidos, que repiten la última posición), el teléfono en movimiento, un Android 14 o más
+nuevo, otra marca, y Telegram y WhatsApp en reposo.
 
 ## Lo que dicen las plataformas
 
@@ -107,7 +135,7 @@ no lo muestra ninguna medición conocida.
 | Permisos | Fina, aproximada, en segundo plano, servicio en primer plano y de ubicación, notificaciones, `WAKE_LOCK`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `ACCESS_BACKGROUND_LOCATION` |
 | Captura | Todas las lecturas cada 5 s, sin filtro de distancia; la app aplica los 20 m y el latido de 60 s (ADR-0093) | Filtro de distancia nativo de 20 m, piso de 10 s, latido de 60 s, con `hb` sin coordenadas («vivo, sin fix», su ADR-0032) |
 | Sin red | No acumula: el siguiente envío lleva la posición de ese momento | Guarda en disco y sube todo al volver la red |
-| En reposo | Medido: con la exención, sin huecos; sin ella, de 10 a 13 min | Sin medir. Sus docs marcan `LocationStreamService` como «sin verificar en teléfono real» |
+| En reposo | Medido: con la exención, sin huecos; sin ella, de 10 a 13 min | Medido con la sonda, con su misma forma: sin la exención y en reposo profundo forzado, huecos de 18 y 12 min; con ella, sin medir. Sus docs marcan `LocationStreamService` como «sin verificar en teléfono real» |
 
 Lo que resolvió el trabajo largo de vettore no es el reposo, sino que el rastreo arrancado por
 un push sobreviva con la app cerrada: el isolate del push moría y se llevaba el servicio de
@@ -127,9 +155,9 @@ navetta se nombraron como futuros usuarios de `LocationReporter`.
 
 | Opción | A favor | En contra | Estado |
 | :--- | :--- | :--- | :--- |
-| A. Solo el servicio en primer plano (Telegram, vettore) | No se pide nada al usuario ni a Play | En el S10e quieto, huecos de 10 a 13 min | Es la que el desarrollador quiere probar primero |
+| A. Solo el servicio en primer plano (Telegram, vettore) | No se pide nada al usuario ni a Play | En el S10e quieto, huecos de 12 y 18 min en reposo profundo forzado | Medida una vez |
 | B. Servicio con *wakelock* | Barato | En reposo Android lo desactiva (medido) | Se prueba como variante |
-| C. Servicio y exención con el diálogo directo (banditore) | Medida: sin huecos | Permiso restringido en Play, a justificar como «función principal» | Control de la prueba |
+| C. Servicio y exención con el diálogo directo (banditore) | Sin huecos en una hora de reposo ligero y, el 2026-10-05, en 10 min de profundo forzado, contando latidos | Permiso restringido en Play, a justificar como «función principal» | Falta en reposo profundo con lecturas nuevas |
 | D. Servicio y exención por la lista general de batería (OwnTracks, Traccar) | Sin el permiso restringido | El usuario tiene que encontrar la app en la lista | Propuesta sin confirmar |
 | E. Servicio y push de FCM cuando faltan 70 s de contacto | No pide la exención | Firebase en el servidor; el push sin notificación visible pierde prioridad en días; la ventana es corta y sin plazo; el GPS en reposo sin documentar; vettore no resolvió así su caso | Aparte por decisión del desarrollador; quizás como último recurso |
 | Alarmas que Android deja correr en reposo | — | Limitadas a una cada varios minutos | Descartada |
@@ -153,6 +181,9 @@ Hipótesis sin comprobar:
   el servicio siga vivo.
 
 ## Plan de medición
+
+De este plan se hicieron la variante A con reposo forzado (30 min) y la C con reposo natural (1 h). La
+B ya estaba medida desde el 2026-10-05.
 
 Una app de prueba propia, para aislar el mecanismo de los servidores y del resto de cada repo,
 con el mismo stack que banditore (Flutter y geolocator 14). Propuesta sin confirmar de cómo se
@@ -197,9 +228,8 @@ Aparte:
 
 ### La app de prueba se guarda
 
-Propuesta sin confirmar: la app, el receptor y el script que cuenta los huecos van en un repo
-propio, `E:\Git\sonda-posicion`, con git local y con remoto solo si el desarrollador lo quiere.
-No van en canone, que no es una aplicación, ni en el scratchpad de una sesión, que se borra.
+La app, el receptor y el guion que cuenta los huecos están en `E:\Git\sonda-posicion`, con git local
+y sin remoto. Su README dice cómo se corre.
 
 Se guardan porque la medición se va a repetir:
 
@@ -209,20 +239,6 @@ Se guardan porque la medición se va a repetir:
 | Con cada versión nueva de Android | Android cambia las reglas del reposo y del segundo plano |
 | En iOS, cuando haya un Mac | La misma prueba para la parte que hoy está sin probar |
 | Antes de cambiar la regla que salga de aquí | Para medir en vez de suponer |
-
-La alternativa es borrarla al terminar esta medición y rehacerla cuando haga falta.
-
-### Lo que falta para empezar
-
-Pedido al desarrollador el 2026-12-11, sin respuesta todavía:
-
-| # | Qué | Detalle |
-| :--- | :--- | :--- |
-| 1 | Dónde va la app de prueba | Ver «La app de prueba se guarda» |
-| 2 | Los teléfonos | Si sigue disponible el S10e y si hay uno con Android 14 o más nuevo, con modelo y versión |
-| 3 | La red | El teléfono y la PC en la misma Wi-Fi; Windows pide abrir el puerto del receptor la primera vez |
-| 4 | adb inalámbrico | El desarrollador lo empareja (Opciones de desarrollador → Depuración inalámbrica → Vincular con código) y pasa el código y el puerto. Por cable el teléfono carga y no entra en reposo. adb está en `D:\Android\platform-tools` |
-| 5 | WhatsApp y vettore | Dos teléfonos con WhatsApp. Para vettore, su servidor y dos cuentas, una que supervisa y otra supervisada |
 
 ## Qué hay que decidir con el resultado
 

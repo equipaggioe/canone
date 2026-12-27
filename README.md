@@ -31,6 +31,7 @@ Canone distingue entre convenciones generales y convenciones específicas de cad
 | Instalar o cambiar la máquina de una aplicación | [despliegue.md](plataformas/despliegue.md) |
 | Instalar o cambiar un runner propio | [runner.md](plataformas/runner.md) |
 | Preparar o cambiar la máquina de pruebas | [pruebas.md](plataformas/pruebas.md) |
+| Revisar un repositorio contra Canone | [Revisión de un repositorio](#revisión-de-un-repositorio), y la página que se revisa |
 | Trabajar en Canone | [principios.md](principios.md), salvo lo que dice que es de una aplicación, este README, [plataformas/README.md](plataformas/README.md), [fuentes/README.md](fuentes/README.md), [plantilla/README.md](plantilla/README.md), [adr/README.md](adr/README.md) y [pendientes/](pendientes/) |
 
 [repositorio.md](repositorio.md), [documentacion.md](documentacion.md), [stack.md](stack.md) y las páginas de `plataformas/` son solo de las aplicaciones, y de las páginas, cada aplicación lee las de las tecnologías que usa.
@@ -91,6 +92,7 @@ El repositorio organiza sus convenciones, fuentes, decisiones, plantillas y herr
 | [scripts/bloqueo.py](scripts/bloqueo.py) | Escribe la lista de bloqueo de contraseñas de la plantilla del servidor desde la lista del NCSC de `fuentes/`. |
 | [scripts/copiar.py](scripts/copiar.py) | Copia a un repositorio los archivos de la plantilla que se copian sin editar y que le faltan o se separaron. |
 | [scripts/infra/](scripts/infra/) | Las pruebas de los programas de `plantilla/infra/`, de `plantilla/receiver/` y de `plantilla/scripts/java.py`. |
+| [scripts/revisar.py](scripts/revisar.py) | Registra en un repositorio lo que una persona o una IA revisó, y dice qué falta. [scripts/revisiones.py](scripts/revisiones.py) lee y guarda ese registro. |
 | [scripts/verificar.py](scripts/verificar.py) | Comprueba que los repositorios cumplan las convenciones verificables, y las páginas, la plantilla, los workflows y las comprobaciones de Canone. |
 | [.github/workflows/](.github/workflows/) | El CI de Canone: `fuentes.yml` corre `verificar.py --canone`; `infra.yml`, las pruebas de `scripts/infra/` y las del servidor de la plantilla, y `comprobaciones.yml`, las de `comprobaciones/`. |
 
@@ -117,7 +119,10 @@ Con `--json` escribe, en lugar de la lista, el estado de cada sección de cada p
 | `falta` | Hay un incumplimiento de esa sección, y ningún ADR lo nombra |
 | `aparta` | Un ADR aceptado nombra el incumplimiento o la sección |
 | `sigue` | Pasa lo que comprueba al menos una fila de «Cumplimiento». Las demás filas de la sección van en el detalle |
-| `sin_comprobar` | Le aplica, y ninguna herramienta la mira en el repositorio |
+| `dice_que_falta` | Según una revisión, le falta |
+| `dice_que_sigue` | Según una revisión, la sigue, y ninguna herramienta lo comprueba |
+| `por_revisar` | La revisión que había ya no vale: cambió la convención o un archivo que se miró |
+| `sin_comprobar` | Le aplica, y nadie la mira en el repositorio |
 | `no_aplica` | El repositorio no tiene la pieza de la página |
 
 Cada detalle lleva en `citas` un fragmento de cada convención de la que habla, el de su fila de «Cumplimiento», para saber el estado de cada una. Sin citas, habla de la sección entera.
@@ -127,6 +132,25 @@ Una prueba canónica, una regla de ruff o un paso del CI valen porque el reposit
 ```bash
 python scripts/verificar.py --repo ../<repo> --json
 ```
+
+### Revisión de un repositorio
+
+Lo que ninguna herramienta comprueba lo puede revisar una persona o una IA. `scripts/revisar.py` no revisa: dice qué falta, y valida y guarda lo que encontraron en `.canone/revisiones.json` del repositorio, que va en git. Una revisión es una opinión con fecha: `verificar.py --json` la muestra aparte de lo comprobado, y nunca hace fallar el CI.
+
+```bash
+python scripts/revisar.py ../<repo>                                 # cuántas faltan, por página
+python scripts/revisar.py ../<repo> --pagina fastapi.md             # cuáles, con su texto
+python scripts/revisar.py ../<repo> --registrar hallazgos.json      # lo que revisó una persona
+python scripts/revisar.py ../<repo> --registrar - --ia "<modelo>"   # lo que revisó una IA, por stdin
+```
+
+- Una IA revisa una página a la vez y registra juntos sus hallazgos. Otra conversación sigue con lo que falta.
+- Dice «sigue» solo con el fragmento del archivo donde lo vio, y «falta» con su nota y los archivos que miró. Lo que no pudo determinar es `indeterminada`.
+- Si mira solo una parte del código donde la convención rige, la nota lo dice.
+- Un repositorio se aparta de una convención solo con un ADR: una revisión no lo puede decir.
+- El formato de la lista está al comienzo de [scripts/revisar.py](scripts/revisar.py).
+
+### Canone
 
 Con `--canone` comprueba Canone:
 

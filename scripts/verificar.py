@@ -40,6 +40,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import NamedTuple
 
+import revisiones
+
 CANONE = Path(__file__).resolve().parent.parent
 PLANTILLA = CANONE / "plantilla"
 PAGINAS = {pagina.name for pagina in (CANONE / "plataformas").glob("*.md")}
@@ -2496,6 +2498,12 @@ def desconocidas(repo: Path) -> list[str]:
 
 # README.md, «Verificación»: el estado de cada sección de cada página en un repositorio.
 SIGUE, FALTA, APARTA, SIN_COMPROBAR, NO_APLICA = "sigue", "falta", "aparta", "sin_comprobar", "no_aplica"
+# Lo que dice una revisión, y no este script (scripts/revisar.py).
+DICE_SIGUE, DICE_FALTA, POR_REVISAR = "dice_que_sigue", "dice_que_falta", "por_revisar"
+REVISADO = {
+    revisiones.SIGUE: DICE_SIGUE, revisiones.FALTA: DICE_FALTA,
+    revisiones.NO_APLICA: NO_APLICA, revisiones.INDETERMINADA: SIN_COMPROBAR,
+}
 GENERALES = ("principios.md", "repositorio.md", "documentacion.md", "stack.md")
 # Las de una máquina: no son de ningún repositorio.
 DE_MAQUINA = {"nat.md", "runner.md", "pruebas.md"}
@@ -2633,6 +2641,10 @@ CONDICIONES = {
 }
 
 
+# despliegue.md: lo que hacen install.py, deploy.py y los demás no es de cada repositorio.
+DE_CANONE = "lo hacen los programas de canone, y canone lo prueba"
+
+
 class Revisor:
     """Dice si la herramienta de una fila de «Cumplimiento» comprueba el repositorio.
 
@@ -2650,6 +2662,8 @@ class Revisor:
 
     def fila(self, pagina: str, seccion: str, herramienta: str) -> tuple[str, str]:
         """Devuelve el estado de la fila y, si no la sigue, por qué."""
+        if pagina == "despliegue.md" and "infra" in herramienta:
+            return SIN_COMPROBAR, DE_CANONE
         motivos = [
             motivo
             for motivo in (self.script(pagina, seccion, herramienta), self.pruebas(herramienta), self.reglas(pagina, herramienta), self.pasos(herramienta))
@@ -2744,6 +2758,41 @@ class Revisor:
         return (SIGUE, "") if comandos else None
 
 
+@functools.cache
+def convenciones_de(nombre: str) -> list[revisiones.Convencion]:
+    """Devuelve las convenciones de una página, por su nombre."""
+    pagina = nombre if nombre in GENERALES else f"plataformas/{nombre}"
+    return revisiones.convenciones(pagina, ruta_pagina(nombre).read_text(encoding="utf-8"))
+
+
+def revisadas(repo: Path) -> dict[tuple[str, str], list[dict[str, object]]]:
+    """Devuelve el detalle de cada revisión del repositorio, por página y sección."""
+    registradas = revisiones.cargar(repo)
+    if not registradas:
+        return {}
+    todas = [c for nombre in (*GENERALES, *sorted(PAGINAS - {"README.md"})) for c in convenciones_de(nombre)]
+    detalles: dict[tuple[str, str], list[dict[str, object]]] = {}
+    for revision in registradas:
+        convencion, misma = revisiones.ubicar(revision, todas)
+        if convencion is None:
+            continue
+        nombre = Path(convencion.pagina).name
+        motivo = revisiones.vencida(repo, revision, misma)
+        detalles.setdefault((nombre, convencion.seccion), []).append({
+            "estado": POR_REVISAR if motivo else REVISADO[revision["estado"]],
+            "texto": revision["nota"],
+            "motivo": motivo,
+            "citas": (revisiones.citar(convencion, convenciones_de(nombre)),),
+            "revision": {
+                "estado": revision["estado"], "autor": revision["autor"], "ia": revision["ia"],
+                "fecha": revision["fecha"], "evidencia": revision["evidencia"],
+                "archivos": sorted(revision["archivos"]), "comprobable": revision["comprobable"],
+                "vencida": bool(motivo),
+            },
+        })
+    return detalles
+
+
 def citas_de(falla: Falla) -> tuple[str, ...]:
     """Devuelve las convenciones de un incumplimiento, o ninguna si no se sabe cuál es.
 
@@ -2783,6 +2832,7 @@ def estados(repo: Path, fallas: list[str], apartados: dict[str, str], variables:
         por_seccion.setdefault((falla.pagina, falla.seccion), []).append(falla)
     impedidas = {lugar_: falla for falla in fallas for lugar_ in falla.impide}
     enteras = apartadas(repo)
+    de_revision = revisadas(repo)
     salida: list[dict[str, object]] = []
     for pagina in (*GENERALES, *sorted(PAGINAS - {"README.md"})):
         filas = filas_cumplimiento(pagina)
@@ -2814,13 +2864,16 @@ def estados(repo: Path, fallas: list[str], apartados: dict[str, str], variables:
                     if imprecisa:
                         estado, motivo = SIN_COMPROBAR, imprecisa
                 detalles.append({"estado": estado, "texto": fila.convencion, "motivo": motivo, "citas": fila.citas})
+            if aplica:
+                detalles.extend(de_revision.get((pagina, seccion), []))
             hallados = {detalle["estado"] for detalle in detalles}
             if not aplica and not hallados & {FALTA, APARTA}:
                 estado = NO_APLICA
-            elif hallados == {NO_APLICA}:
+            elif detalles and all(d["estado"] == NO_APLICA and "revision" not in d for d in detalles):
                 estado = NO_APLICA
             else:
-                estado = next((e for e in (FALTA, APARTA, SIGUE) if e in hallados), SIN_COMPROBAR)
+                orden = (FALTA, APARTA, DICE_FALTA, SIGUE, DICE_SIGUE, POR_REVISAR)
+                estado = next((e for e in orden if e in hallados), SIN_COMPROBAR)
             salida.append({
                 "pagina": pagina if pagina in GENERALES else f"plataformas/{pagina}",
                 "seccion": seccion,
@@ -2828,6 +2881,37 @@ def estados(repo: Path, fallas: list[str], apartados: dict[str, str], variables:
                 "detalles": detalles,
             })
     return salida
+
+
+def incumplimientos(
+    repo: Path, tag: str | None = None, dadas: str | None = None, publico: bool = False
+) -> tuple[list[str], list[str], dict[str, str]]:
+    """Devuelve lo que falla, lo que de eso cuenta y lo que un ADR aparta. `dadas` son las variables, en JSON."""
+    fallas = revisar(repo)
+    fallas += version_del_repositorio(repo, tag)
+    variables = json.loads(dadas) if dadas is not None else {}
+    fallas += declarado(repo, variables)
+    if dadas is not None:
+        fallas += variables_release(repo, variables)
+        fallas += variables_runner(repo, variables, publico)
+    fallas += desconocidas(repo)
+    apartados = desviaciones(repo)
+    if dadas is None:
+        # Sin las variables no se comprueban: el ADR que se aparta de una no sobra.
+        apartados = {texto: adr for texto, adr in apartados.items() if not VARIABLE.search(texto) or texto in fallas}
+    cuentan = [falla for falla in fallas if falla not in apartados] + [
+        Falla("`adr/`", f"documentacion.md: docs/adr/{adr} se aparta de «{incumplimiento}», que no es un incumplimiento")
+        for incumplimiento, adr in apartados.items()
+        if incumplimiento not in fallas
+    ]
+    return fallas, cuentan, apartados
+
+
+def examinar(repo: Path, tag: str | None = None, dadas: str | None = None, publico: bool = False) -> dict[str, object]:
+    """Devuelve lo que --json escribe de un repositorio."""
+    fallas, cuentan, apartados = incumplimientos(repo, tag, dadas, publico)
+    vistas = fallas + [falla for falla in cuentan if falla not in fallas]
+    return {"repo": repo.resolve().name, "secciones": estados(repo, vistas, apartados, dadas is not None)}
 
 
 def main() -> int:
@@ -2885,31 +2969,11 @@ def main() -> int:
     total = 0
     informe = []
     for repo in repos:
-        fallas = revisar(repo)
-        fallas += version_del_repositorio(repo, args.tag)
-        variables = json.loads(args.variables) if args.variables is not None else {}
-        fallas += declarado(repo, variables)
-        if args.variables is not None:
-            fallas += variables_release(repo, variables)
-            fallas += variables_runner(repo, variables, args.publico)
-        fallas += desconocidas(repo)
-        apartados = desviaciones(repo)
-        if args.variables is None:
-            # Sin las variables no se comprueban: el ADR que se aparta de una no sobra.
-            apartados = {texto: adr for texto, adr in apartados.items() if not VARIABLE.search(texto) or texto in fallas}
-        cuentan = [falla for falla in fallas if falla not in apartados] + [
-            Falla("`adr/`", f"documentacion.md: docs/adr/{adr} se aparta de «{incumplimiento}», que no es un incumplimiento")
-            for incumplimiento, adr in apartados.items()
-            if incumplimiento not in fallas
-        ]
-        total += len(cuentan)
         if args.json:
-            vistas = fallas + [falla for falla in cuentan if falla not in fallas]
-            informe.append({
-                "repo": repo.resolve().name,
-                "secciones": estados(repo, vistas, apartados, args.variables is not None),
-            })
+            informe.append(examinar(repo, args.tag, args.variables, args.publico))
             continue
+        fallas, cuentan, apartados = incumplimientos(repo, args.tag, args.variables, args.publico)
+        total += len(cuentan)
         print(f"\n{repo.name}: {len(cuentan)} incumplimientos")
         for falla in cuentan:
             print(f"  - {falla}")

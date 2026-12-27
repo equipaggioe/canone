@@ -40,14 +40,10 @@ class PhoneView(Schema):
 
 
 class AccountView(Schema):
-    """The account of the session, and its authenticators.
-
-    email_invalid says that its email bounced: it gets no more.
-    """
+    """The account of the session, and its authenticators."""
 
     id: UUID
     email: str | None
-    email_invalid: bool
     phone: PhoneView | None
     role: Role
     created_at: Timestamp

@@ -533,9 +533,7 @@ async def test_account_shows_its_authenticators_and_which_are_disabled(
     response = await client.get("/api/account", headers=bearer(app_tokens))
     assert response.status_code == 200
     shown = response.json()
-    fields = {"id", "email", "emailInvalid", "phone", "role", "createdAt", "password"}
-    assert set(shown) == fields
-    assert shown["emailInvalid"] is False
+    assert set(shown) == {"id", "email", "phone", "role", "createdAt", "password"}
     assert (shown["id"], shown["email"], shown["role"]) == (str(account.id), EMAIL, "user")
     assert set(shown["phone"]) == {"number", "changedAt", "disabledAt"}
     assert (shown["phone"]["number"], shown["phone"]["disabledAt"] is None) == (PHONE, False)

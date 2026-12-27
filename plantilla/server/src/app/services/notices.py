@@ -1,6 +1,5 @@
 """The notices to the holder of an account, to every address."""
 
-from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from functools import partial
@@ -167,9 +166,8 @@ async def notify(
 
     The previous email or phone of a change is notified too. An email or
     an SMS that does not go out fails the request, and with it the
-    change it tells (fastapi.md, «Correo y SMS»), unless the email is of
-    an address that bounced: the holder could not even change it. The
-    push goes after the commit.
+    change it tells (fastapi.md, «Correo y SMS»); the push goes after
+    the commit.
     """
     written = content(account.language, notice, name)
     text = written.body
@@ -179,6 +177,5 @@ async def notify(
         if address.startswith("+"):
             await deliveries.sms(address, text, expires)
         else:
-            with suppress(deliveries.InvalidAddressError):
-                await deliveries.email(address, written.title, text, f"<p>{escape(text)}</p>")
+            await deliveries.email(address, written.title, text, f"<p>{escape(text)}</p>")
     await push.later(session, account.id, partial(content, notice=notice, name=name))

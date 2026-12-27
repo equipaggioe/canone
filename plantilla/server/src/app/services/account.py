@@ -27,7 +27,6 @@ from app.services import (
     authenticators,
     cleanup,
     codes,
-    deliveries,
     events,
     held_addresses,
     limits,
@@ -93,7 +92,6 @@ async def view(session: AsyncSession, account: Account) -> AccountView:
     return AccountView(
         id=account.id,
         email=account.email,
-        email_invalid=account.email is not None and await deliveries.invalid(account.email),
         phone=phone,
         role=account.role,
         created_at=account.created_at,

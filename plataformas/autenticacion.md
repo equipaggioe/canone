@@ -122,7 +122,7 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - Registrarse no avisa: la passkey se vincula a una cuenta que acaba de nacer.
 - El correo y el teléfono se cambian desde una sesión abierta, con un código enviado al nuevo, y el viejo recibe un aviso.
 - El titular ve en la app cada intento fallido y cada autenticador deshabilitado.
-- `GET /api/account` responde la cuenta: su correo, si rebotó, su teléfono, su rol, su creación, y cuándo cambió y cuándo se deshabilitó la contraseña o el teléfono.
+- `GET /api/account` responde la cuenta: su correo, su teléfono, su rol, su creación, y cuándo cambió y cuándo se deshabilitó la contraseña o el teléfono.
 - `GET /api/account/failures` responde los intentos fallidos de la cuenta en `event_log`, del más nuevo al más viejo: los `authn_login_fail` y los `authn_token_reuse`, cada uno con su hora, la credencial que falló, el id de la passkey si fue una, la IP y el user agent.
 - Volver a habilitar un autenticador pone en cero sus fallos. Uno que no está deshabilitado queda como está.
 - La contraseña se vuelve a habilitar al cambiarla o al restablecerla.

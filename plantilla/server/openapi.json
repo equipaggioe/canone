@@ -6387,10 +6387,6 @@
             ],
             "title": "Email"
           },
-          "emailInvalid": {
-            "type": "boolean",
-            "title": "Emailinvalid"
-          },
           "phone": {
             "anyOf": [
               {
@@ -6425,14 +6421,13 @@
         "required": [
           "id",
           "email",
-          "emailInvalid",
           "phone",
           "role",
           "createdAt",
           "password"
         ],
         "title": "AccountView",
-        "description": "The account of the session, and its authenticators.\n\nemail_invalid says that its email bounced: it gets no more."
+        "description": "The account of the session, and its authenticators."
       },
       "Address": {
         "type": "string",

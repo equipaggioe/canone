@@ -330,16 +330,16 @@ Página: [repositorio.md](repositorio.md#ci). Los contenedores corresponden a De
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| Python, Node, Flutter y el JDK, en los workflows de cada repositorio | [scripts/verificar.py](scripts/verificar.py) |
-| Las versiones de los paquetes de Python, FastAPI, Autenticación, PostgreSQL, Flet y Qt, en cada `pyproject.toml`, y sus extras, en el de cada pieza | [scripts/verificar.py](scripts/verificar.py) |
-| Las versiones de los paquetes de SvelteKit y la de pnpm, en cada `package.json` | [scripts/verificar.py](scripts/verificar.py) |
-| Las versiones de los paquetes de Flutter, en cada `pubspec.yaml`, y la de Dart, en el de cada pieza | [scripts/verificar.py](scripts/verificar.py) |
-| Gradle, AGP y Kotlin, en Android y en Flutter | [scripts/verificar.py](scripts/verificar.py) |
-| Las versiones de los plugins y las bibliotecas de Android, en `libs.versions.toml`, y las API de Android y ktlint, en `app/build.gradle.kts` | [scripts/verificar.py](scripts/verificar.py) |
-| La versión de uv, en cada `pyproject.toml` | [scripts/verificar.py](scripts/verificar.py) |
-| Las acciones y los contenedores de CI | [scripts/verificar.py](scripts/verificar.py) |
-| Que la plantilla y los scripts de Canone no declaran otra versión | `scripts/verificar.py --canone` en CI |
-| Una tecnología que está en dos bloques lleva la misma versión, salvo la fila que dice «en lugar de» | `scripts/verificar.py --canone` en CI |
-| La primera celda de una fila no empieza con un artículo | `scripts/verificar.py --canone` en CI |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Versiones | Python, Node, Flutter y el JDK, en los workflows de cada repositorio | [scripts/verificar.py](scripts/verificar.py) |
+| Versiones | Las versiones de los paquetes de Python, FastAPI, Autenticación, PostgreSQL, Flet y Qt, en cada `pyproject.toml`, y sus extras, en el de cada pieza | [scripts/verificar.py](scripts/verificar.py) |
+| Versiones | Las versiones de los paquetes de SvelteKit y la de pnpm, en cada `package.json` | [scripts/verificar.py](scripts/verificar.py) |
+| Versiones | Las versiones de los paquetes de Flutter, en cada `pubspec.yaml`, y la de Dart, en el de cada pieza | [scripts/verificar.py](scripts/verificar.py) |
+| Versiones | Gradle, AGP y Kotlin, en Android y en Flutter | [scripts/verificar.py](scripts/verificar.py) |
+| Versiones | Las versiones de los plugins y las bibliotecas de Android, en `libs.versions.toml`, y las API de Android y ktlint, en `app/build.gradle.kts` | [scripts/verificar.py](scripts/verificar.py) |
+| Versiones | La versión de uv, en cada `pyproject.toml` | [scripts/verificar.py](scripts/verificar.py) |
+| CI | Las acciones y los contenedores de CI | [scripts/verificar.py](scripts/verificar.py) |
+| Versiones | Que la plantilla y los scripts de Canone no declaran otra versión | `scripts/verificar.py --canone` en CI |
+| Versiones | Una tecnología que está en dos bloques lleva la misma versión, salvo la fila que dice «en lugar de» | `scripts/verificar.py --canone` en CI |
+| Versiones | La primera celda de una fila no empieza con un artículo | `scripts/verificar.py --canone` en CI |

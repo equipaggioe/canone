@@ -116,7 +116,7 @@ Cada alternativa con el motivo concreto. Evita que alguien vuelva a proponerla s
 
 Título mal: «Geocerca». Título bien: «La geocerca dispara por el estado que encuentra al armar».
 
-Un ADR que aparta al repositorio de una convención de Canone que `scripts/verificar.py` comprueba lleva en el encabezado una línea `- **Se aparta de:**` por cada incumplimiento, con el texto exacto que reporta `verificar.py` entre acentos graves. Solo cuenta en un ADR aceptado.
+Un ADR que aparta al repositorio de una convención de Canone lleva en el encabezado una línea `- **Se aparta de:**` por cada una. Si `scripts/verificar.py` la comprueba, la línea lleva el texto exacto del incumplimiento que reporta entre acentos graves. Si `verificar.py` no comprueba la convención, la línea nombra su página y su sección, como ``- **Se aparta de:** `transversal.md`, «Ubicación del dispositivo»``, y puede seguir con lo que hace distinto. Solo cuenta en un ADR aceptado.
 
 ## `planes/`
 
@@ -161,7 +161,7 @@ Lo borrado sigue en el historial de git (`git show <commit>^:docs/archivo.md`) s
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| `docs/` lleva solo `arquitectura/`, `adr/`, `planes/`, `referencia/` y su `README.md` | [scripts/verificar.py](scripts/verificar.py) |
-| Cada «Se aparta de» de un ADR aceptado nombra un incumplimiento que `verificar.py` reporta | [scripts/verificar.py](scripts/verificar.py) |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Cuatro carpetas y nada más | `docs/` lleva solo `arquitectura/`, `adr/`, `planes/`, `referencia/` y su `README.md` | [scripts/verificar.py](scripts/verificar.py) |
+| `adr/` | Cada «Se aparta de» de un ADR aceptado nombra un incumplimiento que `verificar.py` reporta, o una sección que existe | [scripts/verificar.py](scripts/verificar.py) |

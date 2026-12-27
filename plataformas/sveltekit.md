@@ -312,24 +312,24 @@ Estándar: [*Static site generation*](../fuentes/sveltekit/adapter-static.md) de
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| Las advertencias `a11y_*` | `svelte-check --fail-on-warnings` en CI |
-| Todo paquete que importa el código está declarado, y toda dependencia declarada se usa | `pnpm exec knip --dependencies` en CI |
-| `knip.json` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
-| `pnpm-workspace.yaml` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
-| `src/lib/version.ts` igual al de la plantilla, y el `+layout.svelte` raíz llama a `reloadOnNewVersion()` | [scripts/verificar.py](../scripts/verificar.py) |
-| Ningún `svelte-ignore` de una advertencia `a11y_*` | [scripts/verificar.py](../scripts/verificar.py) |
-| La misma versión de Playwright en todo `package.json` | [scripts/verificar.py](../scripts/verificar.py) |
-| pnpm en `packageManager`, y las versiones de [stack.md](../stack.md), exactas | [scripts/verificar.py](../scripts/verificar.py) |
-| Los tipos de la API salen de `server/openapi.json` | `pnpm api` en CI, antes de `svelte-check` |
-| El script `api`, y que `dev` y `check` lo corran primero | [scripts/verificar.py](../scripts/verificar.py) |
-| `includeIgnoreFile` en `eslint.config.js` y `pnpm-lock.yaml` en `.prettierignore` | [scripts/verificar.py](../scripts/verificar.py) |
-| El proxy de `/api` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
-| El modo `hash`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `style-src-attr 'unsafe-inline'` y `assetsInlineLimit: 0` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
-| `paths.base` de `web/`, `panel/` y `landing/` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
-| El aviso de privacidad y la baja de la cuenta, solo en la landing; un aviso por idioma de `project.inlang` en `src/lib/content/legal/<idioma>/`, servido en `/privacy`, y la baja con `DELETE /api/account`; y, aparte y sin contarla, la landing sin aviso | [scripts/verificar.py](../scripts/verificar.py) |
-| `script-src` sin `'strict-dynamic'` | La prueba de Playwright de cada página en CI, que falla con el `securitypolicyviolation` del `import()` bloqueado |
-| `separators: [':']` en `uno.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
-| Ni `$:`, `export let`, `$$props`, `$$restProps`, `on:`, `<slot>`, `<svelte:component>` ni `<svelte:self>` | `compilerOptions: { runes: true }` y `svelte-check --fail-on-warnings` en CI |
-| Ningún acceso dinámico al catálogo de mensajes, como `m[name]()` | `paraglide/no-dynamic-message-access` de ESLint en CI |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Accesibilidad | Las advertencias `a11y_*` | `svelte-check --fail-on-warnings` en CI |
+| Proyecto | Todo paquete que importa el código está declarado, y toda dependencia declarada se usa | `pnpm exec knip --dependencies` en CI |
+| Proyecto | `knip.json` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Proyecto | `pnpm-workspace.yaml` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Carga de datos | `src/lib/version.ts` igual al de la plantilla, y el `+layout.svelte` raíz llama a `reloadOnNewVersion()` | [scripts/verificar.py](../scripts/verificar.py) |
+| Accesibilidad | Ningún `svelte-ignore` de una advertencia `a11y_*` | [scripts/verificar.py](../scripts/verificar.py) |
+| Pruebas | La misma versión de Playwright en todo `package.json` | [scripts/verificar.py](../scripts/verificar.py) |
+| Proyecto | pnpm en `packageManager`, y las versiones de [stack.md](../stack.md), exactas | [scripts/verificar.py](../scripts/verificar.py) |
+| Carga de datos | Los tipos de la API salen de `server/openapi.json` | `pnpm api` en CI, antes de `svelte-check` |
+| Carga de datos | El script `api`, y que `dev` y `check` lo corran primero | [scripts/verificar.py](../scripts/verificar.py) |
+| Estilo | `includeIgnoreFile` en `eslint.config.js` y `pnpm-lock.yaml` en `.prettierignore` | [scripts/verificar.py](../scripts/verificar.py) |
+| Carga de datos | El proxy de `/api` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
+| CSP | El modo `hash`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `style-src-attr 'unsafe-inline'` y `assetsInlineLimit: 0` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
+| Entrega | `paths.base` de `web/`, `panel/` y `landing/` en `vite.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
+| Proyecto | El aviso de privacidad y la baja de la cuenta, solo en la landing; un aviso por idioma de `project.inlang` en `src/lib/content/legal/<idioma>/`, servido en `/privacy`, y la baja con `DELETE /api/account`; y, aparte y sin contarla, la landing sin aviso | [scripts/verificar.py](../scripts/verificar.py) |
+| CSP | `script-src` sin `'strict-dynamic'` | La prueba de Playwright de cada página en CI, que falla con el `securitypolicyviolation` del `import()` bloqueado |
+| Estilos | `separators: [':']` en `uno.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
+| Componentes | Ni `$:`, `export let`, `$$props`, `$$restProps`, `on:`, `<slot>`, `<svelte:component>` ni `<svelte:self>` | `compilerOptions: { runes: true }` y `svelte-check --fail-on-warnings` en CI |
+| Idiomas | Ningún acceso dinámico al catálogo de mensajes, como `m[name]()` | `paraglide/no-dynamic-message-access` de ESLint en CI |

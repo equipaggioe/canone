@@ -12,7 +12,7 @@ Canone está escrito para un asistente de IA: le dice con qué y cómo se constr
 
 Canone escribe decisiones: lo que tiene más de una forma que funciona. No escribe cómo funciona una tecnología, que el asistente ya sabe.
 
-Lo que Canone escribe rige, y una herramienta lo comprueba cuando puede. Un repositorio se aparta de una convención solo con un ADR propio, en `docs/adr/`, que identifica la convención y explica el motivo, y su `docs/arquitectura/` describe lo que hace en su lugar. Si `scripts/verificar.py` comprueba esa convención, el ADR nombra el incumplimiento en «Se aparta de» ([documentacion.md](documentacion.md#formato)), y `verificar.py` y `copiar.py` lo respetan.
+Lo que Canone escribe rige, y una herramienta lo comprueba cuando puede. Un repositorio se aparta de una convención solo con un ADR propio, en `docs/adr/`, que identifica la convención y explica el motivo, y su `docs/arquitectura/` describe lo que hace en su lugar. El ADR nombra en «Se aparta de» ([documentacion.md](documentacion.md#formato)) el incumplimiento, si `scripts/verificar.py` comprueba esa convención, y `verificar.py` y `copiar.py` lo respetan; si no la comprueba, nombra su página y su sección.
 
 Cada proyecto elige las tecnologías que utiliza y consulta únicamente las convenciones correspondientes. Canone responde a la pregunta «si se usa X, ¿cómo se usa?», sin convertir su catálogo en una lista de requisitos universales.
 
@@ -110,11 +110,28 @@ Para comprobar todos los repositorios dentro de un directorio:
 python scripts/verificar.py --todos ..
 ```
 
+Con `--json` escribe, en lugar de la lista, el estado de cada sección de cada página en cada repositorio, con lo que lo dice:
+
+| Estado | Cuándo |
+| :--- | :--- |
+| `falta` | Hay un incumplimiento de esa sección, y ningún ADR lo nombra |
+| `aparta` | Un ADR aceptado nombra el incumplimiento o la sección |
+| `sigue` | Pasa lo que comprueba al menos una fila de «Cumplimiento». Las demás filas de la sección van en el detalle |
+| `sin_comprobar` | Le aplica, y ninguna herramienta la mira en el repositorio |
+| `no_aplica` | El repositorio no tiene la pieza de la página |
+
+Una prueba canónica, una regla de ruff o un paso del CI valen porque el repositorio los tiene: `verificar.py` no los corre. Lo que pide las variables de GitHub queda sin comprobar si no recibe `--variables`. Con `--json`, un incumplimiento no lo hace fallar.
+
+```bash
+python scripts/verificar.py --repo ../<repo> --json
+```
+
 Con `--canone` comprueba Canone:
 
 - Los orígenes de `plataformas/` contra `fuentes/`.
 - Las versiones de la plantilla contra `stack.md`, y que una tecnología que está en dos bloques de `stack.md` lleve la misma versión.
 - Que la lista de bloqueo de la plantilla salga de la del NCSC, y sus colores, de `plantilla/brand/tokens/`.
+- Que cada fila de «Cumplimiento» nombre una sección de su página.
 - Que cada archivo de `plantilla/server/` esté en una lista de `verificar.py`, y que cada archivo de sus listas exista.
 - Que los workflows de Canone usen las acciones, los contenedores y las versiones de `stack.md`, y que sus scripts de `sh` no nieguen con `!` bajo `set -e`.
 - Que los proyectos de `comprobaciones/` declaren las versiones de `stack.md`. Lista aparte, sin contarlas, las filas de `comprobaciones/` que se comprobaron con otra versión.

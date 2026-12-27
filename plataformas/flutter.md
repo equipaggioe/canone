@@ -456,41 +456,41 @@ Contrato: [transversal.md](transversal.md#distribución).
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| Material de material_ui | `deprecated_member_use` de `dart analyze --fatal-infos` en CI |
-| `analysis_options.yaml` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
-| `API_BASE_URL` es el origen del servidor, sin ruta | La comprobación de la app al arrancar, con su prueba |
-| `swagger_parser.yaml` lleva en `generation` `serializer: freezed`, `http_client: http` y `response_mode: all_statuses` | [scripts/verificar.py](../scripts/verificar.py) |
-| La lista de flutter_lints, riverpod_lint y los tipos estrictos | `dart analyze --fatal-infos` en CI |
-| Las versiones exactas de Riverpod | [scripts/verificar.py](../scripts/verificar.py) |
-| Todo paquete que importa el código está declarado, y toda dependencia declarada se usa | `dart run dependency_validator` en CI |
-| Un `ProviderScope` o un `UncontrolledProviderScope` en la raíz del `runApp` | `missing_provider_scope` de riverpod_lint |
-| La PWA sin recursos de otro origen: `--no-web-resources-cdn`, `web/flutter_bootstrap.js`, `scripts/pwa.py` y el lector de mobile_scanner en la PWA | La CSP de `web/index.html`, que bloquea lo que llegue de otro origen |
-| `web/sw.js` y `web/flutter_bootstrap.js` de cada PWA, y `scripts/pwa.py`, son los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) y [scripts/copiar.py](../scripts/copiar.py) |
-| La ruta de `--base-href` en `release.yml` es `id`, `start_url` y `scope` del manifiesto, y `index.html` lleva la CSP con `default-src 'self'` y `style-src 'self' 'unsafe-inline'` | [scripts/verificar.py](../scripts/verificar.py) |
-| *DO format your code using `dart format`* | `dart format --output=none --set-exit-if-changed` en CI |
-| *DO use curly braces for all flow control statements* | `curly_braces_in_flow_control_structures` |
-| *PREFER using interpolation to compose strings and values*, *AVOID using curly braces in interpolation when not needed* y *AVOID using `Iterable.forEach()` with a function literal* | `prefer_interpolation_to_compose_strings`, `unnecessary_brace_in_string_interps` y `avoid_function_literals_in_foreach_calls` |
-| *DO follow a consistent rule for `var` and `final` on local variables*, con `final` | `prefer_final_locals` y `prefer_final_in_for_each` |
-| Las partes de *Usage* que nombra «Estilo» | `avoid_init_to_null`, `prefer_adjacent_string_concatenation`, `prefer_is_empty`, `prefer_is_not_empty`, `prefer_iterable_whereType`, `prefer_function_declarations_over_variables`, `unnecessary_lambdas`, `unnecessary_getters_setters`, `unnecessary_this`, `prefer_initializing_formals`, `empty_constructor_bodies`, `unnecessary_new` y `unnecessary_const` |
-| Ni `Map()` ni `Set()` sin nombre | `prefer_collection_literals` |
-| *AVOID writing incomplete generic types* | `strict-raw-types` |
-| *PREFER using function type syntax for parameters* | `use_function_type_syntax_for_parameters` |
-| *DO type annotate variables without initializers* | `prefer_typing_uninitialized_variables` |
-| *DON'T type annotate initializing formals*, *DON'T specify a return type for a setter* y *DON'T use the legacy typedef syntax* | `type_init_formals`, `avoid_return_types_on_setters` y `prefer_generic_function_type_aliases` |
-| *DON'T redundantly type annotate initialized local variables* y *DON'T annotate inferred parameter types on function expressions* | `omit_local_variable_types` y `avoid_types_on_closure_parameters` |
-| *DO annotate with `dynamic` instead of letting inference fail* | `strict-inference` y `strict_top_level_inference` |
-| Los tipos de retorno y de parámetro de una función que no es local y no sobrescribe a otra | `strict_top_level_inference` |
-| *DO use strings in `part of` directives*, *DON'T import libraries that are inside the `src` directory of another package* y *DON'T allow an import path to reach into or out of `lib`* | `use_string_in_part_of_directives`, `implementation_imports`, `avoid_relative_lib_imports` y el analizador, que no resuelve un import relativo que sale de `lib` |
-| *PREFER relative import paths* | `prefer_relative_imports` |
-| *DO place `dart:` imports before other imports*, *DO place `package:` imports before relative imports*, *DO specify exports in a separate section after all imports* y *DO sort sections alphabetically* | `directives_ordering` |
-| *DON'T explicitly name libraries* | `unnecessary_library_name` |
-| *PREFER using `lowerCamelCase` for constant names* | `constant_identifier_names` |
-| *DO name extensions using `UpperCamelCase`*, *DO name import prefixes using `lowercase_with_underscores`*, *DO name other identifiers using `lowerCamelCase`* y *DON'T use a leading underscore for identifiers that aren't private* | `camel_case_extensions`, `library_prefixes`, `non_constant_identifier_names`, `no_leading_underscores_for_local_identifiers` y `no_leading_underscores_for_library_prefixes` |
-| Las clases, los enums y los typedefs en `UpperCamelCase` | `camel_case_types` |
-| Los archivos `.dart` y el paquete en `lowercase_with_underscores` | `file_names` y `package_names` |
-| *AVOID returning `this` from methods just to enable a fluent interface* y *AVOID positional boolean parameters* | `avoid_returning_this` y `avoid_positional_boolean_parameters` |
-| *DO override `hashCode` if you override `==`*, *DON'T define a setter without a corresponding getter* y *DON'T make the parameter to `==` nullable* | `hash_and_equals`, `avoid_setters_without_getters` y el aviso `non_nullable_equals_parameter` del analizador |
-| Un `catch` sin `on` que no pasa lo que atrapa con `rethrow`, `Completer.completeError`, `Future.error` o `FlutterError.reportError` | `avoid_catches_without_on_clauses` |
-| *DO use `rethrow` to rethrow a caught exception* y *DON'T explicitly catch `Error` or types that implement it* | `use_rethrow_when_possible` y `avoid_catching_errors` |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Tema | Material de material_ui | `deprecated_member_use` de `dart analyze --fatal-infos` en CI |
+| Proyecto | `analysis_options.yaml` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| OpenAPI y clientes | `API_BASE_URL` es el origen del servidor, sin ruta | La comprobación de la app al arrancar, con su prueba |
+| OpenAPI y clientes | `swagger_parser.yaml` lleva en `generation` `serializer: freezed`, `http_client: http` y `response_mode: all_statuses` | [scripts/verificar.py](../scripts/verificar.py) |
+| Estilo | La lista de flutter_lints, riverpod_lint y los tipos estrictos | `dart analyze --fatal-infos` en CI |
+| Proyecto | Las versiones exactas de Riverpod | [scripts/verificar.py](../scripts/verificar.py) |
+| Proyecto | Todo paquete que importa el código está declarado, y toda dependencia declarada se usa | `dart run dependency_validator` en CI |
+| Estado | Un `ProviderScope` o un `UncontrolledProviderScope` en la raíz del `runApp` | `missing_provider_scope` de riverpod_lint |
+| Web | La PWA sin recursos de otro origen: `--no-web-resources-cdn`, `web/flutter_bootstrap.js`, `scripts/pwa.py` y el lector de mobile_scanner en la PWA | La CSP de `web/index.html`, que bloquea lo que llegue de otro origen |
+| Web | `web/sw.js` y `web/flutter_bootstrap.js` de cada PWA, y `scripts/pwa.py`, son los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) y [scripts/copiar.py](../scripts/copiar.py) |
+| Web | La ruta de `--base-href` en `release.yml` es `id`, `start_url` y `scope` del manifiesto, y `index.html` lleva la CSP con `default-src 'self'` y `style-src 'self' 'unsafe-inline'` | [scripts/verificar.py](../scripts/verificar.py) |
+| Estilo | *DO format your code using `dart format`* | `dart format --output=none --set-exit-if-changed` en CI |
+| Estilo | *DO use curly braces for all flow control statements* | `curly_braces_in_flow_control_structures` |
+| Estilo | *PREFER using interpolation to compose strings and values*, *AVOID using curly braces in interpolation when not needed* y *AVOID using `Iterable.forEach()` with a function literal* | `prefer_interpolation_to_compose_strings`, `unnecessary_brace_in_string_interps` y `avoid_function_literals_in_foreach_calls` |
+| Estilo | *DO follow a consistent rule for `var` and `final` on local variables*, con `final` | `prefer_final_locals` y `prefer_final_in_for_each` |
+| Estilo | Las partes de *Usage* que nombra «Estilo» | `avoid_init_to_null`, `prefer_adjacent_string_concatenation`, `prefer_is_empty`, `prefer_is_not_empty`, `prefer_iterable_whereType`, `prefer_function_declarations_over_variables`, `unnecessary_lambdas`, `unnecessary_getters_setters`, `unnecessary_this`, `prefer_initializing_formals`, `empty_constructor_bodies`, `unnecessary_new` y `unnecessary_const` |
+| Estilo | Ni `Map()` ni `Set()` sin nombre | `prefer_collection_literals` |
+| Tipos | *AVOID writing incomplete generic types* | `strict-raw-types` |
+| Tipos | *PREFER using function type syntax for parameters* | `use_function_type_syntax_for_parameters` |
+| Tipos | *DO type annotate variables without initializers* | `prefer_typing_uninitialized_variables` |
+| Tipos | *DON'T type annotate initializing formals*, *DON'T specify a return type for a setter* y *DON'T use the legacy typedef syntax* | `type_init_formals`, `avoid_return_types_on_setters` y `prefer_generic_function_type_aliases` |
+| Tipos | *DON'T redundantly type annotate initialized local variables* y *DON'T annotate inferred parameter types on function expressions* | `omit_local_variable_types` y `avoid_types_on_closure_parameters` |
+| Tipos | *DO annotate with `dynamic` instead of letting inference fail* | `strict-inference` y `strict_top_level_inference` |
+| Tipos | Los tipos de retorno y de parámetro de una función que no es local y no sobrescribe a otra | `strict_top_level_inference` |
+| Paquetes | *DO use strings in `part of` directives*, *DON'T import libraries that are inside the `src` directory of another package* y *DON'T allow an import path to reach into or out of `lib`* | `use_string_in_part_of_directives`, `implementation_imports`, `avoid_relative_lib_imports` y el analizador, que no resuelve un import relativo que sale de `lib` |
+| Paquetes | *PREFER relative import paths* | `prefer_relative_imports` |
+| Paquetes | *DO place `dart:` imports before other imports*, *DO place `package:` imports before relative imports*, *DO specify exports in a separate section after all imports* y *DO sort sections alphabetically* | `directives_ordering` |
+| Paquetes | *DON'T explicitly name libraries* | `unnecessary_library_name` |
+| Nombres | *PREFER using `lowerCamelCase` for constant names* | `constant_identifier_names` |
+| Nombres | *DO name extensions using `UpperCamelCase`*, *DO name import prefixes using `lowercase_with_underscores`*, *DO name other identifiers using `lowerCamelCase`* y *DON'T use a leading underscore for identifiers that aren't private* | `camel_case_extensions`, `library_prefixes`, `non_constant_identifier_names`, `no_leading_underscores_for_local_identifiers` y `no_leading_underscores_for_library_prefixes` |
+| Nombres | Las clases, los enums y los typedefs en `UpperCamelCase` | `camel_case_types` |
+| Nombres | Los archivos `.dart` y el paquete en `lowercase_with_underscores` | `file_names` y `package_names` |
+| Clases y funciones | *AVOID returning `this` from methods just to enable a fluent interface* y *AVOID positional boolean parameters* | `avoid_returning_this` y `avoid_positional_boolean_parameters` |
+| Clases y funciones | *DO override `hashCode` if you override `==`*, *DON'T define a setter without a corresponding getter* y *DON'T make the parameter to `==` nullable* | `hash_and_equals`, `avoid_setters_without_getters` y el aviso `non_nullable_equals_parameter` del analizador |
+| Excepciones | Un `catch` sin `on` que no pasa lo que atrapa con `rethrow`, `Completer.completeError`, `Future.error` o `FlutterError.reportError` | `avoid_catches_without_on_clauses` |
+| Excepciones | *DO use `rethrow` to rethrow a caught exception* y *DON'T explicitly catch `Error` or types that implement it* | `use_rethrow_when_possible` y `avoid_catching_errors` |

@@ -4,6 +4,7 @@
     python scripts/verificar.py --repo ../navetta
     python scripts/verificar.py --todos ..
     python scripts/verificar.py --canone
+    python scripts/verificar.py --repo ../navetta --json
 
 Con --canone comprueba las páginas, la plantilla, los workflows y las comprobaciones de canone, y
 lista aparte, sin contarlas, las filas de comprobaciones/ que están por volver a comprobarse.
@@ -15,6 +16,9 @@ Cada incumplimiento nombra el documento que escribe su regla. Falla con código 
 incumplimientos. Un incumplimiento que un ADR aceptado del repositorio nombra en «Se aparta de» se
 informa aparte y no cuenta (documentacion.md, «Formato»).
 
+Con --json escribe, en lugar de la lista, el estado de cada sección de cada página en el repositorio:
+si la sigue, le falta, se aparta, no le aplica o nadie la comprueba (README.md, «Verificación»).
+
 Cada comprobación es una función que devuelve la lista de sus incumplimientos. Las de un
 repositorio se llaman desde revisar(), y las de canone y las de las variables de GitHub, desde
 main(). El texto de un incumplimiento es el que un ADR cita en «Se aparta de»: si cambia, el ADR
@@ -24,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import importlib.util
 import json
 import re
@@ -41,6 +46,37 @@ PAGINAS = {pagina.name for pagina in (CANONE / "plataformas").glob("*.md")}
 # plataformas/README.md, «En desarrollo»: de una página que empieza con la nota no se exige nada.
 # Solo cuenta la nota anterior a la primera sección.
 NOTA = "> **En desarrollo; no se implementa"
+
+
+def ruta_pagina(nombre: str) -> Path:
+    """Devuelve el archivo de una página, de plataformas/ o de la raíz, por su nombre."""
+    return CANONE / "plataformas" / nombre if nombre in PAGINAS else CANONE / nombre
+
+
+@functools.cache
+def secciones(nombre: str) -> tuple[str, ...]:
+    """Devuelve los títulos ## de una página, sin «Cumplimiento» ni los de un bloque de código."""
+    texto = re.sub(r"(?ms)^```.*?^```", "", ruta_pagina(nombre).read_text(encoding="utf-8"))
+    return tuple(t.strip() for t in re.findall(r"^## (.+)$", texto, re.M) if t.strip() != "Cumplimiento")
+
+
+class Falla(str):
+    """Un incumplimiento: su texto, con la página y la sección que escriben la regla.
+
+    La página es la que nombra el texto, salvo la que se pasa. Una sección que no existe es un
+    error de este script, y no se calla.
+    """
+
+    pagina: str
+    seccion: str
+
+    def __new__(cls, seccion: str, texto: str, pagina: str = "") -> Falla:
+        falla = super().__new__(cls, texto)
+        falla.pagina = pagina or texto.split(":", 1)[0].rsplit("/", 1)[-1]
+        falla.seccion = seccion
+        if seccion not in secciones(falla.pagina):
+            raise ValueError(f"{falla.pagina} no tiene la sección «{seccion}»: {texto}")
+        return falla
 
 
 def vigentes() -> set[str]:
@@ -384,7 +420,7 @@ def negaciones(raiz: Path, archivos: list[str]) -> list[str]:
         for numero, linea in enumerate(texto.splitlines(), start=1):
             if NEGACION.match(linea):
                 fallas.append(
-                    f"repositorio.md: {rel}:{numero} niega con ! bajo set -e, y la línea nunca corta el script"
+                    Falla("Scripts de shell", f"repositorio.md: {rel}:{numero} niega con ! bajo set -e, y la línea nunca corta el script")
                 )
     return fallas
 
@@ -404,12 +440,12 @@ def nombres_largos(repo: Path) -> list[str]:
             try:
                 largos = nombres_python(texto, "schemas" in relativo.parts)
             except SyntaxError:
-                fallas.append(f"principios.md: {relativo.as_posix()} no se pudo leer como Python")
+                fallas.append(Falla("Nombres", f"principios.md: {relativo.as_posix()} no se pudo leer como Python"))
                 continue
         else:
             largos = nombres_otros(texto, sufijo)
         for linea, nombre, cuenta in largos:
-            fallas.append(f"principios.md: {relativo.as_posix()}:{linea} {nombre} tiene {cuenta} palabras")
+            fallas.append(Falla("Nombres", f"principios.md: {relativo.as_posix()}:{linea} {nombre} tiene {cuenta} palabras"))
     return fallas
 
 
@@ -443,7 +479,7 @@ def configuracion_con_repositorio(repo: Path) -> list[str]:
             if proyecto in nombre.upper().strip("_").split("_"):
                 linea = texto.count("\n", 0, coincidencia.start(1)) + 1
                 fallas.append(
-                    f"principios.md: {relativo.as_posix()}:{linea} {nombre} repite el nombre del repositorio"
+                    Falla("Nombres", f"principios.md: {relativo.as_posix()}:{linea} {nombre} repite el nombre del repositorio")
                 )
     return fallas
 
@@ -464,10 +500,10 @@ def colores_generados(repo: Path) -> list[str]:
     try:
         clientes = tokens.outputs(repo)
     except tokens.TokenError as error:
-        return [f"plataformas/transversal.md: {error}"]
+        return [Falla("Tema", f"plataformas/transversal.md: {error}")]
     if not clientes:
         return []
-    return [f"plataformas/transversal.md: {falla}" for falla in tokens.stale(repo)]
+    return [Falla("Tema", f"plataformas/transversal.md: {falla}") for falla in tokens.stale(repo)]
 
 
 def colores_plantilla() -> list[str]:
@@ -479,13 +515,49 @@ def colores_plantilla() -> list[str]:
     return []
 
 
+def lugar(canonico: Path, nombre: str) -> tuple[str, str]:
+    """Devuelve la página y la sección que piden un archivo que se copia sin editar."""
+    rel = canonico.relative_to(PLANTILLA)
+    if rel in CONTACTO:
+        return "fastapi.md", "Contacto"
+    if rel in OSCURO:
+        return "transversal.md", "Mapas"
+    ruta = rel.as_posix()
+    for inicio, pagina, seccion in (
+        (".gitattributes", "repositorio.md", "Archivos del raíz"),
+        ("scripts/services.py", "repositorio.md", "CI"),
+        ("scripts/release.py", "despliegue.md", "Versiones"),
+        ("scripts/play.py", "despliegue.md", "Versiones"),
+        ("scripts/apple.py", "despliegue.md", "Versiones"),
+        ("scripts/java.py", "java.md", "Proyecto"),
+        ("scripts/tokens.py", "transversal.md", "Tema"),
+        ("scripts/pwa.py", "flutter.md", "Web"),
+        ("packages/sms/", "flet.md", "Código por SMS"),
+        ("packages/passkey/", "autenticacion.md", "Passkeys"),
+        ("sveltekit/src/lib/version.ts", "sveltekit.md", "Carga de datos"),
+        ("sveltekit/", "sveltekit.md", "Proyecto"),
+        ("flutter/web/", "flutter.md", "Web"),
+        ("flutter/", "flutter.md", "Proyecto"),
+        ("qt/", "qt.md", "Proyecto"),
+        ("flet/", "flet.md", "Proyecto"),
+        ("server/", "fastapi.md", "Proyecto"),
+    ):
+        if ruta.startswith(inicio):
+            return pagina, seccion
+    if ruta.startswith("android/"):
+        # El wrapper de Gradle es también de la carpeta android/ de una app Flutter.
+        return "flutter.md" if "/android/" in nombre else "android.md", "Proyecto"
+    raise ValueError(f"ninguna sección pide plantilla/{ruta}")
+
+
 def comparar(copia: Path, canonico: Path, nombre: str) -> list[str]:
+    pagina, seccion = lugar(canonico, nombre)
     if not copia.exists():
-        return [f"plantilla/README.md: falta {nombre}"]
+        return [Falla(seccion, f"plantilla/README.md: falta {nombre}", pagina)]
     if normalizar(copia.read_text(encoding="utf-8")) != normalizar(
         canonico.read_text(encoding="utf-8")
     ):
-        return [f"plantilla/README.md: {nombre} no coincide con el canónico de canone"]
+        return [Falla(seccion, f"plantilla/README.md: {nombre} no coincide con el canónico de canone", pagina)]
     return []
 
 
@@ -535,11 +607,11 @@ def catalogos(repo: Path) -> list[str]:
     for idioma in sorted(idiomas):
         po = LOCALE / idioma / CATALOGO
         if not (repo / po).is_file():
-            fallas.append(f"plataformas/fastapi.md: falta {po.as_posix()}")
+            fallas.append(Falla("Idiomas", f"plataformas/fastapi.md: falta {po.as_posix()}"))
             continue
         hallados = textos(repo / po)
         fallas.extend(
-            f"plataformas/fastapi.md: {po.as_posix()} no traduce «{texto}»"
+            Falla("Idiomas", f"plataformas/fastapi.md: {po.as_posix()} no traduce «{texto}»")
             for texto in esperados
             if not hallados.get(texto)
         )
@@ -732,11 +804,11 @@ def versiones_bibliotecas(catalogo: Path, nombre: str) -> list[str]:
         if prefijos and version:
             esperada = BIBLIOTECAS[max(prefijos, key=len)]
             if version != esperada:
-                fallas.append(f"stack.md: {nombre} declara {modulo} {version}, no {esperada}")
+                fallas.append(Falla("Versiones", f"stack.md: {nombre} declara {modulo} {version}, no {esperada}"))
     for plugin, version in plugins_catalogo(catalogo).items():
         esperada = PLUGINS_OPCIONALES.get(plugin, version)
         if version != esperada:
-            fallas.append(f"stack.md: {nombre} declara {plugin} {version}, no {esperada}")
+            fallas.append(Falla("Versiones", f"stack.md: {nombre} declara {plugin} {version}, no {esperada}"))
     return fallas
 
 
@@ -754,7 +826,7 @@ def versiones_sdk(app: Path) -> list[str]:
         coincide = re.search(rf"\b{nivel}\s*=\s*(\d+)", texto)
         declarados[nivel] = coincide[1] if coincide else None
     return [
-        f"stack.md: {app.name}/app/build.gradle.kts declara {nombre} {declarados[nombre] or 'sin versión'}, no {version}"
+        Falla("Versiones", f"stack.md: {app.name}/app/build.gradle.kts declara {nombre} {declarados[nombre] or 'sin versión'}, no {version}")
         for nombre, version in SDK.items()
         if declarados[nombre] != version
     ]
@@ -767,7 +839,7 @@ def versiones_gradle(
     for plugin, version in plugins.items():
         if declarados.get(plugin) != version:
             fallas.append(
-                f"stack.md: {nombre} declara {plugin} {declarados.get(plugin, 'sin versión')}, no {version}"
+                Falla("Versiones", f"stack.md: {nombre} declara {plugin} {declarados.get(plugin, 'sin versión')}, no {version}")
             )
     return fallas
 
@@ -853,17 +925,17 @@ def vite_sveltekit(vite: Path) -> list[str]:
         re.search(rf"\btarget\s*:\s*{Q}http://localhost:8000{Q}", api)
         and re.search(r"\bws\s*:\s*true\b", api)
     ):
-        fallas.append(f"plataformas/sveltekit.md: {nombre}/vite.config.ts no manda /api al servidor")
+        fallas.append(Falla("Carga de datos", f"plataformas/sveltekit.md: {nombre}/vite.config.ts no manda /api al servidor"))
     csp = objeto(codigo, "csp")
     bloques = {"csp": csp, "directives": objeto(csp, "directives"), "build": objeto(codigo, "build")}
     for requisito, (bloque, patron) in CSP.items():
         if not re.search(patron, bloques[bloque]):
-            fallas.append(f"plataformas/sveltekit.md: {nombre}/vite.config.ts no fija {requisito}")
+            fallas.append(Falla("CSP", f"plataformas/sveltekit.md: {nombre}/vite.config.ts no fija {requisito}"))
     base = re.search(rf"\bbase\s*:\s*{Q}([^'\"]*){Q}", objeto(codigo, "paths"))
     esperada = BASES.get(nombre)
     if esperada is not None and (base.group(1) if base else "") != esperada:
         falta = f"no fija paths.base '{esperada}'" if esperada else "fija paths.base, y va en la raíz"
-        fallas.append(f"plataformas/sveltekit.md: {nombre}/vite.config.ts {falta}")
+        fallas.append(Falla("Entrega", f"plataformas/sveltekit.md: {nombre}/vite.config.ts {falta}"))
     return fallas
 
 
@@ -881,25 +953,25 @@ def legales(superficie: Path) -> list[str]:
     fallas = []
     if superficie.name != "landing":
         return [
-            f"plataformas/sveltekit.md: {relativo(archivo)} va en la landing"
+            Falla("Proyecto", f"plataformas/sveltekit.md: {relativo(archivo)} va en la landing")
             for archivo in [*avisos, privacy, baja]
             if archivo.exists()
         ]
     for aviso in avisos:
         if aviso.parent.parent != legal:
-            fallas.append(f"plataformas/sveltekit.md: {relativo(aviso)} no está en src/lib/content/legal/<idioma>/")
+            fallas.append(Falla("Proyecto", f"plataformas/sveltekit.md: {relativo(aviso)} no está en src/lib/content/legal/<idioma>/"))
     idiomas = {aviso.parent.name for aviso in avisos if aviso.parent.parent == legal}
     if idiomas or privacy.exists():
         ajustes = superficie / "project.inlang/settings.json"
         locales = set(json.loads(ajustes.read_text(encoding="utf-8")).get("locales", [])) if ajustes.exists() else set()
         for idioma in sorted(locales - idiomas):
-            fallas.append(f"plataformas/sveltekit.md: landing/ no tiene src/lib/content/legal/{idioma}/Privacy.svelte, el aviso de privacidad en {idioma}")
+            fallas.append(Falla("Proyecto", f"plataformas/sveltekit.md: landing/ no tiene src/lib/content/legal/{idioma}/Privacy.svelte, el aviso de privacidad en {idioma}"))
         for idioma in sorted(idiomas - locales):
-            fallas.append(f"plataformas/sveltekit.md: landing/src/lib/content/legal/{idioma}/ no es un idioma de project.inlang")
+            fallas.append(Falla("Proyecto", f"plataformas/sveltekit.md: landing/src/lib/content/legal/{idioma}/ no es un idioma de project.inlang"))
         if not privacy.exists():
-            fallas.append("plataformas/sveltekit.md: landing/ no sirve el aviso de privacidad en src/routes/privacy/+page.svelte")
+            fallas.append(Falla("Proyecto", "plataformas/sveltekit.md: landing/ no sirve el aviso de privacidad en src/routes/privacy/+page.svelte"))
     if baja.exists() and not re.search(rf"\bDELETE\s*\(\s*{Q}/api/account{Q}", sin_comentarios(baja.read_text(encoding="utf-8"))):
-        fallas.append("plataformas/sveltekit.md: landing/src/routes/delete-account/+page.svelte no borra la cuenta con DELETE /api/account")
+        fallas.append(Falla("Proyecto", "plataformas/sveltekit.md: landing/src/routes/delete-account/+page.svelte no borra la cuenta con DELETE /api/account"))
     return fallas
 
 
@@ -909,7 +981,7 @@ def recomendaciones(repo: Path) -> list[str]:
     landing = repo / "landing"
     # sveltekit.md, «Proyecto»: la landing debería llevar un aviso de privacidad.
     if (landing / "package.json").exists() and not any((landing / "src").rglob("Privacy.svelte")):
-        faltan.append("plataformas/sveltekit.md: landing/ no tiene un aviso de privacidad")
+        faltan.append(Falla("Proyecto", "plataformas/sveltekit.md: landing/ no tiene un aviso de privacidad"))
     return faltan
 
 
@@ -924,7 +996,7 @@ def versiones_playwright(repo: Path) -> list[str]:
         for paquete in ("playwright", "@playwright/test"):
             if paquete in deps and deps[paquete] != PLAYWRIGHT:
                 fallas.append(
-                    f"stack.md: {relativo.as_posix()} declara {paquete} {deps[paquete]}, no {PLAYWRIGHT}"
+                    Falla("Versiones", f"stack.md: {relativo.as_posix()} declara {paquete} {deps[paquete]}, no {PLAYWRIGHT}")
                 )
     return fallas
 
@@ -943,9 +1015,9 @@ def versiones_uv(repo: Path) -> list[str]:
         datos = tomllib.loads((repo / relativo).read_text(encoding="utf-8"))
         declarada = datos.get("tool", {}).get("uv", {}).get("required-version")
         if declarada is None:
-            fallas.append(f"plataformas/python.md: {relativo.as_posix()} no declara required-version")
+            fallas.append(Falla("Proyecto", f"plataformas/python.md: {relativo.as_posix()} no declara required-version"))
         elif declarada != f"=={UV}":
-            fallas.append(f"stack.md: {relativo.as_posix()} declara uv {declarada}, no =={UV}")
+            fallas.append(Falla("Versiones", f"stack.md: {relativo.as_posix()} declara uv {declarada}, no =={UV}"))
     return fallas
 
 
@@ -1023,19 +1095,19 @@ def runner_propio(repo: Path) -> list[str]:
             continue
         texto = ruta.read_text(encoding="utf-8")
         if SERVICIOS.search(texto):
-            fallas.append(f"repositorio.md: {nombre} usa services:, que un runner propio no tiene")
+            fallas.append(Falla("CI", f"repositorio.md: {nombre} usa services:, que un runner propio no tiene"))
         for numero, paso in pasos(texto):
             # playwright install --with-deps instala con sudo.
             if re.search(r"\bsudo\b|--with-deps", paso) and "runner.environment == 'github-hosted'" not in paso:
                 fallas.append(
-                    f"repositorio.md: el paso de {nombre}:{numero} usa sudo sin "
-                    "if: runner.environment == 'github-hosted'"
+                    Falla("CI", f"repositorio.md: el paso de {nombre}:{numero} usa sudo sin "
+                    "if: runner.environment == 'github-hosted'")
                 )
             # runner.md, «Máquina»: el runner propio tiene el Python de su sistema.
             if "actions/setup-python@" in paso and "runner.environment == 'github-hosted'" not in paso:
                 fallas.append(
-                    f"repositorio.md: el paso de {nombre}:{numero} usa setup-python sin "
-                    "if: runner.environment == 'github-hosted'"
+                    Falla("CI", f"repositorio.md: el paso de {nombre}:{numero} usa setup-python sin "
+                    "if: runner.environment == 'github-hosted'")
                 )
         for job, cuerpo in jobs(texto).items():
             if re.search(r"^    uses:", cuerpo, re.M):
@@ -1044,21 +1116,21 @@ def runner_propio(repo: Path) -> list[str]:
             titulo = re.search(r"^    name:\s*(.+?)\s*$", cuerpo, re.M)
             if job not in plantilla and (titulo is None or "${{" in titulo[1]):
                 fallas.append(
-                    f"repositorio.md: el job {job} de {nombre} no es de la plantilla y no lleva name:, "
-                    "que dice lo que hace"
+                    Falla("CI", f"repositorio.md: el job {job} de {nombre} no es de la plantilla y no lleva name:, "
+                    "que dice lo que hace")
                 )
             runs_on = re.search(r"^    runs-on:\s*(.+?)\s*$", cuerpo, re.M)
             esperado = f"${{{{ fromJSON(vars.{variable_runner(job)}) }}}}"
             if runs_on is None or runs_on[1] not in (esperado, MATRIZ):
-                fallas.append(f"repositorio.md: el job {job} de {nombre} no lleva runs-on: {esperado}")
+                fallas.append(Falla("CI", f"repositorio.md: el job {job} de {nombre} no lleva runs-on: {esperado}"))
             # Un contenedor corre solo en GitHub: el runner propio no tiene Docker.
             contenedor = re.search(r"^    container:\s*(.+?)\s*$", cuerpo, re.M)
             variable = variable_runner(job)
             condicional = rf"\$\{{\{{ startsWith\(vars\.{variable}, '\"'\) && '[\w./:-]+' \|\| '' \}}\}}"
             if contenedor and not re.fullmatch(condicional, contenedor[1]):
                 fallas.append(
-                    f"repositorio.md: el contenedor del job {job} de {nombre} no corre solo en GitHub, "
-                    f"con startsWith(vars.{variable}, '\"')"
+                    Falla("CI", f"repositorio.md: el contenedor del job {job} de {nombre} no corre solo en GitHub, "
+                    f"con startsWith(vars.{variable}, '\"')")
                 )
     return fallas
 
@@ -1078,7 +1150,7 @@ def configuracion_suelta(repo: Path) -> list[str]:
         for nombre in SUELTOS:
             if (repo / relativo.parent / nombre).exists():
                 suelto = (relativo.parent / nombre).as_posix()
-                fallas.append(f"plataformas/python.md: {suelto}; va en pyproject.toml")
+                fallas.append(Falla("Proyecto", f"plataformas/python.md: {suelto}; va en pyproject.toml"))
     return fallas
 
 
@@ -1247,25 +1319,25 @@ def versiones_pyproject(repo: Path, paginas: set[str]) -> list[str]:
                 esperado = FLET.get(nombre, esperado)
             if declarado != esperado:
                 fallas.append(
-                    f"stack.md: {relativo.as_posix()} declara {nombre}{declarado}, no {esperado}"
+                    Falla("Versiones", f"stack.md: {relativo.as_posix()} declara {nombre}{declarado}, no {esperado}")
                 )
         # Solo la pieza: un paquete de packages/ usa lo que le da la pieza que lo instala.
         if len(relativo.parts) == 2:
             for nombre, extras in EXTRAS.items():
                 if nombre in declarados and nombre in versiones and not extras <= declarados[nombre]:
                     faltan = ", ".join(sorted(extras - declarados[nombre]))
-                    fallas.append(f"stack.md: {relativo.as_posix()} declara {nombre} sin el extra {faltan}")
+                    fallas.append(Falla("Versiones", f"stack.md: {relativo.as_posix()} declara {nombre} sin el extra {faltan}"))
     return fallas
 
 
 def versiones_package(superficie: Path, datos: dict, deps: dict[str, str]) -> list[str]:
     fallas = []
     if not re.fullmatch(rf"pnpm@{re.escape(PNPM)}(\+\S+)?", datos.get("packageManager", "")):
-        fallas.append(f"stack.md: {superficie.name}/package.json no declara pnpm@{PNPM}")
+        fallas.append(Falla("Versiones", f"stack.md: {superficie.name}/package.json no declara pnpm@{PNPM}"))
     for paquete, version in NPM.items():
         if paquete in deps and deps[paquete] != version:
             fallas.append(
-                f"stack.md: {superficie.name}/ declara {paquete} {deps[paquete]}, no {version}"
+                Falla("Versiones", f"stack.md: {superficie.name}/ declara {paquete} {deps[paquete]}, no {version}")
             )
     return fallas
 
@@ -1278,10 +1350,10 @@ def scripts_package(superficie: Path, datos: dict) -> list[str]:
     scripts = datos.get("scripts", {})
     fallas = []
     if scripts.get("api") != API:
-        fallas.append(f"plataformas/sveltekit.md: {superficie.name}/package.json no tiene el script api: {API}")
+        fallas.append(Falla("Carga de datos", f"plataformas/sveltekit.md: {superficie.name}/package.json no tiene el script api: {API}"))
     for nombre in ("dev", "check"):
         if not scripts.get(nombre, "").startswith("pnpm api && "):
-            fallas.append(f"plataformas/sveltekit.md: el script {nombre} de {superficie.name}/ no empieza por pnpm api &&")
+            fallas.append(Falla("Carga de datos", f"plataformas/sveltekit.md: el script {nombre} de {superficie.name}/ no empieza por pnpm api &&"))
     return fallas
 
 
@@ -1302,7 +1374,7 @@ def generacion_swagger(repo: Path) -> list[str]:
         for clave, valor in GENERACION_SWAGGER.items():
             if declarados.get(clave) != valor:
                 fallas.append(
-                    f"plataformas/flutter.md: {relativo.as_posix()} no lleva {clave}: {valor} en generation"
+                    Falla("OpenAPI y clientes", f"plataformas/flutter.md: {relativo.as_posix()} no lleva {clave}: {valor} en generation")
                 )
     return fallas
 
@@ -1325,12 +1397,12 @@ def versiones_pubspec(repo: Path) -> list[str]:
                 version = PUB[paquete]
                 if (declarada if paquete in EXACTOS else declarada.lstrip("^")) != version:
                     fallas.append(
-                        f"stack.md: {relativo.as_posix()} declara {paquete} {declarada}, no {version}"
+                        Falla("Versiones", f"stack.md: {relativo.as_posix()} declara {paquete} {declarada}, no {version}")
                     )
             # Solo la pieza: un paquete de packages/ declara el rango que admite.
             elif (seccion, paquete) == ("environment", "sdk") and len(relativo.parts) == 2:
                 if declarada != f"^{FLUTTER['Dart']}":
-                    fallas.append(f"stack.md: {relativo.as_posix()} declara sdk {declarada}, no ^{FLUTTER['Dart']}")
+                    fallas.append(Falla("Versiones", f"stack.md: {relativo.as_posix()} declara sdk {declarada}, no ^{FLUTTER['Dart']}"))
     return fallas
 
 
@@ -1365,19 +1437,19 @@ def versiones_workflows(repo: Path, paginas: set[str]) -> list[str]:
         usadas = {accion for accion, _ in pares}
         for accion, declarada in pares:
             if accion in ACCIONES and declarada != ACCIONES[accion]:
-                fallas.append(f"stack.md: {relativo} usa {accion}@{declarada}, no @{ACCIONES[accion]}")
+                fallas.append(Falla("CI", f"stack.md: {relativo} usa {accion}@{declarada}, no @{ACCIONES[accion]}"))
         for accion, (exigen, entrada, version) in ENTRADAS.items():
             valores = re.findall(rf"{entrada}:\s*[\"']?([^\"'\s]+)", texto)
             if exigen & paginas and accion in usadas and set(valores) != {version}:
-                fallas.append(f"stack.md: {relativo} no declara {entrada} {version}")
+                fallas.append(Falla("Versiones", f"stack.md: {relativo} no declara {entrada} {version}"))
         valores = set(re.findall(r"flutter-version:\s*[\"']?([^\"'\s]+)", texto))
         if esperados and "subosito/flutter-action" in usadas and valores != esperados:
-            fallas.append(f"stack.md: {relativo} no declara flutter-version {' y '.join(sorted(esperados))}")
+            fallas.append(Falla("Versiones", f"stack.md: {relativo} no declara flutter-version {' y '.join(sorted(esperados))}"))
         # También el de un contenedor condicional, «&& 'debian:trixie' ||».
         for contenedor, etiqueta in re.findall(r"(?:\b(?:image|container):\s*[\"']?|&& ')([\w./-]+):([\w.-]+)", texto):
             esperada = CONTENEDORES.get(contenedor, etiqueta)
             if etiqueta != esperada:
-                fallas.append(f"stack.md: {relativo} usa {contenedor}:{etiqueta}, no {esperada}")
+                fallas.append(Falla("CI", f"stack.md: {relativo} usa {contenedor}:{etiqueta}, no {esperada}"))
     return fallas
 
 
@@ -1394,15 +1466,15 @@ def piezas_java(repo: Path) -> list[str]:
         for nombre in ("release.yml", "ci.yml")
     )
     publicadas = set(PIEZA_JAVA.findall(release))
-    fallas = [f"plataformas/java.md: release.yml no compila {p}/" for p in sorted(carpetas - publicadas)]
+    fallas = [Falla("Entrega", f"plataformas/java.md: release.yml no compila {p}/") for p in sorted(carpetas - publicadas)]
     fallas += [
-        f"plataformas/java.md: release.yml compila {p}, que no es una carpeta con dependencies.txt"
+        Falla("Entrega", f"plataformas/java.md: release.yml compila {p}, que no es una carpeta con dependencies.txt")
         for p in sorted(publicadas - carpetas)
     ]
     for pieza in sorted(carpetas):
         arranca = rf"java -jar \S*{pieza}/build/{pieza}/{pieza}\.jar"
         if f"scripts/java.py {pieza} " not in ci or not re.search(arranca, ci):
-            fallas.append(f"plataformas/java.md: ci.yml no compila y arranca {pieza}/")
+            fallas.append(Falla("Entrega", f"plataformas/java.md: ci.yml no compila y arranca {pieza}/"))
     return fallas
 
 
@@ -1485,7 +1557,7 @@ def fuera_del_arbol(repo: Path, pieza: str, pagina: str) -> list[str]:
             sobrantes.add(base + raiz + partes[0] + "/")
         else:
             sobrantes.add(ruta)
-    return [f"plataformas/{pagina}: {ruta} no está en el árbol de «Proyecto»" for ruta in sorted(sobrantes)]
+    return [Falla("Proyecto", f"plataformas/{pagina}: {ruta} no está en el árbol de «Proyecto»") for ruta in sorted(sobrantes)]
 
 
 def serpiente(nombre: str) -> str:
@@ -1510,7 +1582,7 @@ def modulos_por_clase(repo: Path, pieza: str) -> list[str]:
         ]
         if [serpiente(clase) for clase in clases] != [Path(ruta).stem]:
             declara = ", ".join(clases) or "ninguna clase pública"
-            fallas.append(f"plataformas/qt.md: {ruta} declara {declara}, no una sola clase con su nombre")
+            fallas.append(Falla("Proyecto", f"plataformas/qt.md: {ruta} declara {declara}, no una sola clase con su nombre"))
     return fallas
 
 
@@ -1519,7 +1591,7 @@ def metaspace_lint(proyecto: Path, nombre: str) -> list[str]:
     propiedades = proyecto / "gradle.properties"
     if propiedades.exists() and METASPACE in propiedades.read_text(encoding="utf-8"):
         return []
-    return [f"plataformas/android.md: {nombre}/gradle.properties no lleva {METASPACE}"]
+    return [Falla("Proyecto", f"plataformas/android.md: {nombre}/gradle.properties no lleva {METASPACE}")]
 
 
 # plataformas/README.md, «Fuentes»: cada enlace a fuentes/ apunta a un archivo que existe, la
@@ -1664,12 +1736,12 @@ def declarado(repo: Path, variables: dict[str, str]) -> list[str]:
     if not (repo / "server").is_dir() or not release.exists():
         return []
     if "python3 scripts/release.py --variables" not in release.read_text(encoding="utf-8"):
-        return ["despliegue.md: release.yml no escribe release.json con scripts/release.py --variables"]
+        return [Falla("Versiones", "despliegue.md: release.yml no escribe release.json con scripts/release.py --variables")]
     lector, instalador = modulo(PLANTILLA / "scripts/release.py"), modulo(PLANTILLA / "infra/deploy.py")
     try:
         instalador.declared(lector.declare(repo, variables))
     except (lector.ReleaseError, instalador.DeployError) as error:
-        return [f"despliegue.md: {error}"]
+        return [Falla("Versiones", f"despliegue.md: {error}")]
     return []
 
 
@@ -1677,17 +1749,21 @@ def declarado(repo: Path, variables: dict[str, str]) -> list[str]:
 PASSKEY_FUNCIONES = ("publickey-credentials-create", "publickey-credentials-get")
 
 
-def permisos_passkey(repo: Path) -> list[str]:
+def passkey_en_web(repo: Path) -> bool:
     metodos = repo / "server/src/app/methods.py"
     if not metodos.is_file() or not any((repo / web).is_dir() for web in ("web", "panel")):
-        return []
+        return False
     declarado = re.search(r"^METHODS\b.*$", metodos.read_text(encoding="utf-8"), re.M)
-    if declarado is None or "Method.PASSKEY" not in declarado.group(0):
+    return declarado is not None and "Method.PASSKEY" in declarado.group(0)
+
+
+def permisos_passkey(repo: Path) -> list[str]:
+    if not passkey_en_web(repo):
         return []
     archivo = repo / "permissions"
     lineas = archivo.read_text(encoding="utf-8").splitlines() if archivo.exists() else []
     return [
-        f"autenticacion.md: permissions no permite {funcion}, y la web usa la passkey"
+        Falla("Passkeys", f"autenticacion.md: permissions no permite {funcion}, y la web usa la passkey")
         for funcion in PASSKEY_FUNCIONES
         if funcion not in lineas
     ]
@@ -1811,21 +1887,21 @@ def pwas(repo: Path) -> list[str]:
             for ruta in BASE_HREF.findall(bloque)
         }
         if len(rutas) != 1:
-            fallas.append(f"flutter.md: release.yml no compila {app.name} para la web con un --base-href")
+            fallas.append(Falla("Web", f"flutter.md: release.yml no compila {app.name} para la web con un --base-href"))
         manifiesto = app / "web/manifest.json"
         datos = json.loads(manifiesto.read_text(encoding="utf-8")) if manifiesto.exists() else {}
         for campo in ("id", "start_url", "scope"):
             if rutas and datos.get(campo) not in rutas:
                 fallas.append(
-                    f"flutter.md: {campo} de {app.name}/web/manifest.json no es la ruta {sorted(rutas)[0]}"
+                    Falla("Web", f"flutter.md: {campo} de {app.name}/web/manifest.json no es la ruta {sorted(rutas)[0]}")
                 )
         indice = app / "web/index.html"
         csp = CSP_META.search(indice.read_text(encoding="utf-8")) if indice.exists() else None
         if csp is None or "default-src 'self'" not in csp[1].split(";")[0]:
-            fallas.append(f"flutter.md: {app.name}/web/index.html no lleva la CSP con default-src 'self'")
+            fallas.append(Falla("Web", f"flutter.md: {app.name}/web/index.html no lleva la CSP con default-src 'self'"))
         elif "style-src 'self' 'unsafe-inline'" not in [d.strip() for d in csp[1].split(";")]:
             fallas.append(
-                f"flutter.md: la CSP de {app.name}/web/index.html no lleva style-src 'self' 'unsafe-inline'"
+                Falla("Web", f"flutter.md: la CSP de {app.name}/web/index.html no lleva style-src 'self' 'unsafe-inline'")
             )
     return fallas
 
@@ -1847,33 +1923,33 @@ def revisar(repo: Path) -> list[str]:
         if carpeta.name.startswith("."):
             continue
         if not nombre_valido(carpeta.name) and not (carpeta / "dependencies.txt").is_file():
-            fallas.append(f"repositorio.md: {carpeta.name}/ no es un nombre de pieza")
+            fallas.append(Falla("Carpetas de primer nivel", f"repositorio.md: {carpeta.name}/ no es un nombre de pieza"))
 
     if not (repo / ".gitignore").exists():
-        fallas.append("repositorio.md: falta .gitignore en el raíz")
+        fallas.append(Falla("Archivos del raíz", "repositorio.md: falta .gitignore en el raíz"))
 
     readme = repo / "README.md"
     if not readme.exists():
-        fallas.append("repositorio.md: falta README.md en el raíz")
+        fallas.append(Falla("Archivos del raíz", "repositorio.md: falta README.md en el raíz"))
     elif not re.search(
         r"^Estado: en (desarrollo|producción)$", readme.read_text(encoding="utf-8"), re.M
     ):
-        fallas.append("repositorio.md: README.md no declara si está en desarrollo o en producción")
+        fallas.append(Falla("Archivos del raíz", "repositorio.md: README.md no declara si está en desarrollo o en producción"))
 
     fallas.extend(permisos_passkey(repo))
     fallas.extend(negaciones(repo, listar(repo)))
 
     ci = repo / ".github/workflows/ci.yml"
     if not ci.exists():
-        fallas.append("repositorio.md: falta .github/workflows/ci.yml")
+        fallas.append(Falla("CI", "repositorio.md: falta .github/workflows/ci.yml"))
     else:
         texto = ci.read_text(encoding="utf-8")
         if not re.search(r"^\s+schedule:\s*\n\s+- cron:", texto, re.M):
-            fallas.append("repositorio.md: .github/workflows/ci.yml no corre cada semana (falta schedule)")
+            fallas.append(Falla("CI", "repositorio.md: .github/workflows/ci.yml no corre cada semana (falta schedule)"))
         # El job canone corre verificar.py con las variables del repositorio.
         if not re.search(r"^  canone:\s*$", texto, re.M) or "verificar.py --repo . --variables" not in texto:
             fallas.append(
-                "repositorio.md: .github/workflows/ci.yml no tiene el job canone con verificar.py --variables"
+                Falla("CI", "repositorio.md: .github/workflows/ci.yml no tiene el job canone con verificar.py --variables")
             )
 
     fallas.extend(runner_propio(repo))
@@ -1882,11 +1958,11 @@ def revisar(repo: Path) -> list[str]:
     servidor = repo / "server"
     if servidor.is_dir():
         if not (servidor / "pyproject.toml").exists():
-            fallas.append("plataformas/python.md: falta server/pyproject.toml")
+            fallas.append(Falla("Proyecto", "plataformas/python.md: falta server/pyproject.toml"))
         if (servidor / "app").is_dir():
-            fallas.append("plataformas/fastapi.md: el paquete va en server/src/app/, no en server/app/")
+            fallas.append(Falla("Proyecto", "plataformas/fastapi.md: el paquete va en server/src/app/, no en server/app/"))
         if not (servidor / ".gitignore").exists():
-            fallas.append("repositorio.md: server/ no tiene su propio .gitignore")
+            fallas.append(Falla("Archivos del raíz", "repositorio.md: server/ no tiene su propio .gitignore"))
 
     # SvelteKit: solo para las superficies web que existan.
     for paquete in repo.glob("*/package.json"):
@@ -1898,7 +1974,7 @@ def revisar(repo: Path) -> list[str]:
         ignore = superficie / ".gitignore"
         if not ignore.exists() or "node_modules" not in ignore.read_text(encoding="utf-8"):
             fallas.append(
-                f"repositorio.md: {superficie.name}/ no ignora node_modules/ en su .gitignore"
+                Falla("Archivos del raíz", f"repositorio.md: {superficie.name}/ no ignora node_modules/ en su .gitignore")
             )
         datos = json.loads(paquete.read_text(encoding="utf-8"))
         deps = {**datos.get("dependencies", {}), **datos.get("devDependencies", {})}
@@ -1911,31 +1987,31 @@ def revisar(repo: Path) -> list[str]:
         reglas = sin_comentarios(eslint.read_text(encoding="utf-8")) if eslint.exists() else ""
         # La ruta del .gitignore puede ir en una variable, como la escribe sv.
         if not (re.search(r"\bincludeIgnoreFile\s*\(", reglas) and ".gitignore" in reglas):
-            fallas.append(f"plataformas/sveltekit.md: {superficie.name}/eslint.config.js no usa includeIgnoreFile")
+            fallas.append(Falla("Estilo", f"plataformas/sveltekit.md: {superficie.name}/eslint.config.js no usa includeIgnoreFile"))
         ignorados = superficie / ".prettierignore"
         if not ignorados.exists() or "pnpm-lock.yaml" not in ignorados.read_text(encoding="utf-8").split():
-            fallas.append(f"plataformas/sveltekit.md: {superficie.name}/.prettierignore no ignora pnpm-lock.yaml")
+            fallas.append(Falla("Estilo", f"plataformas/sveltekit.md: {superficie.name}/.prettierignore no ignora pnpm-lock.yaml"))
         for svelte in sorted((superficie / "src").rglob("*.svelte")):
             if re.search(r"svelte-ignore[^>]*\ba11y_", svelte.read_text(encoding="utf-8")):
                 relativo = svelte.relative_to(superficie.parent).as_posix()
-                fallas.append(f"plataformas/sveltekit.md: {relativo} apaga una advertencia a11y_ con svelte-ignore")
+                fallas.append(Falla("Accesibilidad", f"plataformas/sveltekit.md: {relativo} apaga una advertencia a11y_ con svelte-ignore"))
         fallas.extend(vite_sveltekit(superficie / "vite.config.ts"))
         fallas.extend(legales(superficie))
         if "@sveltejs/adapter-static" not in deps:
-            fallas.append(f"plataformas/sveltekit.md: {superficie.name}/ no usa adapter-static")
+            fallas.append(Falla("Entrega", f"plataformas/sveltekit.md: {superficie.name}/ no usa adapter-static"))
         uno = superficie / "uno.config.ts"
         if not uno.exists():
-            fallas.append(f"plataformas/sveltekit.md: {superficie.name}/ no tiene uno.config.ts")
+            fallas.append(Falla("Estilos", f"plataformas/sveltekit.md: {superficie.name}/ no tiene uno.config.ts"))
         elif not re.search(
             r"\bseparators\s*:\s*\[\s*['\"]:['\"]\s*\]", sin_comentarios(uno.read_text(encoding="utf-8"))
         ):
-            fallas.append(f"plataformas/sveltekit.md: {superficie.name}/uno.config.ts no fija separators: [':']")
+            fallas.append(Falla("Estilos", f"plataformas/sveltekit.md: {superficie.name}/uno.config.ts no fija separators: [':']"))
         # sveltekit.md, «Carga de datos»: el layout raíz recarga la página cuando sale un build nuevo.
         layout = superficie / "src/routes/+layout.svelte"
         texto = layout.read_text(encoding="utf-8") if layout.exists() else ""
         codigo = sin_comentarios(re.sub(r"<!--.*?-->", "", texto, flags=re.S))
         if not re.search(r"\breloadOnNewVersion\s*\(\s*\)", codigo):
-            fallas.append(f"plataformas/sveltekit.md: {superficie.name}/src/routes/+layout.svelte no llama a reloadOnNewVersion()")
+            fallas.append(Falla("Carga de datos", f"plataformas/sveltekit.md: {superficie.name}/src/routes/+layout.svelte no llama a reloadOnNewVersion()"))
 
     # Flutter: solo para las apps que existan.
     for pubspec in repo.glob("*/pubspec.yaml") if "flutter.md" in paginas else []:
@@ -1950,7 +2026,7 @@ def revisar(repo: Path) -> list[str]:
         app = settings.parent
         catalogo = app / "gradle/libs.versions.toml"
         if not catalogo.exists():
-            fallas.append(f"plataformas/android.md: falta {app.name}/gradle/libs.versions.toml")
+            fallas.append(Falla("Proyecto", f"plataformas/android.md: falta {app.name}/gradle/libs.versions.toml"))
             continue
         declarados = plugins_catalogo(catalogo)
         fallas.extend(versiones_gradle(app.name, declarados, PLUGINS_ANDROID))
@@ -1962,7 +2038,7 @@ def revisar(repo: Path) -> list[str]:
     if "qt.md" in paginas:
         for ui in listar(repo):
             if ui.startswith("desktop/") and ui.endswith(".ui"):
-                fallas.append(f"plataformas/qt.md: {ui} es un .ui; la interfaz se construye en código")
+                fallas.append(Falla("Widgets", f"plataformas/qt.md: {ui} es un .ui; la interfaz se construye en código"))
 
     for pieza, pagina in piezas_python(repo).items():
         if pagina not in paginas:
@@ -1977,8 +2053,8 @@ def revisar(repo: Path) -> list[str]:
         sueltos = sorted(p.name for p in docs.iterdir() if p.name not in permitidos)
         if sueltos:
             fallas.append(
-                "documentacion.md: docs/ tiene archivos fuera de la convención: "
-                + ", ".join(sueltos)
+                Falla("Cuatro carpetas y nada más", "documentacion.md: docs/ tiene archivos fuera de la convención: "
+                + ", ".join(sueltos))
             )
 
     fallas.extend(colores_generados(repo))
@@ -2035,18 +2111,18 @@ def versiones_piezas(repo: Path) -> dict[str, str]:
 def version_del_repositorio(repo: Path, tag: str | None) -> list[str]:
     versiones = versiones_piezas(repo)
     fallas = [
-        f"despliegue.md: {ruta} no declara su versión" for ruta, version in versiones.items() if not version
+        Falla("Versiones", f"despliegue.md: {ruta} no declara su versión") for ruta, version in versiones.items() if not version
     ]
     declaradas = {version for version in versiones.values() if version}
     if len(declaradas) > 1:
         fallas.append(
-            "despliegue.md: las piezas no declaran la misma versión: "
-            + ", ".join(f"{ruta} {version}" for ruta, version in versiones.items() if version)
+            Falla("Versiones", "despliegue.md: las piezas no declaran la misma versión: "
+            + ", ".join(f"{ruta} {version}" for ruta, version in versiones.items() if version))
         )
     if tag and declaradas and declaradas != {tag.removeprefix("v")}:
         fallas.append(
-            f"despliegue.md: el tag {tag} no es la versión de las piezas, "
-            + ", ".join(sorted(declaradas))
+            Falla("Versiones", f"despliegue.md: el tag {tag} no es la versión de las piezas, "
+            + ", ".join(sorted(declaradas)))
         )
     return fallas
 
@@ -2092,12 +2168,12 @@ def variables_release(repo: Path, variables: dict[str, str]) -> list[str]:
     fallas = []
     for nombre in sorted(esperadas):
         if nombre not in variables:
-            fallas.append(f"transversal.md: falta la variable {nombre}, con true o false")
+            fallas.append(Falla("Distribución", f"transversal.md: falta la variable {nombre}, con true o false"))
         elif variables[nombre] not in ("true", "false"):
-            fallas.append(f"transversal.md: la variable {nombre} vale {variables[nombre]!r}, no true ni false")
+            fallas.append(Falla("Distribución", f"transversal.md: la variable {nombre} vale {variables[nombre]!r}, no true ni false"))
     for nombre in sorted(set(variables) - esperadas):
         if nombre.startswith(("RELEASE_", "PLAY_")):
-            fallas.append(f"transversal.md: la variable {nombre} no es de ninguna pieza que se publica")
+            fallas.append(Falla("Distribución", f"transversal.md: la variable {nombre} no es de ninguna pieza que se publica"))
     return fallas
 
 
@@ -2136,7 +2212,7 @@ def variables_runner(repo: Path, variables: dict[str, str], publico: bool) -> li
         valores = [valor for sistema in admitidos for valor in RUNNERS[sistema][: 1 if publico else 2]]
         texto = " o ".join(json.dumps(valor) for valor in valores)
         if nombre not in variables:
-            fallas.append(f"repositorio.md: falta la variable {nombre}, con {texto}")
+            fallas.append(Falla("CI", f"repositorio.md: falta la variable {nombre}, con {texto}"))
             continue
         try:
             valor = json.loads(variables[nombre])
@@ -2144,10 +2220,10 @@ def variables_runner(repo: Path, variables: dict[str, str], publico: bool) -> li
             valor = None
         if valor not in valores:
             # Un repositorio público corre el pull request de cualquiera: en un runner propio, en esa máquina.
-            fallas.append(f"repositorio.md: la variable {nombre} vale {variables[nombre]!r}, no {texto}")
+            fallas.append(Falla("CI", f"repositorio.md: la variable {nombre} vale {variables[nombre]!r}, no {texto}"))
     for nombre in sorted(set(variables) - set(sistemas)):
         if nombre.startswith("RUNNER_"):
-            fallas.append(f"repositorio.md: la variable {nombre} no es de ningún job")
+            fallas.append(Falla("CI", f"repositorio.md: la variable {nombre} no es de ningún job"))
     return fallas
 
 
@@ -2320,6 +2396,9 @@ def por_comprobar() -> list[str]:
 # README.md y documentacion.md, «Formato»: un ADR aceptado del repositorio nombra en «Se aparta de»
 # cada incumplimiento del que se aparta, con el texto que reporta este script.
 SE_APARTA = re.compile(r"^- \*\*Se aparta de:\*\* `(.+)`\s*$", re.M)
+# Lo que este script no comprueba no tiene ese texto: se nombra su página y su sección.
+SE_APARTA_SECCION = re.compile(r"^- \*\*Se aparta de:\*\* `?(?:plataformas/)?(\w+\.md)`?(?: de canone)?, «([^»]+)»", re.M)
+VARIABLE = re.compile(r"^\w+\.md: (?:falta )?la variable ")
 ACEPTADA = re.compile(r"^- \*\*Estado:\*\* Aceptada", re.M)
 
 
@@ -2334,6 +2413,272 @@ def desviaciones(repo: Path) -> dict[str, str]:
     return apartados
 
 
+def apartadas(repo: Path) -> dict[tuple[str, str], str]:
+    """Devuelve cada sección de la que el repositorio se aparta, con el ADR que lo dice."""
+    apartados: dict[tuple[str, str], str] = {}
+    for adr in sorted((repo / "docs/adr").glob("[0-9]*.md")):
+        texto = adr.read_text(encoding="utf-8")
+        if ACEPTADA.search(texto):
+            for pagina, seccion in SE_APARTA_SECCION.findall(texto):
+                apartados[pagina, seccion] = adr.name
+    return apartados
+
+
+def desconocidas(repo: Path) -> list[str]:
+    """Las secciones de «Se aparta de» que ninguna página tiene."""
+    return [
+        Falla("`adr/`", f"documentacion.md: docs/adr/{adr} se aparta de {pagina}, «{seccion}», que no existe")
+        for (pagina, seccion), adr in apartadas(repo).items()
+        if not ruta_pagina(pagina).is_file() or seccion not in secciones(pagina)
+    ]
+
+
+# README.md, «Verificación»: el estado de cada sección de cada página en un repositorio.
+SIGUE, FALTA, APARTA, SIN_COMPROBAR, NO_APLICA = "sigue", "falta", "aparta", "sin_comprobar", "no_aplica"
+GENERALES = ("principios.md", "repositorio.md", "documentacion.md", "stack.md")
+# Las de una máquina: no son de ningún repositorio.
+DE_MAQUINA = {"nat.md", "runner.md", "pruebas.md"}
+# stack.md: la página de la que es cada bloque. Los que no están valen para todos.
+BLOQUES = {
+    "Python": "python.md", "FastAPI": "fastapi.md", "Autenticación": "autenticacion.md",
+    "PostgreSQL": "postgres.md", "Despliegue": "despliegue.md", "Java": "java.md",
+    "SvelteKit": "sveltekit.md", "Flutter": "flutter.md", "Android": "android.md", "Flet": "flet.md",
+    "Qt": "qt.md", "Runner": "runner.md",
+}
+
+
+def piezas(repo: Path) -> dict[str, list[Path]]:
+    """Devuelve las carpetas del repositorio a las que aplica cada página de una pieza."""
+    halladas: dict[str, list[Path]] = {}
+    servidor = repo / "server"
+    if servidor.is_dir():
+        halladas["fastapi.md"] = [servidor]
+    for paquete in sorted(repo.glob("*/package.json")):
+        datos = json.loads(paquete.read_text(encoding="utf-8"))
+        if "@sveltejs/kit" in {**datos.get("dependencies", {}), **datos.get("devDependencies", {})}:
+            halladas.setdefault("sveltekit.md", []).append(paquete.parent)
+    for archivo, pagina in (("pubspec.yaml", "flutter.md"), ("settings.gradle.kts", "android.md"), ("dependencies.txt", "java.md")):
+        carpetas = [ruta.parent for ruta in sorted(repo.glob(f"*/{archivo}"))]
+        if carpetas:
+            halladas[pagina] = carpetas
+    for pieza, pagina in piezas_python(repo).items():
+        halladas.setdefault(pagina, []).append(repo / pieza)
+    python = [carpeta for pagina in ("fastapi.md", "flet.md", "qt.md") for carpeta in halladas.get(pagina, [])]
+    if python:
+        halladas["python.md"] = python
+    clientes = {"sveltekit.md", "flutter.md", "android.md", "flet.md", "qt.md"} & set(halladas)
+    if servidor.is_dir():
+        halladas["postgres.md"] = halladas["despliegue.md"] = [servidor]
+    if servidor.is_dir() or clientes:
+        halladas["transversal.md"] = halladas["autenticacion.md"] = [repo]
+    en_uso = vigentes()
+    return {pagina: carpetas for pagina, carpetas in halladas.items() if pagina in en_uso}
+
+
+def filas_cumplimiento(nombre: str) -> list[tuple[str, str, str]]:
+    """Devuelve la sección, la convención y la herramienta de cada fila de «Cumplimiento»."""
+    _, _, tabla = ruta_pagina(nombre).read_text(encoding="utf-8").partition("\n## Cumplimiento")
+    filas = [linea for linea in tabla.splitlines() if linea.startswith("|")][2:]
+    partidas = []
+    for fila in filas:
+        seccion, _, resto = fila.strip().strip("|").strip().partition(" | ")
+        convencion, _, herramienta = resto.rpartition(" | ")
+        partidas.append((seccion, convencion, herramienta))
+    return partidas
+
+
+def filas_sin_seccion() -> list[str]:
+    """plataformas/README.md, «Cumplimiento»: cada fila nombra una sección de su página."""
+    return [
+        f"plataformas/README.md: «Cumplimiento» de {nombre} nombra «{seccion}», que no es una sección de la página"
+        for nombre in (*GENERALES, *sorted(PAGINAS - {"README.md"}))
+        for seccion, _, _ in filas_cumplimiento(nombre)
+        if seccion not in secciones(nombre)
+    ]
+
+
+PRUEBA = re.compile(r"\btest_\w+")
+CODIGO_RUFF = re.compile(r"`([A-Z]{1,5}\d+)`")
+TRAMO = re.compile(r"`([^`]+)`")
+
+
+@functools.cache
+def pruebas_plantilla() -> dict[str, Path]:
+    """Devuelve el archivo de plantilla/ que tiene cada prueba de Python."""
+    halladas: dict[str, Path] = {}
+    for carpeta in ("server", "qt", "flet"):
+        for archivo in sorted((PLANTILLA / carpeta / "tests").glob("test_*.py")):
+            for nombre in re.findall(r"^(?:async )?def (test_\w+)", archivo.read_text(encoding="utf-8"), re.M):
+                halladas.setdefault(nombre, archivo)
+    return halladas
+
+
+# Lo que este script comprueba solo si el repositorio lo tiene: sin eso, no hay nada que seguir.
+CONDICIONES = {
+    ("autenticacion.md", "Passkeys"): passkey_en_web,
+    ("fastapi.md", "Contacto"): lambda repo: (repo / "server/src/app/routers/contact.py").exists(),
+    ("fastapi.md", "Idiomas"): lambda repo: (repo / "server/src/app/models/account").is_dir(),
+    ("flutter.md", "Web"): lambda repo: any((pubspec.parent / "web").is_dir() for pubspec in repo.glob("*/pubspec.yaml")),
+    ("transversal.md", "Mapas"): lambda repo: any((repo / rel).exists() for rel in OSCURO),
+}
+
+
+class Revisor:
+    """Dice si la herramienta de una fila de «Cumplimiento» comprueba el repositorio.
+
+    Una prueba canónica o un paso del CI valen porque el repositorio los tiene y su CI los corre:
+    aquí no se corren.
+    """
+
+    def __init__(self, repo: Path, variables: bool) -> None:
+        self.repo = repo
+        self.variables = variables
+        self.piezas = piezas(repo)
+        self.copias = {canonico: nombre for nombre, canonico in copias(repo)}
+        ci = repo / ".github/workflows/ci.yml"
+        self.ci = " ".join(ci.read_text(encoding="utf-8").split()) if ci.exists() else ""
+
+    def fila(self, pagina: str, seccion: str, herramienta: str) -> tuple[str, str]:
+        """Devuelve el estado de la fila y, si no la sigue, por qué."""
+        motivos = [
+            motivo
+            for motivo in (self.script(pagina, seccion, herramienta), self.pruebas(herramienta), self.reglas(pagina, herramienta), self.pasos(herramienta))
+            if motivo is not None
+        ]
+        if not motivos:
+            return SIN_COMPROBAR, "ninguna herramienta la mira en el repositorio"
+        for estado in (NO_APLICA, SIN_COMPROBAR):
+            for hallado, motivo in motivos:
+                if hallado == estado:
+                    return estado, motivo
+        return SIGUE, ""
+
+    def script(self, pagina: str, seccion: str, herramienta: str) -> tuple[str, str] | None:
+        if "verificar.py" not in herramienta:
+            return None
+        if "--canone" in herramienta:
+            return NO_APLICA, "es de canone"
+        if (condicion := CONDICIONES.get((pagina, seccion))) and not condicion(self.repo):
+            return NO_APLICA, "el repositorio no lo tiene"
+        if "--variables" in herramienta and not self.variables:
+            return SIN_COMPROBAR, "pide las variables de GitHub: la comprueba el CI"
+        return SIGUE, ""
+
+    def pruebas(self, herramienta: str) -> tuple[str, str] | None:
+        nombres = PRUEBA.findall(re.sub(r"\btest_\w+\.py\b", "", herramienta))
+        if not nombres:
+            return None
+        for nombre in nombres:
+            archivo = pruebas_plantilla().get(nombre)
+            if archivo is None:
+                return SIN_COMPROBAR, f"{nombre} no está en plantilla/"
+            if archivo.is_relative_to(PLANTILLA / "server") and not (self.repo / "server").is_dir():
+                return NO_APLICA, "el repositorio no tiene server/"
+            if archivo in self.copias:
+                copia = self.copias[archivo]
+                if comparar(self.repo / copia, archivo, copia):
+                    return SIN_COMPROBAR, f"{copia}, con {nombre}, no es el de la plantilla"
+            elif archivo.relative_to(PLANTILLA) in CONTACTO:
+                return NO_APLICA, "el repositorio no adoptó el contacto"
+            elif not self.tiene(nombre):
+                return SIN_COMPROBAR, f"el repositorio no tiene {nombre}"
+        return SIGUE, ""
+
+    def tiene(self, prueba: str) -> bool:
+        """Devuelve si una prueba que el repositorio completa está en alguna de sus piezas."""
+        return any(
+            re.search(rf"^(?:async )?def {prueba}\b", archivo.read_text(encoding="utf-8"), re.M)
+            for carpeta in self.piezas.get("python.md", [])
+            for archivo in sorted((carpeta / "tests").rglob("test_*.py"))
+        )
+
+    def reglas(self, pagina: str, herramienta: str) -> tuple[str, str] | None:
+        """Las reglas de ruff y las de Pyrefly, en cada pieza de Python de la página."""
+        codigos = CODIGO_RUFF.findall(herramienta) if re.search(r"\bruff\b", herramienta) else []
+        pyrefly = "Pyrefly" in herramienta
+        if not codigos and not pyrefly:
+            return None
+        carpetas = self.piezas.get(pagina, []) if pagina in ("fastapi.md", "flet.md", "qt.md") else self.piezas.get("python.md", [])
+        for carpeta in carpetas:
+            archivo = carpeta / "pyproject.toml"
+            if not archivo.is_file():
+                return SIN_COMPROBAR, f"falta {carpeta.name}/pyproject.toml"
+            datos = tomllib.loads(archivo.read_text(encoding="utf-8")).get("tool", {})
+            lint = datos.get("ruff", {}).get("lint", {})
+            elegidas = [*lint.get("select", []), *lint.get("extend-select", [])]
+            for codigo in codigos:
+                if not any(codigo.startswith(regla) for regla in elegidas) or any(codigo.startswith(regla) for regla in lint.get("ignore", [])):
+                    return SIN_COMPROBAR, f"{carpeta.name}/pyproject.toml no activa {codigo}"
+            if "TID251" in codigos:
+                prohibidas = archivo.read_text(encoding="utf-8") + "".join(
+                    ruta.read_text(encoding="utf-8") for ruta in sorted((carpeta / "src").rglob("ruff.toml"))
+                )
+                for modulo_ in TRAMO.findall(herramienta):
+                    if re.fullmatch(r"\w+(\.\w+)+", modulo_) and not modulo_.endswith((".toml", ".py")) and f'"{modulo_}"' not in prohibidas:
+                        return SIN_COMPROBAR, f"{carpeta.name}/ no prohíbe {modulo_}"
+            if pyrefly and datos.get("pyrefly", {}).get("preset") != "strict":
+                return SIN_COMPROBAR, f"{carpeta.name}/pyproject.toml no lleva Pyrefly en modo strict"
+        for programa, pedido in (("ruff check", codigos), ("pyrefly check", pyrefly)):
+            if pedido and programa not in self.ci:
+                return SIN_COMPROBAR, f"ci.yml no corre {programa}"
+        return SIGUE, ""
+
+    def pasos(self, herramienta: str) -> tuple[str, str] | None:
+        """Los comandos que corre el CI: un tramo de código con un espacio que no es un script."""
+        if not re.search(r"\bCI\b", herramienta) or "infra" in herramienta or "verificar.py" in herramienta:
+            return None
+        comandos = [tramo for tramo in TRAMO.findall(herramienta) if re.match(r"(\./)?[\w-]+ [\w./-]", tramo)]
+        for comando in comandos:
+            if comando not in self.ci:
+                return SIN_COMPROBAR, f"ci.yml no corre {comando}"
+        return (SIGUE, "") if comandos else None
+
+
+def estados(repo: Path, fallas: list[str], apartados: dict[str, str], variables: bool) -> list[dict[str, object]]:
+    """Devuelve el estado de cada sección de cada página, con lo que lo dice."""
+    revisor = Revisor(repo, variables)
+    por_seccion: dict[tuple[str, str], list[Falla]] = {}
+    for falla in fallas:
+        assert isinstance(falla, Falla), falla
+        por_seccion.setdefault((falla.pagina, falla.seccion), []).append(falla)
+    enteras = apartadas(repo)
+    salida: list[dict[str, object]] = []
+    for pagina in (*GENERALES, *sorted(PAGINAS - {"README.md"})):
+        filas = filas_cumplimiento(pagina)
+        for seccion in secciones(pagina):
+            detalles: list[dict[str, str]] = []
+            de_pagina = BLOQUES.get(seccion, pagina) if pagina == "stack.md" else pagina
+            aplica = de_pagina in GENERALES or de_pagina in revisor.piezas
+            propias = por_seccion.get((pagina, seccion), [])
+            for falla in propias:
+                adr = apartados.get(falla, "")
+                detalles.append({"estado": APARTA if adr else FALTA, "texto": str(falla), "adr": adr})
+            if (pagina, seccion) in enteras:
+                detalles.append({"estado": APARTA, "texto": "", "adr": enteras[pagina, seccion]})
+            for de_fila, convencion, herramienta in filas if aplica else []:
+                if de_fila != seccion:
+                    continue
+                estado, motivo = revisor.fila(pagina, seccion, herramienta)
+                # Con un incumplimiento en la sección, no se sabe de cuál de sus filas es.
+                if propias and "verificar.py" in herramienta:
+                    continue
+                detalles.append({"estado": estado, "texto": convencion, "motivo": motivo})
+            hallados = {detalle["estado"] for detalle in detalles}
+            if not aplica and not hallados & {FALTA, APARTA}:
+                estado = NO_APLICA
+            elif hallados == {NO_APLICA}:
+                estado = NO_APLICA
+            else:
+                estado = next((e for e in (FALTA, APARTA, SIGUE) if e in hallados), SIN_COMPROBAR)
+            salida.append({
+                "pagina": pagina if pagina in GENERALES else f"plataformas/{pagina}",
+                "seccion": seccion,
+                "estado": estado,
+                "detalles": detalles,
+            })
+    return salida
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", type=Path)
@@ -2341,6 +2686,7 @@ def main() -> int:
     parser.add_argument("--canone", action="store_true", help="comprueba las páginas, la plantilla y los workflows de canone")
     parser.add_argument("--variables", help="las variables de GitHub Actions del repositorio, en JSON")
     parser.add_argument("--publico", action="store_true", help="con --variables: el repositorio es público")
+    parser.add_argument("--json", action="store_true", help="con --repo o --todos: el estado de cada sección, en JSON")
     parser.add_argument("--tag", help="el tag que se publica, vMAJOR.MINOR.PATCH: las piezas declaran su versión")
     args = parser.parse_args()
 
@@ -2359,6 +2705,7 @@ def main() -> int:
         fallas += negaciones(CANONE, listar(CANONE))
         fallas += bloqueo()
         fallas += mapa()
+        fallas += filas_sin_seccion()
         fallas += sin_clasificar()
         fallas += colores_plantilla()
         fallas += repetidas()
@@ -2384,6 +2731,7 @@ def main() -> int:
         parser.error("hace falta --repo o --todos")
 
     total = 0
+    informe = []
     for repo in repos:
         fallas = revisar(repo)
         fallas += version_del_repositorio(repo, args.tag)
@@ -2392,13 +2740,24 @@ def main() -> int:
         if args.variables is not None:
             fallas += variables_release(repo, variables)
             fallas += variables_runner(repo, variables, args.publico)
+        fallas += desconocidas(repo)
         apartados = desviaciones(repo)
+        if args.variables is None:
+            # Sin las variables no se comprueban: el ADR que se aparta de una no sobra.
+            apartados = {texto: adr for texto, adr in apartados.items() if not VARIABLE.search(texto) or texto in fallas}
         cuentan = [falla for falla in fallas if falla not in apartados] + [
-            f"documentacion.md: docs/adr/{adr} se aparta de «{incumplimiento}», que no es un incumplimiento"
+            Falla("`adr/`", f"documentacion.md: docs/adr/{adr} se aparta de «{incumplimiento}», que no es un incumplimiento")
             for incumplimiento, adr in apartados.items()
             if incumplimiento not in fallas
         ]
         total += len(cuentan)
+        if args.json:
+            vistas = fallas + [falla for falla in cuentan if falla not in fallas]
+            informe.append({
+                "repo": repo.resolve().name,
+                "secciones": estados(repo, vistas, apartados, args.variables is not None),
+            })
+            continue
         print(f"\n{repo.name}: {len(cuentan)} incumplimientos")
         for falla in cuentan:
             print(f"  - {falla}")
@@ -2411,6 +2770,10 @@ def main() -> int:
             for sugerida in sugeridas:
                 print(f"  · {sugerida}")
 
+    if args.json:
+        print(json.dumps(informe, ensure_ascii=False))
+        # El informe es la respuesta: un incumplimiento no lo hace fallar.
+        return 0
     return 1 if total else 0
 
 

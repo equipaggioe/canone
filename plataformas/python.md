@@ -217,79 +217,79 @@ Estándar: las [*Good Integration Practices*](../fuentes/pytest/goodpractices.rs
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| El Python de [stack.md](../stack.md#python), y solo el del sistema | `requires-python` y uv con `python-preference = "only-system"` |
-| La misma versión de uv en toda pieza | uv con `required-version`, y [scripts/verificar.py](../scripts/verificar.py), que comprueba que cada `pyproject.toml` la declare |
-| Las versiones de [stack.md](../stack.md), declaradas con `==` | [scripts/verificar.py](../scripts/verificar.py) |
-| El bloqueo | `uv sync --locked` en CI |
-| Sin `requirements.txt`, `pytest.ini`, `.pytest.ini`, `pytest.toml` ni `.pytest.toml` en una pieza | [scripts/verificar.py](../scripts/verificar.py) |
-| Vulnerabilidades | pip-audit |
-| Imports declarados y dependencias usadas | deptry |
-| El formato, *Should a Line Break Before or After a Binary Operator?*, *Indentation*, *Blank Lines* y *When to Use Trailing Commas* | `ruff format --check` |
-| *Maximum Line Length*, salvo en una línea que termina en una URL y en el límite de 72 de un comentario en línea | `ruff format`, y ruff `E501` y `W505` con `line-length = 99` y `max-doc-length = 72` |
-| *String Quotes* | `ruff format` |
-| *Tabs or Spaces?* | `ruff format` |
-| *Whitespace in Expressions and Statements* | `ruff format`, y ruff `W291` y `W293` |
-| *Variable Annotations* | `ruff format` |
-| Reglas `F` | ruff `F` |
-| `not in` y las secuencias de escape | ruff `E713` y `W605` |
-| UTF-8, sin declarar UTF-8 | ruff `E902` y `UP009` |
-| f-strings: sin `%` en una cadena literal, ni un `format()` que ruff puede convertir | ruff `UP031` y `UP032` |
-| Comparaciones con `None` | ruff `E711` |
-| `is not` | ruff `E714` |
-| Booleanos comparados con `==` | ruff `E712` |
-| Tipos comparados con `==` | ruff `E721` |
-| `def` en vez de `lambda` | ruff `E731` |
-| Los `return` de una función | ruff `RET501`, `RET502` y `RET503` |
-| *What is a Docstring?*, *One-line Docstrings* y la forma de *Multi-line Docstrings* | ruff `D` con `convention = "pep257"`, sin `D412` ni `D414` |
-| Docstring no vacío, el de una función con mayúscula, y ninguno en `@overload` | ruff `D419`, `D403` y `D418` |
-| El `# ` y los dos espacios de los comentarios | `ruff format` |
-| Pyrefly en modo strict | `preset = "strict"` y `missing-override-decorator = false` |
-| Toda función anotada | Pyrefly con `preset = "strict"` y `unannotated-return = "error"` |
-| `# pyrefly: ignore` | Pyrefly con `enabled-ignores = ["pyrefly"]` |
-| `# noqa` con código | ruff `PGH004` |
-| Sin lo marcado con `@deprecated` | Pyrefly con `deprecated = "error"` |
-| Cada submódulo que se usa, importado | Pyrefly con `implicit-import = "error"` |
-| Ningún `except` que nunca se alcanza | Pyrefly con `unreachable-except-clause = "error"` |
-| Sin `typing_extensions` para lo que trae `typing` | ruff `UP035` con `target-version = "py313"` |
-| Las uniones | ruff `UP007`, `UP045` y `RUF036` |
-| Los genéricos, salvo un alias de `collections.abc` escrito como `typing.<Nombre>` | ruff `UP006` y `UP035` |
-| *``typing.Text``* | ruff `UP019` |
-| *``typing.TypedDict`` Legacy Forms* | ruff `UP013` |
-| *Type Aliases*, en un alias anotado con `TypeAlias` | ruff `UP040` |
-| *User Defined Generics* | ruff `UP046` |
-| *``typing.ByteString``* | ruff `PYI057` |
-| *``typing.Hashable`` and ``typing.Sized``* | ruff `UP035` |
-| `Never` en los argumentos | ruff `PYI050` |
-| `None` y no `Literal[None]` | ruff `PYI061` |
-| `__init__.py` | ruff `INP` |
-| Imports absolutos | ruff `TID252` con `ban-relative-imports = "all"` |
-| Sin `import *` | ruff `F403` |
-| Un import por línea y al principio del archivo | ruff `E401` y `E402` |
-| Los grupos y el orden de los imports | ruff `I` |
-| Clases en CapWords | ruff `N801` |
-| Funciones, métodos, argumentos y variables en minúsculas | ruff `N802`, `N803`, `N806`, `N815` y `N816` |
-| *Names to Avoid* | ruff `E741`, `E742` y `E743` |
-| Módulos en minúsculas | ruff `N999` |
-| Sin nombres inventados con dos guiones bajos en una función | ruff `N807` |
-| `self` y `cls` | ruff `N804` y `N805` |
-| Toda salida por logging: sin `print` ni `pprint` | ruff `T20` |
-| Argumentos `%s` en los mensajes | ruff `G00` |
-| Las fechas que crean los constructores de `datetime` y `date`, aware | ruff `DTZ` |
-| Las llamadas de E/S que bloquean de la biblioteca estándar y de los clientes HTTP síncronos, dentro de una corrutina | ruff `ASYNC2` |
-| Referencia de las tareas fuera de un `TaskGroup` | ruff `RUF006` |
-| Corrutinas sin `await` | Pyrefly `unused-coroutine` |
-| Pruebas en modo de desarrollo | `PYTHONDEVMODE=1` en el paso de pytest de CI |
-| Codificación explícita en el código que corren las pruebas | `PYTHONWARNDEFAULTENCODING=1` en el paso de pytest de CI y `error` en `filterwarnings` |
-| Rutas con `pathlib` | ruff `PTH`, sin `PTH201` ni `PTH210` |
-| Un aviso hace fallar la prueba | `error` en `filterwarnings` |
-| `raise ... from` dentro de un `except` | ruff `B904` |
-| Sin `return`, `break` ni `continue` que salgan de un `finally` | ruff `B012` |
-| Sin `mktemp` | ruff `S306` |
-| MD5 y SHA-1 | ruff `S324` |
-| Sin `logging.config.listen` | ruff `S612` |
-| Procesos sin shell con `subprocess`, `os.system` y `os.popen` | ruff `S602` y `S605` |
-| TLS: sin `_create_unverified_context`, sin `verify=False` y sin un protocolo inseguro como valor por defecto | ruff `S323`, `S501` y `S503` |
-| Reglas `PT` | ruff `PT` |
-| Modo estricto | `strict = true` |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Proyecto | El Python de [stack.md](../stack.md#python), y solo el del sistema | `requires-python` y uv con `python-preference = "only-system"` |
+| Proyecto | La misma versión de uv en toda pieza | uv con `required-version`, y [scripts/verificar.py](../scripts/verificar.py), que comprueba que cada `pyproject.toml` la declare |
+| Proyecto | Las versiones de [stack.md](../stack.md), declaradas con `==` | [scripts/verificar.py](../scripts/verificar.py) |
+| Proyecto | El bloqueo | `uv sync --locked` en CI |
+| Proyecto | Sin `requirements.txt`, `pytest.ini`, `.pytest.ini`, `pytest.toml` ni `.pytest.toml` en una pieza | [scripts/verificar.py](../scripts/verificar.py) |
+| Proyecto | Vulnerabilidades | pip-audit |
+| Proyecto | Imports declarados y dependencias usadas | deptry |
+| Estilo | El formato, *Should a Line Break Before or After a Binary Operator?*, *Indentation*, *Blank Lines* y *When to Use Trailing Commas* | `ruff format --check` |
+| Estilo | *Maximum Line Length*, salvo en una línea que termina en una URL y en el límite de 72 de un comentario en línea | `ruff format`, y ruff `E501` y `W505` con `line-length = 99` y `max-doc-length = 72` |
+| Estilo | *String Quotes* | `ruff format` |
+| Estilo | *Tabs or Spaces?* | `ruff format` |
+| Estilo | *Whitespace in Expressions and Statements* | `ruff format`, y ruff `W291` y `W293` |
+| Estilo | *Variable Annotations* | `ruff format` |
+| Estilo | Reglas `F` | ruff `F` |
+| Estilo | `not in` y las secuencias de escape | ruff `E713` y `W605` |
+| Estilo | UTF-8, sin declarar UTF-8 | ruff `E902` y `UP009` |
+| Estilo | f-strings: sin `%` en una cadena literal, ni un `format()` que ruff puede convertir | ruff `UP031` y `UP032` |
+| Estilo | Comparaciones con `None` | ruff `E711` |
+| Estilo | `is not` | ruff `E714` |
+| Estilo | Booleanos comparados con `==` | ruff `E712` |
+| Estilo | Tipos comparados con `==` | ruff `E721` |
+| Estilo | `def` en vez de `lambda` | ruff `E731` |
+| Estilo | Los `return` de una función | ruff `RET501`, `RET502` y `RET503` |
+| Comentarios | *What is a Docstring?*, *One-line Docstrings* y la forma de *Multi-line Docstrings* | ruff `D` con `convention = "pep257"`, sin `D412` ni `D414` |
+| Comentarios | Docstring no vacío, el de una función con mayúscula, y ninguno en `@overload` | ruff `D419`, `D403` y `D418` |
+| Comentarios | El `# ` y los dos espacios de los comentarios | `ruff format` |
+| Tipos | Pyrefly en modo strict | `preset = "strict"` y `missing-override-decorator = false` |
+| Tipos | Toda función anotada | Pyrefly con `preset = "strict"` y `unannotated-return = "error"` |
+| Tipos | `# pyrefly: ignore` | Pyrefly con `enabled-ignores = ["pyrefly"]` |
+| Tipos | `# noqa` con código | ruff `PGH004` |
+| Tipos | Sin lo marcado con `@deprecated` | Pyrefly con `deprecated = "error"` |
+| Paquetes | Cada submódulo que se usa, importado | Pyrefly con `implicit-import = "error"` |
+| Excepciones | Ningún `except` que nunca se alcanza | Pyrefly con `unreachable-except-clause = "error"` |
+| Tipos | Sin `typing_extensions` para lo que trae `typing` | ruff `UP035` con `target-version = "py313"` |
+| Tipos | Las uniones | ruff `UP007`, `UP045` y `RUF036` |
+| Paquetes | Los genéricos, salvo un alias de `collections.abc` escrito como `typing.<Nombre>` | ruff `UP006` y `UP035` |
+| Tipos | *``typing.Text``* | ruff `UP019` |
+| Tipos | *``typing.TypedDict`` Legacy Forms* | ruff `UP013` |
+| Tipos | *Type Aliases*, en un alias anotado con `TypeAlias` | ruff `UP040` |
+| Tipos | *User Defined Generics* | ruff `UP046` |
+| Tipos | *``typing.ByteString``* | ruff `PYI057` |
+| Tipos | *``typing.Hashable`` and ``typing.Sized``* | ruff `UP035` |
+| Tipos | `Never` en los argumentos | ruff `PYI050` |
+| Tipos | `None` y no `Literal[None]` | ruff `PYI061` |
+| Paquetes | `__init__.py` | ruff `INP` |
+| Paquetes | Imports absolutos | ruff `TID252` con `ban-relative-imports = "all"` |
+| Paquetes | Sin `import *` | ruff `F403` |
+| Paquetes | Un import por línea y al principio del archivo | ruff `E401` y `E402` |
+| Paquetes | Los grupos y el orden de los imports | ruff `I` |
+| Nombres | Clases en CapWords | ruff `N801` |
+| Nombres | Funciones, métodos, argumentos y variables en minúsculas | ruff `N802`, `N803`, `N806`, `N815` y `N816` |
+| Nombres | *Names to Avoid* | ruff `E741`, `E742` y `E743` |
+| Nombres | Módulos en minúsculas | ruff `N999` |
+| Nombres | Sin nombres inventados con dos guiones bajos en una función | ruff `N807` |
+| Nombres | `self` y `cls` | ruff `N804` y `N805` |
+| Logging | Toda salida por logging: sin `print` ni `pprint` | ruff `T20` |
+| Logging | Argumentos `%s` en los mensajes | ruff `G00` |
+| Fechas | Las fechas que crean los constructores de `datetime` y `date`, aware | ruff `DTZ` |
+| Async | Las llamadas de E/S que bloquean de la biblioteca estándar y de los clientes HTTP síncronos, dentro de una corrutina | ruff `ASYNC2` |
+| Async | Referencia de las tareas fuera de un `TaskGroup` | ruff `RUF006` |
+| Async | Corrutinas sin `await` | Pyrefly `unused-coroutine` |
+| Async | Pruebas en modo de desarrollo | `PYTHONDEVMODE=1` en el paso de pytest de CI |
+| Async | Codificación explícita en el código que corren las pruebas | `PYTHONWARNDEFAULTENCODING=1` en el paso de pytest de CI y `error` en `filterwarnings` |
+| Rutas | Rutas con `pathlib` | ruff `PTH`, sin `PTH201` ni `PTH210` |
+| Pruebas | Un aviso hace fallar la prueba | `error` en `filterwarnings` |
+| Excepciones | `raise ... from` dentro de un `except` | ruff `B904` |
+| Excepciones | Sin `return`, `break` ni `continue` que salgan de un `finally` | ruff `B012` |
+| Seguridad | Sin `mktemp` | ruff `S306` |
+| Seguridad | MD5 y SHA-1 | ruff `S324` |
+| Seguridad | Sin `logging.config.listen` | ruff `S612` |
+| Seguridad | Procesos sin shell con `subprocess`, `os.system` y `os.popen` | ruff `S602` y `S605` |
+| Seguridad | TLS: sin `_create_unverified_context`, sin `verify=False` y sin un protocolo inseguro como valor por defecto | ruff `S323`, `S501` y `S503` |
+| Pruebas | Reglas `PT` | ruff `PT` |
+| Pruebas | Modo estricto | `strict = true` |

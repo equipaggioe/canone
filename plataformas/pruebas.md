@@ -15,6 +15,6 @@ Plantilla: [plantilla/pruebas/](../plantilla/pruebas/), con `setup.sh`.
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| Que `setup.sh` instale las versiones de [stack.md](../stack.md): uv, Caddy, el Flutter de Flet y el de las apps de Flutter, el JDK, Node, pnpm, Playwright, las herramientas de línea de comandos de Android, la API de `compileSdk` y PostgreSQL | [scripts/verificar.py](../scripts/verificar.py) `--canone` |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Proyecto | Que `setup.sh` instale las versiones de [stack.md](../stack.md): uv, Caddy, el Flutter de Flet y el de las apps de Flutter, el JDK, Node, pnpm, Playwright, las herramientas de línea de comandos de Android, la API de `compileSdk` y PostgreSQL | [scripts/verificar.py](../scripts/verificar.py) `--canone` |

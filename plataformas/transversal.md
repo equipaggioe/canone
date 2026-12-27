@@ -340,32 +340,32 @@ Estándar: el [*WebSocket Security Cheat Sheet*](../fuentes/owasp/WebSocket_Secu
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| Ningún recurso de otro origen en la web | La CSP de [sveltekit.md](sveltekit.md#csp) y la de una PWA de `mobile/`, de [flutter.md](flutter.md#web). En Android, iOS y escritorio no la comprueba ninguna herramienta |
-| Una variable `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, por cada pieza que se publica y cada una de sus plataformas, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
-| La variable `DOMAIN`, con un cliente que se instala o una PWA | `test -n "$DOMAIN"` en cada job de `release.yml` que compila uno en Flutter o en Qt |
-| Una variable `PLAY_<PIEZA>`, con `true` o `false`, por cada app de Android, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
-| `map_dark.json` de la plantilla sale del `dark` de OpenFreeMap de `fuentes/` | `scripts/verificar.py --canone` |
-| La copia de `map_dark.json` de un servidor, sin editar | `scripts/verificar.py --repo` |
-| El contraste de los roles de `brand/tokens/` | `scripts/tokens.py --check` |
-| Las partes de DTCG que sigue `brand/tokens/` | `scripts/tokens.py --check` |
-| Los dos modificadores, el nombre y el grupo de cada tema, y dos temas distintos | `scripts/tokens.py --check` |
-| Todos los roles en cada modo, y de cada custom color, el nombre, los cuatro roles y que esté en todos los temas y los modos | `scripts/tokens.py --check` |
-| Lo generado, al día con `brand/tokens/` | `scripts/tokens.py --check` |
-| problem+json en una ruta que no existe y en un error de validación | `test_unknown_route_is_a_problem` y `test_validation_error_points_to_the_field`, del servidor |
-| La URI de cada tipo propio responde HTML con su `title` y su código de estado | `test_problem_types_are_documented`, del servidor |
-| El `traceId` en el problem+json de una ruta que no existe | `test_unknown_route_is_a_problem`, del servidor |
-| El servidor rechaza un cuerpo JSON con un nombre repetido, un número fuera de un `double`, un sustituto suelto, un no-carácter, otra codificación que UTF-8 o un nivel superior que no es objeto ni arreglo | `test_body_that_is_not_ijson`, `test_body_that_is_ijson_or_not_json` y `test_repeated_member_is_a_validation_error`, del servidor |
-| Un cuerpo que no es JSON responde 400 | `test_body_that_is_not_json_is_a_bad_request`, del servidor |
-| Una versión menor que la mínima, o mal formada, recibe un 400 de tipo `client-outdated` | `test_outdated_client_is_rejected`, del servidor |
-| Un `pageToken` ilegible o con otros parámetros que los de su petición responde 422 con `parameter` en `pageToken` | `test_invalid_page_token_points_to_the_parameter`, del servidor |
-| Un mensaje del WebSocket que el servidor no acepta recibe uno de `type` `error` con su problem+json, y la conexión sigue | `test_message_that_is_not_taken_is_an_error`, del servidor |
-| Los esquemas de los mensajes del WebSocket van en `components` del `openapi.json` | `test_messages_are_in_the_openapi`, del servidor |
-| El handshake de una app vieja responde 400 de tipo `client-outdated` | `test_outdated_app_does_not_connect`, del servidor |
-| La mínima de una pieza es la versión de un release publicado | «Versión mínima» y «Cargar credenciales» de Consola. Con otra herramienta, ninguna |
-| Un FID o una suscripción reemplaza el de su sesión, deja la otra sesión que lo tenía, y otra vez no cambia nada | `test_registering_replaces_the_one_of_the_session`, `test_device_of_another_session_passes_to_the_new_one`, `test_app_registers_its_fid` y `test_web_registers_its_subscription`, del servidor |
-| El FID es de la sesión de una app y la suscripción, de la web; la otra forma responde 403 | `test_session_of_the_other_form_is_a_403`, del servidor |
-| El FID y la suscripción se borran con su sesión | `test_session_that_ends_forgets_its_device`, del servidor |
-| Un mensaje de FCM lleva `title`, `body`, la ruta en `navigate`, el canal y su vencimiento | `test_fcm_message_names_its_channel_its_route_and_its_expiry`, del servidor |
-| Un Web Push es un mensaje declarativo cifrado para el navegador, con el JWT de VAPID: `aud`, `exp` y `sub`, y su ruta relativa al alcance de la suscripción | `test_web_push_is_a_declarative_message_encrypted_and_signed`, del servidor |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Recursos de terceros | Ningún recurso de otro origen en la web | La CSP de [sveltekit.md](sveltekit.md#csp) y la de una PWA de `mobile/`, de [flutter.md](flutter.md#web). En Android, iOS y escritorio no la comprueba ninguna herramienta |
+| Distribución | Una variable `RELEASE_<PIEZA>_<PLATAFORMA>`, con `true` o `false`, por cada pieza que se publica y cada una de sus plataformas, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
+| Distribución | La variable `DOMAIN`, con un cliente que se instala o una PWA | `test -n "$DOMAIN"` en cada job de `release.yml` que compila uno en Flutter o en Qt |
+| Distribución | Una variable `PLAY_<PIEZA>`, con `true` o `false`, por cada app de Android, y ninguna de otra | `scripts/verificar.py --repo --variables`, en el job `canone` de CI |
+| Mapas | `map_dark.json` de la plantilla sale del `dark` de OpenFreeMap de `fuentes/` | `scripts/verificar.py --canone` |
+| Mapas | La copia de `map_dark.json` de un servidor, sin editar | `scripts/verificar.py --repo` |
+| Accesibilidad | El contraste de los roles de `brand/tokens/` | `scripts/tokens.py --check` |
+| Tema | Las partes de DTCG que sigue `brand/tokens/` | `scripts/tokens.py --check` |
+| Tema | Los dos modificadores, el nombre y el grupo de cada tema, y dos temas distintos | `scripts/tokens.py --check` |
+| Tema | Todos los roles en cada modo, y de cada custom color, el nombre, los cuatro roles y que esté en todos los temas y los modos | `scripts/tokens.py --check` |
+| Tema | Lo generado, al día con `brand/tokens/` | `scripts/tokens.py --check` |
+| Errores | problem+json en una ruta que no existe y en un error de validación | `test_unknown_route_is_a_problem` y `test_validation_error_points_to_the_field`, del servidor |
+| Errores | La URI de cada tipo propio responde HTML con su `title` y su código de estado | `test_problem_types_are_documented`, del servidor |
+| Errores | El `traceId` en el problem+json de una ruta que no existe | `test_unknown_route_is_a_problem`, del servidor |
+| OpenAPI y clientes | El servidor rechaza un cuerpo JSON con un nombre repetido, un número fuera de un `double`, un sustituto suelto, un no-carácter, otra codificación que UTF-8 o un nivel superior que no es objeto ni arreglo | `test_body_that_is_not_ijson`, `test_body_that_is_ijson_or_not_json` y `test_repeated_member_is_a_validation_error`, del servidor |
+| Errores | Un cuerpo que no es JSON responde 400 | `test_body_that_is_not_json_is_a_bad_request`, del servidor |
+| Versión mínima de cliente | Una versión menor que la mínima, o mal formada, recibe un 400 de tipo `client-outdated` | `test_outdated_client_is_rejected`, del servidor |
+| Paginación | Un `pageToken` ilegible o con otros parámetros que los de su petición responde 422 con `parameter` en `pageToken` | `test_invalid_page_token_points_to_the_parameter`, del servidor |
+| WebSocket | Un mensaje del WebSocket que el servidor no acepta recibe uno de `type` `error` con su problem+json, y la conexión sigue | `test_message_that_is_not_taken_is_an_error`, del servidor |
+| WebSocket | Los esquemas de los mensajes del WebSocket van en `components` del `openapi.json` | `test_messages_are_in_the_openapi`, del servidor |
+| Versión mínima de cliente | El handshake de una app vieja responde 400 de tipo `client-outdated` | `test_outdated_app_does_not_connect`, del servidor |
+| Versión mínima de cliente | La mínima de una pieza es la versión de un release publicado | «Versión mínima» y «Cargar credenciales» de Consola. Con otra herramienta, ninguna |
+| Push | Un FID o una suscripción reemplaza el de su sesión, deja la otra sesión que lo tenía, y otra vez no cambia nada | `test_registering_replaces_the_one_of_the_session`, `test_device_of_another_session_passes_to_the_new_one`, `test_app_registers_its_fid` y `test_web_registers_its_subscription`, del servidor |
+| Push | El FID es de la sesión de una app y la suscripción, de la web; la otra forma responde 403 | `test_session_of_the_other_form_is_a_403`, del servidor |
+| Push | El FID y la suscripción se borran con su sesión | `test_session_that_ends_forgets_its_device`, del servidor |
+| Push | Un mensaje de FCM lleva `title`, `body`, la ruta en `navigate`, el canal y su vencimiento | `test_fcm_message_names_its_channel_its_route_and_its_expiry`, del servidor |
+| Push | Un Web Push es un mensaje declarativo cifrado para el navegador, con el JWT de VAPID: `aud`, `exp` y `sub`, y su ruta relativa al alcance de la suscripción | `test_web_push_is_a_declarative_message_encrypted_and_signed`, del servidor |

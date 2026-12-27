@@ -578,99 +578,99 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 
 ## Cumplimiento
 
-| Convención | Herramienta |
-| :--- | :--- |
-| Los archivos que se copian sin editar coinciden con la plantilla | `verificar.py --repo` |
-| El catálogo de cada idioma traduce los textos de los archivos de las cuentas | `verificar.py --repo` |
-| El servidor con el contacto copia sus archivos sin editar, y solo él traduce sus textos | `verificar.py --repo` |
-| El formulario abre una solicitud; el campo oculto, el aviso de privacidad y el límite por IP | `test_the_form_opens_a_request_and_the_superadmin_lists_it`, `test_a_bot_privacy_unaccepted_and_too_many_requests` |
-| Solo el superadministrador lee el contacto | `test_only_a_superadmin_reads_the_contact` |
-| La respuesta sale con `replyTo` y en el hilo; la respuesta de la persona vuelve a su solicitud | `test_an_answer_goes_from_the_address_of_the_replies`, `test_an_email_opens_a_request_and_its_reply_joins_it` |
-| Una sola dirección lleva las respuestas, y quitarla la suelta en Equipaggio | `test_one_address_takes_the_replies_and_another_is_released` |
-| Un aviso por hora como máximo, por el canal que elige cada superadministrador | `test_each_superadmin_hears_at_most_once_an_hour` |
-| Una solicitud se borra 365 días después de su último mensaje | `test_a_request_goes_365_days_after_its_last_message` |
-| Todo campo de `Settings` es obligatorio | `test_settings_are_required` |
-| Las dependencias y los parámetros con `Depends`, `Query`, `Path`, `Header`, `Cookie`, `Body`, `Form` o `File` se declaran con `Annotated` | ruff `FAST002` |
-| El commit corre antes de enviar la respuesta | `test_failed_commit_is_a_server_error` |
-| Un `KeptError` hace commit de lo que escribió la petición y sale como el error que envuelve, y otro error lo deshace | `test_kept_error_commits_what_the_request_wrote` |
-| Los nombres en camelCase: todo esquema de la app hereda del esquema base | `test_schemas_inherit_schema` |
-| El esquema base lee por nombre, y el de entrada solo por alias | `test_schemas_read_rows_by_name` |
-| `lazy="raise"` | `test_relationships_raise` |
-| Una relación de uno a muchos deja el borrado al `ON DELETE` | `test_one_to_many_leaves_deletes_to_the_database` |
-| `Timestamp` en los esquemas | `test_schema_datetimes_are_timestamps` |
-| `Day` en los esquemas, y que solo lee `AAAA-MM-DD` | `test_schema_dates_are_days` y `test_day_takes_only_a_full_date` |
-| Un enum hereda de `StrEnum` | `test_enums_are_strenums`, `test_enums_are_checked_text` y ruff `UP042` |
-| Una columna o relación por línea, y `models/` sin el límite de 99 | `test_mapped_attributes_fit_one_line`, y `ruff format` con `line-length = 320`, el máximo de ruff, en `models/ruff.toml` |
-| `traceparent` no continúa la traza | `test_traceparent_starts_a_new_trace` |
-| Cada vuelta de una tarea periódica o de un worker empieza su propia traza | `test_each_round_has_its_own_trace` |
-| La app no se configura la telemetría desde el entorno, y las variables OTLP no agregan un exportador | `test_otlp_variables_export_nothing` |
-| Un solo tag por router y el `operationId` en camelCase | `test_operation_ids` |
-| Cada operación declara sus errores solo como problem+json, con el esquema de su problema, y el 422 con el de `validation` | `test_errors_are_problems` |
-| `Problem`, `ValidationProblem` y `FieldError` sin `additionalProperties: false` | `test_problems_let_extensions_through` |
-| El OpenAPI de una respuesta declara requerido cada campo de su esquema | `test_response_fields_are_required` |
-| Cada ruta de `routers/` declara quién la llama, y el router de `/api` responde 404 a la que no lo declara | `test_routes_declare_access` y `test_undeclared_route_is_not_found` |
-| Un `PUT` con el id de un recurso de otra cuenta responde 404 y no lo cambia | `test_the_id_of_a_passkey_of_another_account_is_a_404` |
-| `server/openapi.json` coincide con la app | `test_openapi_file_is_current` |
-| Un cambio de modelo que la autogeneración detecta, también de un `server_default`, sin su migración | `uv run alembic check` después de las migraciones, en el job `server` de CI |
-| La base de prueba con las migraciones | `uv run python -m app.tasks migrate` antes de pytest en el job `server` de CI |
-| Las migraciones de prueba como el dueño, y las pruebas con los permisos del servidor | `python -m app.tasks migrate` con la credencial del dueño en el job `server` de CI, y `run_as_server` de `tests/conftest.py` |
-| Que los seeders corren por módulo y por nombre, y solo las funciones `seed_` asíncronas del módulo | `test_seeders_run_by_module_and_name` |
-| Que un seeder que falla deshace las migraciones, que cada despliegue corre los seeders, y que `mock_data/` corre solo en desarrollo | [scripts/infra/deploy.sh](../scripts/infra/deploy.sh) de Canone, como dice [despliegue.md](despliegue.md#cumplimiento), sobre el `database.py` que se copia sin editar |
-| Una vuelta de un worker que falla va al log, y el worker sigue con la siguiente | `test_worker_runs_after_a_failed_round` |
-| Un worker que recibe `SIGTERM` termina la vuelta que corre y sale, sin empezar otra | `test_worker_ends_its_round_on_sigterm` |
-| Las pruebas nunca llaman a la app con `TestClient` | ruff `TID251` con `fastapi.testclient` y `starlette.testclient` en `banned-api` |
-| El rol de la app no cambia ni borra `event_log`, y la purga respeta la retención | `test_server_cannot_change_events` y `test_purge_deletes_only_expired_events` |
-| Solo el rol de la app y el dueño leen `event_log` | `test_only_the_server_and_owner_read_events` |
-| `GET /api/health/events` y `GET /api/health/event-log` exigen el token | `test_events_need_the_token` |
-| Un token equivocado deja `authn_login_fail`, de nivel `warn` | `test_wrong_token_is_an_event` |
-| `GET /api/health` responde 204, o 503 si la base o Valkey no contestan | `test_health_answers_with_its_dependencies`, `test_health_needs_the_database` y `test_health_needs_valkey` |
-| `GET /api/health/events` dice el último evento de cualquier nivel | `test_events_tell_the_last_event` |
-| `GET /api/health/events` dice el disco de su carpeta | `test_events_tell_the_disk` |
-| `GET /api/health/event-log` no responde una fila mientras siga abierta una transacción anterior | `test_event_log_waits_for_an_open_transaction` |
-| Un 422 deja su evento: `input_validation_fail`, `input_validation_discrete_fail` o `malicious_extraneous` | `test_validation_error_is_an_event` |
-| El arranque y la parada dejan su evento | `test_lifespan_logs_start_and_stop` |
-| Una dirección malformada se omite y se nombra en `details` | `test_malformed_address_is_left_out` |
-| El log de la app no tiene retornos de carro ni saltos de línea de un valor | `test_log_lines_have_no_line_breaks` |
-| Pillow vuelve a codificar la imagen derecha y sin metadatos, solo en los formatos de la lista y bajo su límite de píxeles | `test_reencode_turns_the_image_and_drops_the_metadata`, `test_reencode_rejects_a_format_off_the_list` y `test_reencode_rejects_an_image_past_the_pixel_limit` |
-| Cada tamaño de una imagen es un WebP derecho y sin metadatos, con su lado mayor, en la carpeta de su fila, y el barrido borra la carpeta sin fila | `test_sizes_keep_the_ratio_turn_the_image_and_drop_the_metadata`, `test_sizes_reject_a_format_off_the_list` y `test_sweep_deletes_only_old_files_without_row` |
-| Una subida que pasa el tamaño máximo responde 413 | `test_read_rejects_a_file_past_the_limit` |
-| Un archivo se responde como `attachment`, y de tipo desconocido como `application/octet-stream` | `test_download_is_an_attachment` |
-| Un push sale después del commit, también el de un `KeptError`, y una petición que se deshace no envía nada | `test_messages_go_after_the_commit` |
-| Un push que falla va al log y no cambia la respuesta | `test_failed_delivery_does_not_fail_the_request` |
-| Un correo o un SMS sale con el id que guarda su estado, `queued` | `test_a_sent_sms_is_queued_with_the_id_equipaggio_gets` |
-| Un correo o un SMS que Equipaggio rechaza responde 503 de tipo `message-not-sent`, el log dice por qué y no queda estado | `test_a_message_equipaggio_refuses_is_a_503_and_keeps_nothing` y `test_code_that_does_not_reach_equipaggio_is_a_503` |
-| El webhook guarda cómo terminó el mensaje, y un `sent` tardío no lo cambia | `test_webhook_keeps_how_the_message_ended` |
-| Un webhook repetido responde 204 sin repetir su efecto | `test_repeated_webhook_does_not_repeat_its_effect` |
-| Un `email.received` baja el mensaje una vez y se lo pasa a `received_mail.py`, y uno repetido no repite su efecto | `test_an_email_that_came_is_taken_with_its_message` |
-| Un webhook con otra llave, otro cuerpo o una hora a más de 5 minutos responde 401 | `test_webhook_without_a_right_signature_or_in_time_is_a_401` |
-| Un webhook de un mensaje que ya no está responde 204 y va al log; su estado responde 404 | `test_webhook_of_a_message_gone_is_logged` |
-| El correo y el SMS de la plantilla van por `PUT` a un id nuevo de la API de Equipaggio, con la clave del cliente | `test_email_goes_to_the_api_of_equipaggio` y `test_sms_goes_to_the_api_of_equipaggio`, de `test_transport.py`, que cada repositorio escribe para su transporte |
-| Una dirección se registra y se suelta en la API de Equipaggio, y un correo recibido se baja entero, con la clave del cliente | `test_an_address_is_registered_and_released` y `test_a_received_email_is_fetched_whole`, de `test_transport.py` |
-| Una petición que pasa su límite responde 429 con `Retry-After`, el `detail` del límite y el evento `excess_rate_limit_exceeded`, en una ventana deslizante | `test_email_gets_one_code_a_minute_and_five_an_hour` |
-| La cuenta guarda el idioma de `Accept-Language` al entrar | `test_sign_in_keeps_the_language_of_the_account` |
-| Un mensaje para un usuario llega a cada conexión suya, y a ninguna de otro | `test_message_reaches_each_connection_of_the_account` |
-| El cierre de una sesión se publica después del commit | `test_close_goes_after_the_commit` |
-| Un proceso que pierde su suscripción a Valkey cierra sus conexiones con 1012, y una conexión en silencio no la pierde | `test_lost_subscription_is_1012`, `test_lost_subscription_starts_over_with_a_stuck_connection` y `test_silent_connection_stays` |
-| Una conexión no ocupa una conexión del pool entre lecturas | `test_connection_holds_no_transaction` |
-| Un usuario tiene a lo sumo 10 conexiones, la número 11 responde 429 con `Retry-After` de 30 segundos, y el lugar que no se renueva se libera | `test_eleventh_connection_is_a_429` |
-| El lugar de una conexión vence a los 60 segundos y se renueva cada 30 | `test_connection_renews_its_place` |
-| Una conexión que dejó de leer guarda su lugar hasta que termina su TCP | `test_stuck_connection_keeps_its_place` |
-| Una conexión con más de 100 mensajes por enviar se cierra con 1013 | `test_connection_with_a_hundred_to_send_is_1013` |
-| Un usuario manda a lo sumo 100 mensajes por minuto, y la conexión que se pasa se cierra con 1008 | `test_message_past_the_hundred_is_1008` |
-| Un mensaje binario cierra la conexión con 1003 | `test_binary_message_is_1003` |
-| Un mensaje que no se acepta deja el evento del cuerpo de una petición | `test_message_that_is_not_taken_is_an_error` |
-| Un mensaje que falla no tumba la app | `test_message_that_fails_is_a_500_and_the_app_goes_on` |
-| Un servicio de push que el producto no declara en `PUSH` no tiene rutas ni recibe envíos | `test_service_the_product_does_not_use_has_no_routes` y `test_push_goes_only_through_the_services_of_the_product` |
-| La clave pública de VAPID sale de `vapid_key` | `test_key_is_the_public_one_of_vapid` |
-| El FID y la suscripción guardan el idioma de `Accept-Language` | `test_app_registers_its_fid` y `test_web_registers_its_subscription` |
-| FCM recibe los mensajes de a 500, con el FID en `fid` | `test_fcm_takes_500_messages_at_once` y `test_fcm_message_names_its_channel_its_route_and_its_expiry` |
-| El `tag` de un aviso va en `tag` de Android, en `apns-collapse-id` y en el mensaje declarativo; sin `tag`, en ninguno | `test_tag_replaces_the_push_still_shown` |
-| El token de Google se renueva solo antes de enviar y en un hilo, con el alcance `firebase.messaging` | `test_token_of_google_is_renewed_in_a_thread`, `test_token_of_google_stays_while_it_sends` y `test_token_of_google_is_only_for_fcm` |
-| Un FID que responde `UNREGISTERED` y una suscripción que responde 404 o 410 se borran, si nadie los registró de nuevo | `test_device_that_no_longer_receives_is_deleted` y `test_device_that_registered_again_meanwhile_stays` |
-| Los push salen a la vez y esperan a lo sumo 5 segundos | `test_pushes_go_at_once_and_wait_a_little` y `test_push_waits_5_seconds` |
-| El log de un push que falla no lleva el FID, el endpoint ni las claves, y el fallo no tumba la petición | `test_push_that_fails_goes_to_the_log_and_the_device_stays` y `test_push_that_breaks_does_not_fail_the_request` |
-| Un endpoint solo lleva a direcciones globales | `test_endpoint_does_not_reach_the_machine` y `test_only_a_global_address_is_public` |
-| El envío de un Web Push no sigue una redirección, no lee el cuerpo ni guarda cookies | `test_redirection_is_not_followed_and_the_body_is_not_read` |
-| Los Web Push salen por una sola `ClientSession`, que se cierra con el proceso | `test_client_opens_one_session_and_closes_it` y `test_lifespan_and_tasks_close_the_client` |
-| Una suscripción se rechaza con 422 si su endpoint no es `https`, `p256dh` no es un punto de P-256 o `auth` no mide 16 bytes | `test_subscription_that_is_none_is_a_422` |
-| El TTL de un aviso es de 28 días | `test_notice_reaches_every_device` |
+| Sección | Convención | Herramienta |
+| :--- | :--- | :--- |
+| Proyecto | Los archivos que se copian sin editar coinciden con la plantilla | `verificar.py --repo` |
+| Idiomas | El catálogo de cada idioma traduce los textos de los archivos de las cuentas | `verificar.py --repo` |
+| Contacto | El servidor con el contacto copia sus archivos sin editar, y solo él traduce sus textos | `verificar.py --repo` |
+| Contacto | El formulario abre una solicitud; el campo oculto, el aviso de privacidad y el límite por IP | `test_the_form_opens_a_request_and_the_superadmin_lists_it`, `test_a_bot_privacy_unaccepted_and_too_many_requests` |
+| Contacto | Solo el superadministrador lee el contacto | `test_only_a_superadmin_reads_the_contact` |
+| Contacto | La respuesta sale con `replyTo` y en el hilo; la respuesta de la persona vuelve a su solicitud | `test_an_answer_goes_from_the_address_of_the_replies`, `test_an_email_opens_a_request_and_its_reply_joins_it` |
+| Contacto | Una sola dirección lleva las respuestas, y quitarla la suelta en Equipaggio | `test_one_address_takes_the_replies_and_another_is_released` |
+| Contacto | Un aviso por hora como máximo, por el canal que elige cada superadministrador | `test_each_superadmin_hears_at_most_once_an_hour` |
+| Contacto | Una solicitud se borra 365 días después de su último mensaje | `test_a_request_goes_365_days_after_its_last_message` |
+| Configuración | Todo campo de `Settings` es obligatorio | `test_settings_are_required` |
+| Inyección de dependencias | Las dependencias y los parámetros con `Depends`, `Query`, `Path`, `Header`, `Cookie`, `Body`, `Form` o `File` se declaran con `Annotated` | ruff `FAST002` |
+| Inyección de dependencias | El commit corre antes de enviar la respuesta | `test_failed_commit_is_a_server_error` |
+| Errores | Un `KeptError` hace commit de lo que escribió la petición y sale como el error que envuelve, y otro error lo deshace | `test_kept_error_commits_what_the_request_wrote` |
+| Esquemas | Los nombres en camelCase: todo esquema de la app hereda del esquema base | `test_schemas_inherit_schema` |
+| Esquemas | El esquema base lee por nombre, y el de entrada solo por alias | `test_schemas_read_rows_by_name` |
+| Base de datos | `lazy="raise"` | `test_relationships_raise` |
+| Base de datos | Una relación de uno a muchos deja el borrado al `ON DELETE` | `test_one_to_many_leaves_deletes_to_the_database` |
+| Fechas | `Timestamp` en los esquemas | `test_schema_datetimes_are_timestamps` |
+| Fechas | `Day` en los esquemas, y que solo lee `AAAA-MM-DD` | `test_schema_dates_are_days` y `test_day_takes_only_a_full_date` |
+| Base de datos | Un enum hereda de `StrEnum` | `test_enums_are_strenums`, `test_enums_are_checked_text` y ruff `UP042` |
+| Estilo | Una columna o relación por línea, y `models/` sin el límite de 99 | `test_mapped_attributes_fit_one_line`, y `ruff format` con `line-length = 320`, el máximo de ruff, en `models/ruff.toml` |
+| Trazas | `traceparent` no continúa la traza | `test_traceparent_starts_a_new_trace` |
+| Trazas | Cada vuelta de una tarea periódica o de un worker empieza su propia traza | `test_each_round_has_its_own_trace` |
+| Trazas | La app no se configura la telemetría desde el entorno, y las variables OTLP no agregan un exportador | `test_otlp_variables_export_nothing` |
+| OpenAPI y clientes | Un solo tag por router y el `operationId` en camelCase | `test_operation_ids` |
+| OpenAPI y clientes | Cada operación declara sus errores solo como problem+json, con el esquema de su problema, y el 422 con el de `validation` | `test_errors_are_problems` |
+| Esquemas | `Problem`, `ValidationProblem` y `FieldError` sin `additionalProperties: false` | `test_problems_let_extensions_through` |
+| Esquemas | El OpenAPI de una respuesta declara requerido cada campo de su esquema | `test_response_fields_are_required` |
+| Permisos | Cada ruta de `routers/` declara quién la llama, y el router de `/api` responde 404 a la que no lo declara | `test_routes_declare_access` y `test_undeclared_route_is_not_found` |
+| Permisos | Un `PUT` con el id de un recurso de otra cuenta responde 404 y no lo cambia | `test_the_id_of_a_passkey_of_another_account_is_a_404` |
+| OpenAPI y clientes | `server/openapi.json` coincide con la app | `test_openapi_file_is_current` |
+| Migraciones | Un cambio de modelo que la autogeneración detecta, también de un `server_default`, sin su migración | `uv run alembic check` después de las migraciones, en el job `server` de CI |
+| Pruebas | La base de prueba con las migraciones | `uv run python -m app.tasks migrate` antes de pytest en el job `server` de CI |
+| Pruebas | Las migraciones de prueba como el dueño, y las pruebas con los permisos del servidor | `python -m app.tasks migrate` con la credencial del dueño en el job `server` de CI, y `run_as_server` de `tests/conftest.py` |
+| Seeders | Que los seeders corren por módulo y por nombre, y solo las funciones `seed_` asíncronas del módulo | `test_seeders_run_by_module_and_name` |
+| Seeders | Que un seeder que falla deshace las migraciones, que cada despliegue corre los seeders, y que `mock_data/` corre solo en desarrollo | [scripts/infra/deploy.sh](../scripts/infra/deploy.sh) de Canone, como dice [despliegue.md](despliegue.md#cumplimiento), sobre el `database.py` que se copia sin editar |
+| Tareas | Una vuelta de un worker que falla va al log, y el worker sigue con la siguiente | `test_worker_runs_after_a_failed_round` |
+| Tareas | Un worker que recibe `SIGTERM` termina la vuelta que corre y sale, sin empezar otra | `test_worker_ends_its_round_on_sigterm` |
+| Pruebas | Las pruebas nunca llaman a la app con `TestClient` | ruff `TID251` con `fastapi.testclient` y `starlette.testclient` en `banned-api` |
+| Registro de eventos | El rol de la app no cambia ni borra `event_log`, y la purga respeta la retención | `test_server_cannot_change_events` y `test_purge_deletes_only_expired_events` |
+| Registro de eventos | Solo el rol de la app y el dueño leen `event_log` | `test_only_the_server_and_owner_read_events` |
+| Salud | `GET /api/health/events` y `GET /api/health/event-log` exigen el token | `test_events_need_the_token` |
+| Salud | Un token equivocado deja `authn_login_fail`, de nivel `warn` | `test_wrong_token_is_an_event` |
+| Salud | `GET /api/health` responde 204, o 503 si la base o Valkey no contestan | `test_health_answers_with_its_dependencies`, `test_health_needs_the_database` y `test_health_needs_valkey` |
+| Salud | `GET /api/health/events` dice el último evento de cualquier nivel | `test_events_tell_the_last_event` |
+| Salud | `GET /api/health/events` dice el disco de su carpeta | `test_events_tell_the_disk` |
+| Salud | `GET /api/health/event-log` no responde una fila mientras siga abierta una transacción anterior | `test_event_log_waits_for_an_open_transaction` |
+| Registro de eventos | Un 422 deja su evento: `input_validation_fail`, `input_validation_discrete_fail` o `malicious_extraneous` | `test_validation_error_is_an_event` |
+| Registro de eventos | El arranque y la parada dejan su evento | `test_lifespan_logs_start_and_stop` |
+| Registro de eventos | Una dirección malformada se omite y se nombra en `details` | `test_malformed_address_is_left_out` |
+| Registro de eventos | El log de la app no tiene retornos de carro ni saltos de línea de un valor | `test_log_lines_have_no_line_breaks` |
+| Archivos | Pillow vuelve a codificar la imagen derecha y sin metadatos, solo en los formatos de la lista y bajo su límite de píxeles | `test_reencode_turns_the_image_and_drops_the_metadata`, `test_reencode_rejects_a_format_off_the_list` y `test_reencode_rejects_an_image_past_the_pixel_limit` |
+| Archivos | Cada tamaño de una imagen es un WebP derecho y sin metadatos, con su lado mayor, en la carpeta de su fila, y el barrido borra la carpeta sin fila | `test_sizes_keep_the_ratio_turn_the_image_and_drop_the_metadata`, `test_sizes_reject_a_format_off_the_list` y `test_sweep_deletes_only_old_files_without_row` |
+| Archivos | Una subida que pasa el tamaño máximo responde 413 | `test_read_rejects_a_file_past_the_limit` |
+| Archivos | Un archivo se responde como `attachment`, y de tipo desconocido como `application/octet-stream` | `test_download_is_an_attachment` |
+| Envíos al exterior | Un push sale después del commit, también el de un `KeptError`, y una petición que se deshace no envía nada | `test_messages_go_after_the_commit` |
+| Push | Un push que falla va al log y no cambia la respuesta | `test_failed_delivery_does_not_fail_the_request` |
+| Correo y SMS | Un correo o un SMS sale con el id que guarda su estado, `queued` | `test_a_sent_sms_is_queued_with_the_id_equipaggio_gets` |
+| Correo y SMS | Un correo o un SMS que Equipaggio rechaza responde 503 de tipo `message-not-sent`, el log dice por qué y no queda estado | `test_a_message_equipaggio_refuses_is_a_503_and_keeps_nothing` y `test_code_that_does_not_reach_equipaggio_is_a_503` |
+| Correo y SMS | El webhook guarda cómo terminó el mensaje, y un `sent` tardío no lo cambia | `test_webhook_keeps_how_the_message_ended` |
+| Correo y SMS | Un webhook repetido responde 204 sin repetir su efecto | `test_repeated_webhook_does_not_repeat_its_effect` |
+| Correo y SMS | Un `email.received` baja el mensaje una vez y se lo pasa a `received_mail.py`, y uno repetido no repite su efecto | `test_an_email_that_came_is_taken_with_its_message` |
+| Correo y SMS | Un webhook con otra llave, otro cuerpo o una hora a más de 5 minutos responde 401 | `test_webhook_without_a_right_signature_or_in_time_is_a_401` |
+| Correo y SMS | Un webhook de un mensaje que ya no está responde 204 y va al log; su estado responde 404 | `test_webhook_of_a_message_gone_is_logged` |
+| Correo y SMS | El correo y el SMS de la plantilla van por `PUT` a un id nuevo de la API de Equipaggio, con la clave del cliente | `test_email_goes_to_the_api_of_equipaggio` y `test_sms_goes_to_the_api_of_equipaggio`, de `test_transport.py`, que cada repositorio escribe para su transporte |
+| Correo y SMS | Una dirección se registra y se suelta en la API de Equipaggio, y un correo recibido se baja entero, con la clave del cliente | `test_an_address_is_registered_and_released` y `test_a_received_email_is_fetched_whole`, de `test_transport.py` |
+| Límite de tasa | Una petición que pasa su límite responde 429 con `Retry-After`, el `detail` del límite y el evento `excess_rate_limit_exceeded`, en una ventana deslizante | `test_email_gets_one_code_a_minute_and_five_an_hour` |
+| Idiomas | La cuenta guarda el idioma de `Accept-Language` al entrar | `test_sign_in_keeps_the_language_of_the_account` |
+| WebSocket | Un mensaje para un usuario llega a cada conexión suya, y a ninguna de otro | `test_message_reaches_each_connection_of_the_account` |
+| WebSocket | El cierre de una sesión se publica después del commit | `test_close_goes_after_the_commit` |
+| WebSocket | Un proceso que pierde su suscripción a Valkey cierra sus conexiones con 1012, y una conexión en silencio no la pierde | `test_lost_subscription_is_1012`, `test_lost_subscription_starts_over_with_a_stuck_connection` y `test_silent_connection_stays` |
+| WebSocket | Una conexión no ocupa una conexión del pool entre lecturas | `test_connection_holds_no_transaction` |
+| WebSocket | Un usuario tiene a lo sumo 10 conexiones, la número 11 responde 429 con `Retry-After` de 30 segundos, y el lugar que no se renueva se libera | `test_eleventh_connection_is_a_429` |
+| WebSocket | El lugar de una conexión vence a los 60 segundos y se renueva cada 30 | `test_connection_renews_its_place` |
+| WebSocket | Una conexión que dejó de leer guarda su lugar hasta que termina su TCP | `test_stuck_connection_keeps_its_place` |
+| WebSocket | Una conexión con más de 100 mensajes por enviar se cierra con 1013 | `test_connection_with_a_hundred_to_send_is_1013` |
+| WebSocket | Un usuario manda a lo sumo 100 mensajes por minuto, y la conexión que se pasa se cierra con 1008 | `test_message_past_the_hundred_is_1008` |
+| WebSocket | Un mensaje binario cierra la conexión con 1003 | `test_binary_message_is_1003` |
+| WebSocket | Un mensaje que no se acepta deja el evento del cuerpo de una petición | `test_message_that_is_not_taken_is_an_error` |
+| WebSocket | Un mensaje que falla no tumba la app | `test_message_that_fails_is_a_500_and_the_app_goes_on` |
+| Push | Un servicio de push que el producto no declara en `PUSH` no tiene rutas ni recibe envíos | `test_service_the_product_does_not_use_has_no_routes` y `test_push_goes_only_through_the_services_of_the_product` |
+| Push | La clave pública de VAPID sale de `vapid_key` | `test_key_is_the_public_one_of_vapid` |
+| Idiomas | El FID y la suscripción guardan el idioma de `Accept-Language` | `test_app_registers_its_fid` y `test_web_registers_its_subscription` |
+| Push | FCM recibe los mensajes de a 500, con el FID en `fid` | `test_fcm_takes_500_messages_at_once` y `test_fcm_message_names_its_channel_its_route_and_its_expiry` |
+| Push | El `tag` de un aviso va en `tag` de Android, en `apns-collapse-id` y en el mensaje declarativo; sin `tag`, en ninguno | `test_tag_replaces_the_push_still_shown` |
+| Push | El token de Google se renueva solo antes de enviar y en un hilo, con el alcance `firebase.messaging` | `test_token_of_google_is_renewed_in_a_thread`, `test_token_of_google_stays_while_it_sends` y `test_token_of_google_is_only_for_fcm` |
+| Push | Un FID que responde `UNREGISTERED` y una suscripción que responde 404 o 410 se borran, si nadie los registró de nuevo | `test_device_that_no_longer_receives_is_deleted` y `test_device_that_registered_again_meanwhile_stays` |
+| Push | Los push salen a la vez y esperan a lo sumo 5 segundos | `test_pushes_go_at_once_and_wait_a_little` y `test_push_waits_5_seconds` |
+| Push | El log de un push que falla no lleva el FID, el endpoint ni las claves, y el fallo no tumba la petición | `test_push_that_fails_goes_to_the_log_and_the_device_stays` y `test_push_that_breaks_does_not_fail_the_request` |
+| Push | Un endpoint solo lleva a direcciones globales | `test_endpoint_does_not_reach_the_machine` y `test_only_a_global_address_is_public` |
+| Push | El envío de un Web Push no sigue una redirección, no lee el cuerpo ni guarda cookies | `test_redirection_is_not_followed_and_the_body_is_not_read` |
+| Push | Los Web Push salen por una sola `ClientSession`, que se cierra con el proceso | `test_client_opens_one_session_and_closes_it` y `test_lifespan_and_tasks_close_the_client` |
+| Push | Una suscripción se rechaza con 422 si su endpoint no es `https`, `p256dh` no es un punto de P-256 o `auth` no mide 16 bytes | `test_subscription_that_is_none_is_a_422` |
+| Push | El TTL de un aviso es de 28 días | `test_notice_reaches_every_device` |

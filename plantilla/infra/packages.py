@@ -5,8 +5,9 @@ r"""Install the packages of the machine, before install.py.
     python3 packages.py --list [--extension <name>]... [--turn] [--mail <host>] [--central]
         [--logs] [--java <piece>]... [--browser <task>=<OnCalendar>]... [--all]
 
---extension, --turn, --mail, --central, --logs, --java and --browser say what install.py receives
-with the same names, and --all stands for all of them: every package this program can install.
+--extension, --turn, --mail, --central and --logs say what install.py receives with the same names,
+--java and --browser, what a version declares in its release.json, and --all stands for all of them:
+every package this program can install.
 --list prints the packages, one per line, and installs nothing: it runs on any system, also outside
 the machine.
 
@@ -55,7 +56,7 @@ LOGS = ("systemd-journal-remote", "wireguard-tools")
 CENTRAL = ("systemd-journal-remote", "wireguard-tools")
 # despliegue.md, «Máquina»: the JRE of Debian 13 that runs each piece in Java.
 JAVA = ("openjdk-21-jre-headless",)
-# despliegue.md, «Procesos»: the Chromium of Debian 13 that a task of install.py --browser
+# despliegue.md, «Procesos»: the Chromium of Debian 13 that a task of BROWSER_TIMERS
 # drives.
 BROWSER = ("chromium-headless-shell",)
 
@@ -69,7 +70,7 @@ def packages(
     java: bool,
     browser: bool,
 ) -> list[str]:
-    """Return the packages of a machine with those options of install.py."""
+    """Return the packages of a machine with those options."""
     names = list(BASE)
     for extension in extensions:
         names += EXTENSIONS.get(extension, ())

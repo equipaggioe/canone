@@ -23,6 +23,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `scripts/java.py` | `scripts/` | Canónico, con una pieza en Java | [java.md](../plataformas/java.md) |
 | `scripts/services.py` | `scripts/` | Canónico, con `server/` | [repositorio.md](../repositorio.md#ci) |
 | `scripts/tokens.py` | `scripts/` | Canónico, con un cliente | [transversal.md](../plataformas/transversal.md) |
+| `scripts/release.py` | `scripts/` | Canónico, con `server/` y `release.yml` | [despliegue.md](../plataformas/despliegue.md#versiones) |
 | `scripts/pwa.py` | `scripts/` | Canónico, con una app de Flutter publicada en la web | [flutter.md](../plataformas/flutter.md#web) |
 | `brand/tokens/` | `brand/tokens/` | Punto de partida, con un cliente | [transversal.md](../plataformas/transversal.md) |
 | `python/.gitignore` | Cada pieza Python | Punto de partida | [repositorio.md](../repositorio.md), [python.md](../plataformas/python.md) |

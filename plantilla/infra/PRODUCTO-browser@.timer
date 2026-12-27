@@ -1,7 +1,7 @@
 [Unit]
-Description=PRODUCTO task %i with a browser, on the calendar of install.py --browser
+Description=PRODUCTO task %i with a browser, on the calendar that the version declares
 
-# install.py writes the OnCalendar= of each task in PRODUCTO-browser@<task>.timer.d/calendar.conf.
+# deploy.py writes the OnCalendar= of each task in PRODUCTO-browser@<task>.timer.d/calendar.conf.
 [Timer]
 Persistent=yes
 

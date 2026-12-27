@@ -1,23 +1,20 @@
 r"""Install the users, database, units, Valkey, Caddy, firewall, journal, coturn, Postfix and ssh.
 
     python3 install.py <app> <domain> <memory> --admin <name> --key <key> --key <key> \
-        --signer <key> --signer <key> --owner <owner> [--private] [--desktop linux|windows|macos] [--mobile <piece>] \
-        [--pwa <piece>=<name>] \
-        [--without sweep|web|panel|landing] [--allow <feature>] [--upload <MB>] \
+        --signer <key> --signer <key> --owner <owner> [--private] [--without landing] \
         [--extension <name>] \
         [--turn [--turn-ip <public ipv4>]] [--mail <host> [--mail-domain <domain>]] [--central] \
         [--logs <host:port> --logs-key <key of equipaggio> --logs-ip <address in the tunnel>] \
-        [--java <piece>] [--task <task>=<OnCalendar>] [--browser <task>=<OnCalendar>] \
-        [--worker <task>] [--proxy <address>] [--development]
+        [--proxy <address>] [--development]
 
 The first time it runs as root, and creates the account that administers the machine with its
 keys and the password it asks for. Afterwards ssh only takes keys and root does not log in, so it
 runs with sudo from that account, and --admin, --key and --signer only add keys.
 
---task runs python -m app.tasks <task> on its own calendar, like --task alert=minutely, and
---browser runs a task that drives Chromium the same way, in a unit that lets it run; a task that no
---task or --browser names any more loses its timer. --worker runs a task of WORKERS without end, in
-its own unit, and a worker that no --worker names any more loses its unit.
+It takes what belongs to the machine. What each version declares, its tasks, its workers, its
+pieces, its largest upload and the features of the browser it uses, comes in the release.json of
+the version, which deploy.py applies: install.py leaves the units and the sites it uses, and ends
+running <app>-deploy --apply. An active version without release.json fails before anything changes.
 
 --mail installs Postfix, for the machine of equipaggio: it delivers the email of the app, and hands
 the mail it receives for <host>, and for each --mail-domain, to the app. --central installs, for
@@ -26,12 +23,6 @@ program that applies the [Peer] the app writes, and the timer that closes each d
 
 --proxy takes, on a machine behind the NAT of its provider, the PROXY header of the TCP proxy that
 reaches it from that address, one --proxy for each; without it, Caddy takes none (nat.md).
-
---pwa serves the build of a piece of mobile/ that the release brings, current/<piece>/, as a PWA at
-/<name>/ of the domain, like --pwa mobile-customer=customer.
-
---upload takes the megabytes of the largest multipart request, for an app whose files pass the 10 MB
-that Caddy takes without it.
 
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
@@ -61,7 +52,6 @@ from database import create_database, psql
 
 HERE = Path(__file__).parent
 UNITS = Path("/etc/systemd/system")
-SITES = Path("/etc/caddy/sites")
 CREDENTIALS = Path("/etc/credstore.encrypted")
 # The files that are not units or sites, and where each one goes.
 TARGETS = {
@@ -153,252 +143,16 @@ STATS_SETTINGS = '{"data_retention": 760, "collect": 6, "public": "public"}'
 PROXY = Path("/etc/caddy/nat/proxy.caddy")
 # The certificates of ca-certificates, which deploy.py checks GitHub against.
 CERTIFICATES = Path("/etc/ssl/certs/ca-certificates.crt")
-# The desktop installer of each system, with the name Caddy serves it by.
-INSTALLERS = {
-    "linux": "desktop-linux.bin",
-    "windows": "desktop-windows.exe",
-    "macos": "desktop-macos.dmg",
-}
-
-
-# transversal.md, «Distribución»: the universal APK that Play builds, named after its piece.
-MOBILE = re.compile(r"mobile(-[a-z]+)?")
-
-
-def mobile_piece(name: str) -> str:
-    """Return name if it is a piece of mobile/, as repositorio.md names them."""
-    if not MOBILE.fullmatch(name):
-        raise argparse.ArgumentTypeError(f"{name} is not a piece of mobile/")
-    return name
-
-
-# despliegue.md, «Caddy»: the piece of the site with the paths of the apps of mobile/.
-DOWNLOADS_SITE = "PRODUCTO-downloads.caddy"
-
-
-def downloads_site(pieces: list[str]) -> str:
-    """Write the paths that download each app of mobile/ without the name of its file.
-
-    mobile-<name> downloads from /downloads/<name>, and the only app from /downloads/ as well.
-    """
-    targets = {piece.removeprefix("mobile-"): piece for piece in pieces if piece != "mobile"}
-    if len(pieces) == 1:
-        targets[""] = pieces[0]
-    lines = [
-        "# despliegue.md, «Caddy»: the path of each app of mobile/, without the name of its file.\n"
-    ]
-    for name, piece in sorted(targets.items()):
-        paths = f"/downloads/{name}" if name else "/downloads /downloads/"
-        for path in paths.split():
-            lines.append(f"redir {path} /downloads/{piece}.apk\n")
-    return "".join(lines)
-
-
-# despliegue.md, «Caddy»: the route of a PWA, which no other piece of the domain takes.
-PWA_NAME = re.compile(r"[a-z][a-z0-9-]{0,30}")
-TAKEN = {"api", "downloads", "web", "panel"}
-
-
-def pwa(spec: str) -> tuple[str, str]:
-    """Return the piece of mobile/ and the route of a PWA, from <piece>=<name>."""
-    piece, _, name = spec.partition("=")
-    mobile_piece(piece)
-    if not PWA_NAME.fullmatch(name) or name in TAKEN:
-        raise argparse.ArgumentTypeError(f"{name} cannot be the route of a PWA")
-    return piece, name
-
-
-def check_pwas(pwas: list[tuple[str, str]]) -> None:
-    """Fail on a piece or a route that two --pwa name."""
-    pieces = [piece for piece, _ in pwas]
-    names = [name for _, name in pwas]
-    if len(set(pieces)) != len(pieces) or len(set(names)) != len(names):
-        raise SystemExit(f"Each --pwa has its own piece and route: {pwas}.")
-
-
-def pwa_site(app: str, piece: str, name: str) -> str:
-    """Write the piece of the site that serves a PWA at /<name>/.
-
-    flutter.md, «Web»: the URL of the PWA is a route of the app, so the piece block answers its
-    200.html, which release.yml copies from index.html, at a path that is not a file. The build of
-    Flutter puts no hash in the names of its files: every file goes with no-cache. Nothing is
-    indexed, and the log of the landing counts none of it.
-    """
-    return (
-        f"# despliegue.md, «Caddy»: {piece} as a PWA, at /{name}/.\n"
-        f"redir /{name} /{name}/\n"
-        f"@pwa-{name} path /{name} /{name}/*\n"
-        f"log_skip @pwa-{name}\n"
-        f"handle_path /{name}/* {{\n"
-        f"\timport piece {app} {piece}\n"
-        "\theader Cache-Control no-cache\n"
-        '\theader X-Robots-Tag "noindex, nofollow"\n'
-        "}\n"
-    )
-
-
-# java.md: a piece in Java is a folder at the root of the repository, and its unit is an
-# instance of PRODUCTO-java@.
-JAVA_PIECE = re.compile(r"[a-z][a-z0-9-]{0,30}")
-JAVA_UNIT = "PRODUCTO-java@"
-
-
-def java_piece(name: str) -> str:
-    """Return name if it can name a piece in Java and its unit."""
-    if not JAVA_PIECE.fullmatch(name):
-        raise argparse.ArgumentTypeError(f"{name} is not a piece in Java, like fingerprint")
-    return name
-
-
-# fastapi.md, «Tareas»: a task of the app with its own timer is an instance of
-# PRODUCTO-task@, and its calendar goes in a drop-in of its timer. The tasks with units of their
-# own do not take one.
-TASK = re.compile(r"[a-z][a-z0-9_]{0,30}")
-TASK_UNIT = "PRODUCTO-task@"
-OWN_UNITS = ("migrate", "mock", "purge", "sweep")
-# despliegue.md, «Procesos»: a task that drives Chromium runs in an instance of PRODUCTO-browser@,
-# with the Chromium of Debian that packages.py --browser installs.
-BROWSER_UNIT = "PRODUCTO-browser@"
-CHROMIUM = Path("/usr/bin/chromium-headless-shell")
-# despliegue.md, «Procesos»: a task of WORKERS runs without end in an instance of
-# PRODUCTO-worker@, which deploy.py restarts with the server.
-WORKER_UNIT = "PRODUCTO-worker@"
-WANTS = UNITS / "multi-user.target.wants"
+# The piece the app may not have that takes more than its files: the landing brings GoatCounter.
+OPTIONAL = ("landing",)
+# despliegue.md, «Caddy»: the site of the domain and of each piece, which deploy.py takes with what
+# the active version declares.
+SITES = "/usr/local/share/PRODUCTO/sites"
+# despliegue.md, «Versiones»: what the active version declares.
 CURRENT = "/srv/PRODUCTO/current"
-
-
-def task_timer(spec: str) -> tuple[str, str]:
-    """Return the task and the calendar of <task>=<OnCalendar>."""
-    name, _, calendar = spec.partition("=")
-    if not TASK.fullmatch(name) or not calendar:
-        raise argparse.ArgumentTypeError(f"{spec} is not <task>=<OnCalendar>, like alert=minutely")
-    if name in OWN_UNITS:
-        raise argparse.ArgumentTypeError(
-            f"{name} has its own unit, and takes no --task or --browser"
-        )
-    return name, calendar
-
-
-def worker(name: str) -> str:
-    """Return name if it can name a task of WORKERS, without a unit of its own."""
-    if not TASK.fullmatch(name):
-        raise argparse.ArgumentTypeError(f"{name} is not a task, like mailer")
-    if name in OWN_UNITS:
-        raise argparse.ArgumentTypeError(f"{name} has its own unit, and takes no --worker")
-    return name
-
-
-def check_tasks(tasks: list[tuple[str, str]], workers: list[str]) -> None:
-    """Fail on a task named twice, or on a calendar that systemd does not read."""
-    names = [name for name, _ in tasks] + workers
-    if len(set(names)) != len(names):
-        raise SystemExit(
-            f"A task goes in one --task, --browser or --worker: {', '.join(names)}."
-        )
-    for _, calendar in tasks:
-        check = ["systemd-analyze", "calendar", calendar]
-        if subprocess.run(check, capture_output=True, check=False).returncode != 0:
-            raise SystemExit(f"{calendar} is not an OnCalendar= that systemd reads.")
-
-
-def install_tasks(app: str, unit: str, tasks: list[tuple[str, str]]) -> list[str]:
-    """Write the calendar of each task of unit, take the timers of the others, and return them."""
-    names = [name for name, _ in tasks]
-    prefix = unit.replace("PRODUCTO", app)
-    for folder in sorted(UNITS.glob(f"{prefix}*.timer.d")):
-        timer = folder.name.removesuffix(".d")
-        if timer.removeprefix(prefix).removesuffix(".timer") not in names:
-            subprocess.run(["systemctl", "disable", "--now", timer], check=True)
-            shutil.rmtree(folder)
-    if not tasks:
-        for suffix in (".service", ".timer"):
-            (UNITS / f"{prefix}{suffix}").unlink(missing_ok=True)
-    for name, calendar in tasks:
-        drop_in = UNITS / f"{prefix}{name}.timer.d" / "calendar.conf"
-        drop_in.parent.mkdir(parents=True, exist_ok=True)
-        drop_in.write_text(f"[Timer]\nOnCalendar={calendar}\n", encoding="utf-8")
-    return [f"{prefix}{name}.timer" for name in names]
-
-
-def install_workers(app: str, workers: list[str]) -> None:
-    """Disable each worker that no --worker names, and take its unit if none is left."""
-    prefix = WORKER_UNIT.replace("PRODUCTO", app)
-    for link in sorted(WANTS.glob(f"{prefix}*.service")):
-        if link.name.removeprefix(prefix).removesuffix(".service") not in workers:
-            subprocess.run(["systemctl", "disable", "--now", link.name], check=True)
-    if not workers:
-        (UNITS / f"{prefix}.service").unlink(missing_ok=True)
-
-
-def enable_workers(app: str, workers: list[str]) -> None:
-    """Enable each worker, and start it if a version is live: deploy.py starts it otherwise."""
-    units = [f"{WORKER_UNIT.replace('PRODUCTO', app)}{name}.service" for name in workers]
-    live = ["--now"] if Path(CURRENT.replace("PRODUCTO", app)).exists() else []
-    if units:
-        subprocess.run(["systemctl", "enable", *live, *units], check=True)
-
-
-# Units and sites of a piece the app may not have.
-OPTIONAL = ("sweep", "web", "panel", "landing")
-# despliegue.md, «Caddy»: the site of the domain, and the redirect of its root without a landing.
-SITE = "PRODUCTO.caddy"
-ROOT_SITE = "PRODUCTO-root."
-# despliegue.md, «Caddy»: the standardized features of the W3C registry, at commit 2939804, and
-# publickey-credentials-create of Web Authentication Level 3. The policy denies the ones the app
-# does not allow.
-FEATURES = (
-    "accelerometer",
-    "ambient-light-sensor",
-    "attribution-reporting",
-    "autoplay",
-    "battery",
-    "bluetooth",
-    "camera",
-    "ch-ua",
-    "ch-ua-arch",
-    "ch-ua-bitness",
-    "ch-ua-full-version",
-    "ch-ua-full-version-list",
-    "ch-ua-high-entropy-values",
-    "ch-ua-mobile",
-    "ch-ua-model",
-    "ch-ua-platform",
-    "ch-ua-platform-version",
-    "ch-ua-wow64",
-    "compute-pressure",
-    "cross-origin-isolated",
-    "direct-sockets",
-    "display-capture",
-    "encrypted-media",
-    "execution-while-not-rendered",
-    "execution-while-out-of-viewport",
-    "fullscreen",
-    "geolocation",
-    "gyroscope",
-    "hid",
-    "identity-credentials-get",
-    "idle-detection",
-    "keyboard-map",
-    "magnetometer",
-    "mediasession",
-    "microphone",
-    "midi",
-    "navigation-override",
-    "otp-credentials",
-    "payment",
-    "picture-in-picture",
-    "publickey-credentials-create",
-    "publickey-credentials-get",
-    "screen-wake-lock",
-    "serial",
-    "storage-access",
-    "sync-xhr",
-    "tools",
-    "usb",
-    "web-share",
-    "window-management",
-    "xr-spatial-tracking",
-)
+DECLARED = "release.json"
+# despliegue.md, «Procesos»: deploy.py enables it if the version has the task.
+SWEEP = "PRODUCTO-sweep.timer"
 
 
 def sshd_files() -> dict[Path, bytes]:
@@ -416,17 +170,6 @@ def write(source: Path, target: Path, values: dict[str, str]) -> None:
     target.write_text(text, encoding="utf-8")
 
 
-# despliegue.md, «Caddy»: the megabytes of the largest multipart request without --upload.
-UPLOAD = 10
-
-
-def upload(text: str) -> int:
-    """Return the megabytes of --upload, over those Caddy takes without it."""
-    if not text.isascii() or not text.isdigit() or int(text) <= UPLOAD:
-        raise argparse.ArgumentTypeError(f"{text} is not a whole number of megabytes over {UPLOAD}")
-    return int(text)
-
-
 def parse() -> argparse.Namespace:
     """Read the arguments of the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -434,10 +177,6 @@ def parse() -> argparse.Namespace:
     parser.add_argument("domain", help="the domain of the landing")
     parser.add_argument("memory", help="the maxmemory of its Valkey, like 256mb")
     parser.add_argument("--without", action="append", default=[], choices=OPTIONAL)
-    parser.add_argument("--allow", action="append", default=[], choices=FEATURES)
-    parser.add_argument(
-        "--upload", type=upload, default=UPLOAD, help="the megabytes of the largest upload, like 50"
-    )
     parser.add_argument("--extension", action="append", default=[], help="like postgis")
     parser.add_argument("--admin", help="the account that administers the machine")
     parser.add_argument("--key", action="append", default=[], help="a public key of --admin")
@@ -447,23 +186,6 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--owner", required=True, help="the owner of the repository on GitHub")
     parser.add_argument(
         "--private", action="store_true", help="the repository is private, and needs a token"
-    )
-    parser.add_argument(
-        "--desktop", action="append", default=[], choices=INSTALLERS, help="a desktop installer"
-    )
-    parser.add_argument(
-        "--mobile",
-        action="append",
-        default=[],
-        type=mobile_piece,
-        help="an app of mobile/ also downloaded outside the store, like mobile-customer",
-    )
-    parser.add_argument(
-        "--pwa",
-        action="append",
-        default=[],
-        type=pwa,
-        help="a piece of mobile/ served as a PWA at its route, like mobile-customer=customer",
     )
     parser.add_argument("--turn", action="store_true", help="the app relays calls with coturn")
     parser.add_argument(
@@ -488,34 +210,6 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--logs-key", help="the WireGuard public key of equipaggio")
     parser.add_argument(
         "--logs-ip", type=ipaddress.IPv4Address, help="the address equipaggio gave the machine"
-    )
-    parser.add_argument(
-        "--java",
-        action="append",
-        default=[],
-        type=java_piece,
-        help="a piece in Java that only the server calls, like fingerprint",
-    )
-    parser.add_argument(
-        "--task",
-        action="append",
-        default=[],
-        type=task_timer,
-        help="a task of python -m app.tasks with its own timer, like alert=minutely",
-    )
-    parser.add_argument(
-        "--browser",
-        action="append",
-        default=[],
-        type=task_timer,
-        help="a task like --task that drives Chromium, like attempt=minutely",
-    )
-    parser.add_argument(
-        "--worker",
-        action="append",
-        default=[],
-        type=worker,
-        help="a task of python -m app.tasks that runs without end, like mailer",
     )
     # nat.md, «Caddy».
     parser.add_argument(
@@ -856,6 +550,10 @@ def main() -> None:
     os.umask(0o022)
     arguments = parse()
     check_app(arguments.app)
+    # despliegue.md, «Versiones»: deploy.py applies it again at the end.
+    current = Path(CURRENT.replace("PRODUCTO", arguments.app))
+    if current.exists() and not (current / DECLARED).is_file():
+        raise SystemExit(f"The active version has no {DECLARED}: deploy one that has it first.")
     check_swap()
     check_caddy()
     # despliegue.md, «Máquina»: without it, 20auto-upgrades turns on nothing and nothing says so.
@@ -876,32 +574,19 @@ def main() -> None:
         raise SystemExit("postfix or ssl-cert is not installed, and --mail needs them.")
     if arguments.mail_domain and not arguments.mail:
         raise SystemExit("--mail-domain needs --mail.")
-    if arguments.java and shutil.which("java") is None:
-        raise SystemExit("openjdk-21-jre-headless is not installed, and --java needs it.")
-    if arguments.browser and not CHROMIUM.is_file():
-        raise SystemExit("chromium-headless-shell is not installed, and --browser needs it.")
     stats = "landing" not in arguments.without
     if stats and not GOATCOUNTER.is_file():
         raise SystemExit("GoatCounter is not installed, and the landing needs it: goatcounter.py.")
     check_logs(arguments)
     check_central(arguments)
-    check_tasks(arguments.task + arguments.browser, arguments.worker)
-    check_pwas(arguments.pwa)
     admin = find_admin(arguments)
     check_keys(arguments.key + arguments.signer)
     create_admin(admin, arguments.key)
     app = arguments.app
     add_signers(app, arguments.signer)
-    policy = ", ".join(
-        f"{name}=(self)" if name in arguments.allow else f"{name}=()" for name in FEATURES
-    )
-    entry = next((piece for piece in ("web", "panel") if piece not in arguments.without), "")
     values = {
         "PRODUCTO": app,
         "DOMINIO": arguments.domain,
-        "PERMISOS": policy,
-        "SUBIDA": f"{arguments.upload}MB",
-        "ENTRADA": entry,
         "MEMORIA": arguments.memory,
         "SECRETO": turn_secret() if arguments.turn else "",
         "CORREO": arguments.mail or "",
@@ -912,15 +597,10 @@ def main() -> None:
         "CENTRAL": arguments.logs_key or "",
         "EXTREMO": arguments.logs or "",
         "PRIVADA": central_key() if arguments.central else "",
-        # despliegue.md, «Versiones»: what deploy.py downloads, written as Python.
+        # despliegue.md, «Versiones»: what deploy.py reads of the machine.
         "DUENO": arguments.owner,
-        "PRIVADO": repr(arguments.private),
-        "INSTALABLES": repr(
-            tuple(name for system, name in INSTALLERS.items() if system in arguments.desktop)
-            + tuple(f"{piece}.apk" for piece in arguments.mobile)
-        ),
-        "PIEZAS_JAVA": repr(tuple(arguments.java)),
-        "TRABAJADORES": repr(tuple(arguments.worker)),
+        "PRIVADO": str(arguments.private),
+        "PORTADA": str(stats),
     }
     journal = Path(TARGETS["journald.conf"].replace("PRODUCTO", app))
     journal_before = journal.read_bytes() if journal.is_file() else None
@@ -962,53 +642,25 @@ def main() -> None:
     else:
         development.unlink(missing_ok=True)
     skipped = tuple(f"PRODUCTO-{name}." for name in arguments.without)
-    if not arguments.java:
-        skipped += (JAVA_UNIT,)
-    if not arguments.task:
-        skipped += (TASK_UNIT,)
-    if not arguments.browser:
-        skipped += (BROWSER_UNIT,)
-    if not arguments.worker:
-        skipped += (WORKER_UNIT,)
     if not arguments.central:
         skipped += (PEERS_UNIT, DAYS_UNIT)
     if not stats:
         skipped += (STATS_UNIT,)
         remove_stats(app)
-    if "landing" not in arguments.without or not entry:
-        skipped += (ROOT_SITE,)
-    # despliegue.md, «Caddy»: the sites of the app are only those of this run. What an earlier run
-    # left under its name and this one does not write would break the import of the Caddyfile.
-    for path in SITES.glob(f"{app}*"):
-        if path.name == app or path.name[len(app)] in ".-":
-            if path.is_dir():
-                shutil.rmtree(path)
-            else:
-                path.unlink()
-    pieces = SITES / app
-    pieces.mkdir(parents=True)
+    sites = Path(SITES.replace("PRODUCTO", app))
+    if sites.is_dir():
+        shutil.rmtree(sites)
     triggers = []
     for source in sorted(HERE.glob("PRODUCTO*")):
         if source.name.startswith(skipped):
             continue
-        if source.suffix != ".caddy":
-            folder = UNITS
-        else:
-            folder = SITES if source.name == SITE else pieces
+        folder = sites if source.suffix == ".caddy" else UNITS
         target = folder / source.name.replace("PRODUCTO", app)
         write(source, target, values)
-        # A template is enabled by its instances.
-        if target.suffix in (".timer", ".path") and "@." not in target.name:
+        # deploy.py enables the instances of a template, and the sweep.
+        started = target.suffix in (".timer", ".path") and source.name != SWEEP
+        if started and "@." not in target.name:
             triggers.append(target.name)
-    if arguments.mobile:
-        downloads = pieces / DOWNLOADS_SITE.replace("PRODUCTO", app)
-        downloads.write_text(downloads_site(arguments.mobile), encoding="utf-8")
-    for piece, name in arguments.pwa:
-        site = pieces / f"{app}-pwa-{name}.caddy"
-        site.write_text(pwa_site(app, piece, name), encoding="utf-8")
-    triggers += install_tasks(app, TASK_UNIT, arguments.task)
-    triggers += install_tasks(app, BROWSER_UNIT, arguments.browser)
-    install_workers(app, arguments.worker)
     if stats:
         for name, target in STATS.items():
             write(HERE / name, Path(target.replace("PRODUCTO", app)), values)
@@ -1071,13 +723,11 @@ def main() -> None:
     # despliegue.md, «Valkey»: the app has its own instance, apart from the one of the package.
     subprocess.run(["systemctl", "disable", "--now", "valkey-server.service"], check=True)
     subprocess.run(["systemctl", "enable", "--now", f"valkey-server@{app}.service"], check=True)
-    # deploy.py starts the server and the pieces in Java once there is a current version.
+    # deploy.py starts the server once there is a current version.
     subprocess.run(["systemctl", "enable", f"{app}.service"], check=True)
-    for piece in arguments.java:
-        unit = f"{JAVA_UNIT.replace('PRODUCTO', app)}{piece}.service"
-        subprocess.run(["systemctl", "enable", unit], check=True)
-    enable_workers(app, arguments.worker)
     subprocess.run(["systemctl", "enable", "--now", *triggers], check=True)
+    # despliegue.md, «Versiones»: the instances and the sites of the active version.
+    subprocess.run([TARGETS["deploy.py"].replace("PRODUCTO", app), "--apply"], check=True)
     # A Caddy that a broken site left stopped starts with the sites of this run.
     subprocess.run(["systemctl", "reload-or-restart", "caddy.service"], check=True)
     # despliegue.md, «Estadísticas»: after Caddy, which opens the log the import follows. They

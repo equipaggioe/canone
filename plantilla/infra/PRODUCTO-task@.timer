@@ -1,7 +1,7 @@
 [Unit]
-Description=PRODUCTO task %i, on the calendar of install.py --task
+Description=PRODUCTO task %i, on the calendar that the version declares
 
-# install.py writes the OnCalendar= of each task in PRODUCTO-task@<task>.timer.d/calendar.conf.
+# deploy.py writes the OnCalendar= of each task in PRODUCTO-task@<task>.timer.d/calendar.conf.
 [Timer]
 Persistent=yes
 

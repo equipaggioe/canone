@@ -1,10 +1,9 @@
 #!/bin/sh
-# Runs a task of install.py --browser on a Debian 13 with systemd running (despliegue.md, «Procesos»):
-# without --browser there is no unit; a task named in --task and in --browser, one with a unit of its
-# own, and --browser without chromium-headless-shell fail; with --browser the timer runs on its calendar
+# Runs a task of BROWSER_TIMERS on a Debian 13 with systemd running (despliegue.md, «Procesos»):
+# a version that declares it fails without chromium-headless-shell; its timer runs on its calendar
 # and ends a round at its limit; the task drives the Chromium of Debian with Playwright, as the server
 # account; without each exception of its filter, or with MemoryDenyWriteExecute=, the same task does not
-# open it; a reinstall without --browser takes the timer, and uninstall.py app the unit. uv finds
+# open it; a version without it takes the timer, and uninstall.py app the unit. uv finds
 # Playwright in UV_CACHE_DIR, filled before the machine lost its network.
 #
 #     sh browser.sh <canone>
@@ -22,6 +21,22 @@ run() {
     python3 "$install" demo demo.example 64mb --admin operador --key "$(key a)" --key "$(key b)" \
         --signer "$(key s1)" --signer "$(key s2)" --owner owner "$@"
 }
+# version <fields>: an active version with a landing that declares those fields of release.json.
+version() {
+    mkdir -p /srv/demo/releases/v0.0.1
+    python3 - "$canone/plantilla/infra" "$1" > /srv/demo/releases/v0.0.1/release.json <<'EOF'
+import dataclasses
+import json
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import deploy
+
+declared = {**dataclasses.asdict(deploy.NOTHING), "pieces": ["landing"], **json.loads(sys.argv[2])}
+print(json.dumps(declared))
+EOF
+    ln -sfn /srv/demo/releases/v0.0.1 /srv/demo/current
+}
 id operador > /dev/null 2>&1 || useradd --create-home --groups sudo operador
 service=demo-browser@probe.service
 drop_in=/etc/systemd/system/$service.d
@@ -33,24 +48,35 @@ probe() {
     systemctl show --property=Result --value "$service"
 }
 
-step "Without --browser there is no unit"
 run
-test ! -e /etc/systemd/system/demo-browser@.service
+mkdir -p /srv/demo/releases/v0.0.1/landing
+version '{"browsers": {"probe": "minutely"}}'
 
-step "A task in --task and in --browser fails, and so does one with its own unit"
-fails run --task probe=minutely --browser probe=minutely
-grep -qF "goes in one --task, --browser or --worker" "$work/error"
-fails run --browser purge=daily
-grep -qF "purge has its own unit" "$work/error"
+step "Without chromium-headless-shell, the version is not supported"
+supported() {
+    python3 - <<'EOF'
+import importlib.machinery
+import importlib.util
+import sys
 
-step "--browser without chromium-headless-shell fails"
+loader = importlib.machinery.SourceFileLoader("deploy", "/usr/local/sbin/demo-deploy")
+deploy = importlib.util.module_from_spec(importlib.util.spec_from_loader("deploy", loader))
+sys.modules["deploy"] = deploy
+loader.exec_module(deploy)
+try:
+    deploy.supported(deploy.read(deploy.CURRENT), deploy.CURRENT)
+except deploy.DeployError as error:
+    sys.exit(str(error))
+EOF
+}
 mv /usr/bin/chromium-headless-shell "$work/chromium"
-fails run --browser probe=minutely
+fails supported
 mv "$work/chromium" /usr/bin/chromium-headless-shell
-grep -qF "chromium-headless-shell is not installed" "$work/error"
+grep -qF "needs chromium-headless-shell, which is not installed" "$work/error"
+supported
 
-step "With --browser the timer runs on its calendar, and a round ends at its limit"
-run --browser probe=minutely
+step "Its timer runs on its calendar, and a round ends at its limit"
+run
 systemctl is-active --quiet demo-browser@probe.timer
 systemctl show --property=TimersCalendar --value demo-browser@probe.timer | grep -qF 'OnCalendar=*-*-* *:*:00 ;'
 test "$(systemctl show --property=TimeoutStartUSec --value "$service")" = 1h
@@ -115,12 +141,14 @@ rm -r "$drop_in"
 systemctl daemon-reload
 test "$(probe)" = success
 
-step "A reinstall without --browser takes the timer, and uninstall.py app the unit"
-run
+step "A version without it takes the timer, and uninstall.py app the unit"
+version '{}'
+demo-deploy --apply
 test ! -e /etc/systemd/system/demo-browser@probe.timer.d
-test ! -e /etc/systemd/system/demo-browser@.service
 test "$(systemctl is-active demo-browser@probe.timer)" != active
-run --browser probe=minutely
+version '{"browsers": {"probe": "minutely"}}'
+demo-deploy --apply
+systemctl is-active --quiet demo-browser@probe.timer
 python3 "$canone/plantilla/infra/uninstall.py" demo app
 test ! -e /etc/systemd/system/demo-browser@.service
 test ! -e /etc/systemd/system/demo-browser@probe.timer.d

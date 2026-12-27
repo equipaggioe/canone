@@ -1,7 +1,6 @@
 #!/bin/sh
-# Runs a piece in Java under the unit of install.py --java, on a Debian 13 with systemd running:
-# without --java there is no unit and deploy.py restarts no piece; a name that cannot name a unit
-# fails; with --java the unit is enabled; the piece runs its jar from the current version, answers
+# Runs a piece in Java under its unit, on a Debian 13 with systemd running: a version that declares
+# no piece enables none; one that does enables its unit and starts it; the piece runs its jar from the current version, answers
 # on loopback, restarts with the restart of deploy.py, reaches only localhost, stops without failing
 # and keeps an exposure of 2.0 or less; and uninstall.py app takes the unit. The piece is scripts/infra/ping/,
 # which the CI builds outside the machine, as release.yml does:
@@ -21,28 +20,35 @@ run() {
     python3 "$install" demo demo.example 64mb --admin operador --key "$(key a)" --key "$(key b)" \
         --signer "$(key s1)" --signer "$(key s2)" --owner owner "$@"
 }
+# version <fields>: an active version with a landing that declares those fields of release.json.
+version() {
+    mkdir -p /srv/demo/releases/v0.0.1
+    python3 - "$canone/plantilla/infra" "$1" > /srv/demo/releases/v0.0.1/release.json <<'EOF'
+import dataclasses
+import json
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import deploy
+
+declared = {**dataclasses.asdict(deploy.NOTHING), "pieces": ["landing"], **json.loads(sys.argv[2])}
+print(json.dumps(declared))
+EOF
+    ln -sfn /srv/demo/releases/v0.0.1 /srv/demo/current
+}
 id operador > /dev/null 2>&1 || useradd --create-home --groups sudo operador
 
-step "Without --java there is no unit, and deploy.py restarts no piece"
+step "Without a version there is no piece"
 run
-test ! -e /etc/systemd/system/demo-java@.service
-grep -qxF 'JAVA: tuple[str, ...] = ()' /usr/local/sbin/demo-deploy
-
-step "A name that cannot name a unit fails"
-fails run --java Ping
-grep -qF "is not a piece in Java" "$work/error"
-
-step "With --java the unit is enabled, and deploy.py names it"
-run --java ping
 test -f /etc/systemd/system/demo-java@.service
-systemctl is-enabled --quiet demo-java@ping.service
-grep -qxF "JAVA: tuple[str, ...] = ('ping',)" /usr/local/sbin/demo-deploy
+test ! -e /etc/systemd/system/multi-user.target.wants/demo-java@ping.service
 
-step "The piece runs its jar from the current version, on loopback"
+step "A version that declares the piece enables it, and it runs its jar from the current version, on loopback"
 mkdir -p /srv/demo/releases/v0.0.1
 cp -r "$canone/scripts/infra/ping/build/ping" /srv/demo/releases/v0.0.1/
-ln -sfn /srv/demo/releases/v0.0.1 /srv/demo/current
-systemctl start demo-java@ping.service
+version '{"java": ["ping"]}'
+run
+systemctl is-enabled --quiet demo-java@ping.service
 for attempt in $(seq 30); do
     code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8099/ || true)
     [ "$code" = 204 ] && break
@@ -58,13 +64,15 @@ python3 - <<'EOF'
 import importlib.machinery
 import importlib.util
 import subprocess
+import sys
 
 loader = importlib.machinery.SourceFileLoader("deploy", "/usr/local/sbin/demo-deploy")
 deploy = importlib.util.module_from_spec(importlib.util.spec_from_loader("deploy", loader))
+sys.modules["deploy"] = deploy
 loader.exec_module(deploy)
 deploy.HEALTH_SECONDS = 1
 try:
-    deploy.restart()
+    deploy.restart(deploy.read(deploy.CURRENT))
 except (deploy.Unhealthy, subprocess.CalledProcessError):
     pass
 EOF
@@ -80,6 +88,15 @@ step "It stops without failing, and keeps its exposure"
 systemctl stop demo-java@ping.service
 test "$(systemctl show -p Result --value demo-java@ping.service)" = success
 systemd-analyze security --threshold=20 demo-java@ping.service > /dev/null
+
+step "A version that no longer declares the piece disables it"
+systemctl start demo-java@ping.service
+version '{}'
+demo-deploy --apply
+test ! -e /etc/systemd/system/multi-user.target.wants/demo-java@ping.service
+test "$(systemctl is-active demo-java@ping.service)" != active
+version '{"java": ["ping"]}'
+demo-deploy --apply
 
 step "uninstall.py app takes the unit"
 python3 "$canone/plantilla/infra/uninstall.py" demo app

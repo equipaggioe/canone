@@ -8,7 +8,7 @@ contra Google Play**.
 | Pieza | Estado |
 | :--- | :--- |
 | `transversal.md`, «Distribución»; «Entrega» de `flutter.md` y `android.md`; «Versiones» de `despliegue.md` | Escrito |
-| `install.py --mobile <pieza>` agrega `<pieza>.apk` a lo que `deploy.py` publica | Hecho; `scripts/infra/deploy.sh` lo prueba con `mobile-customer`, sin correr todavía en `infra.yml` |
+| `RELEASE_<PIEZA>_ANDROID` en `true` agrega `<pieza>.apk` a lo que `deploy.py` publica | Hecho; `scripts/infra/deploy.sh` lo prueba con `mobile-customer`, sin correr todavía en `infra.yml` |
 | `scripts/verificar.py`: `scripts/play.py` igual al de la plantilla | Hecho |
 | `plantilla/scripts/play.py` | Escrito; `uv run --script` resuelve sus dependencias. **Nunca corrió contra Play** |
 | Jobs `mobile` y `android` de `release.yml` | Escritos; **nunca corrieron** |

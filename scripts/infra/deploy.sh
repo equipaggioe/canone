@@ -7,12 +7,14 @@
 # only if its migrations are those of the active one. A private repository deploys only with
 # --private and its token, which does not follow the redirect of a download to another host. The
 # server reads the credentials of credentials.py, and the daily purge and sweep run on what goes
-# live. A task of --task runs on its calendar as the server, and a reinstall without it takes its
-# timer, and a task with a unit of its own or a calendar that systemd does not read fails. A worker
-# of --worker runs its rounds as the server, a round that fails goes to the log in one line with its
-# trace-id and does not end it, deploy.py and credentials.py restart it, it ends its round and
-# exits when systemd stops it, a reinstall without it takes its unit, and a worker with a unit of
-# its own or also in --task fails. The database.py that install.py installs empties the database only on a machine set up with
+# live. Each version brings what it declares in the release.json of scripts/release.py: its tasks run
+# on their calendar as the server, its workers in rounds, and Caddy takes its pieces, its largest
+# upload and its features of the browser. The next version changes them, going back brings them back,
+# install.py leaves them as they were, and a version that does not start, or whose sites Caddy
+# rejects, leaves those of the previous. A version that declares what deploy.py does not take, or
+# what the machine or the artifact lacks, changes nothing. A round of a worker that fails goes to the
+# log in one line with its trace-id and does not end it, deploy.py and credentials.py restart the
+# worker, and it ends its round and exits when systemd stops it. The database.py that install.py installs empties the database only on a machine set up with
 # --development, with the extensions of install.py, and migrate runs the migrations of the active
 # version. The account that administers reads as <app>_read, also over a tunnel to the socket, and
 # changes nothing. Each deployment runs the seeders after the migrations without duplicating a row,
@@ -61,11 +63,11 @@ for name in a b s1 s2 x; do ssh-keygen -q -t ed25519 -N '' -f "$work/$name"; don
 key() { cat "$work/$1.pub"; }
 # An account that already administers: install.py only adds its keys, and asks no password.
 id operador > /dev/null 2>&1 || useradd --create-home --groups sudo operador
-# install [<flag>]: install.py with the keys and installers of demo.
+# install [<flag>]: install.py with the keys of demo.
 install() {
     python3 "$canone/plantilla/infra/install.py" demo demo.example 64mb --admin operador \
         --key "$(key a)" --key "$(key b)" --signer "$(key s1)" --signer "$(key s2)" \
-        --owner owner --desktop linux --desktop windows --desktop macos --mobile mobile-customer "$@"
+        --owner owner "$@"
 }
 # setup [<flag>]: install.py, and its deploy.py with GitHub answering from this machine.
 setup() {
@@ -92,16 +94,21 @@ review_codes={}
 EOF
 deploy() { UV_OFFLINE=1 python3 "$work/deploy.py" "$1"; }
 
+# What demo publishes outside of the web: its variables of GitHub Actions.
+variables='{"RELEASE_DESKTOP_LINUX": "true", "RELEASE_DESKTOP_WINDOWS": "true",
+    "RELEASE_DESKTOP_MACOS": "true", "RELEASE_MOBILE_CUSTOMER_ANDROID": "true"}'
 # release <version> <signing key> [<function that changes the tree>]: what release.yml publishes.
 release() {
     tree=$work/tree-$1
     assets=$api/assets/$1
-    mkdir -p "$tree/web" "$assets"
+    mkdir -p "$tree/web" "$tree/landing" "$tree/mobile-customer" "$assets"
     tar -C "$canone/plantilla" --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache \
         --exclude=.ruff_cache -cf - server | tar -C "$tree" -xf -
     sed -i 's/PRODUCTO/demo/' "$tree"/server/alembic/versions/*.py
     echo "$1" > "$tree/web/index.html"
+    echo landing > "$tree/landing/index.html"
     if [ $# -ge 3 ]; then "$3" "$tree"; fi
+    (cd "$tree" && python3 "$canone/plantilla/scripts/release.py" release.json --variables "$variables")
     tar -czf "$assets/demo-$1.tar.gz" -C "$tree" .
     for name in $desktop; do echo "$name $1" > "$assets/$name"; done
     (cd "$assets" && sha256sum -- *) > "$work/sums"
@@ -128,15 +135,30 @@ tags.mkdir(parents=True, exist_ok=True)
 EOF
 }
 broken() { echo 'raise RuntimeError("broken")' >> "$1/server/src/app/main.py"; }
-# ticking <tree>: a task for --task and a worker for --worker, which write the account they run
-# as; each round of the worker fails.
-ticking() {
-    python3 - "$1/server/src/app/tasks.py" <<'EOF'
+# replace <file> <old> <new>: a place that moved fails here, and not later.
+replace() {
+    python3 - "$@" <<'EOF'
 import sys
 from pathlib import Path
 
-path = Path(sys.argv[1])
-task = '''async def tick() -> None:
+path, old, new = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+text = path.read_text(encoding="utf-8")
+if text.count(old) != 1:
+    sys.exit(f"{path} does not have {old!r} once")
+path.write_text(text.replace(old, new), encoding="utf-8")
+EOF
+}
+timers='TIMERS: dict[str, str] = {"contact": "hourly", "recover": "minutely"'
+# declaring <tree> <calendar>: a task and a worker, which write the account they run as; each round
+# of the worker fails. Its largest upload is 20 MB, and the app uses the camera.
+declaring() {
+    tasks=$1/server/src/app/tasks.py
+    replace "$tasks" 'import argparse
+' 'import argparse
+import getpass
+'
+    replace "$tasks" 'TASKS: dict[str, Callable[[], Awaitable[None]]] = {
+' 'async def tick() -> None:
     """Write the account the task runs as."""
     print(f"tick as {getpass.getuser()}")
 
@@ -147,22 +169,25 @@ async def beat() -> None:
     raise RuntimeError("the round fails")
 
 
-TASKS["tick"] = tick
-TASKS["beat"] = beat
-WORKERS["beat"] = 1
-
-
-'''
-text = path.read_text(encoding="utf-8")
-# A place that moved fails here, and not later as a task that does not exist.
-places = (("import argparse\n", "import argparse\nimport getpass\n"), ("async def run(", task + "async def run("))
-for old, new in places:
-    if old not in text:
-        sys.exit(f"{path} has no {old!r}")
-    text = text.replace(old, new, 1)
-path.write_text(text, encoding="utf-8")
-EOF
+TASKS: dict[str, Callable[[], Awaitable[None]]] = {
+    "tick": tick,
+    "beat": beat,
+'
+    replace "$tasks" "$timers" "$timers, \"tick\": \"$2\""
+    replace "$tasks" 'WORKERS: dict[str, float] = {' 'WORKERS: dict[str, float] = {"beat": 1'
+    echo 'UPLOAD_MB = 20' >> "$1/server/src/app/config.py"
+    echo camera > "$1/permissions"
 }
+ticking() { declaring "$1" minutely; }
+hourly() { declaring "$1" hourly; }
+whenever() { declaring "$1" whenever; }
+unstarted() { declaring "$1" minutely; broken "$1"; }
+browsing() { echo 'BROWSER_TIMERS = {"purge_page": "minutely"}' | cat - "$1/server/src/app/tasks.py" > "$1/tasks" && mv "$1/tasks" "$1/server/src/app/tasks.py"; replace "$1/server/src/app/tasks.py" '    "sweep": files.sweep,
+' '    "sweep": files.sweep,
+    "purge_page": files.sweep,
+'; }
+landless() { rm -r "$1/landing"; }
+larger() { echo 'UPLOAD_MB = 30' >> "$1/server/src/app/config.py"; }
 failing() {
     cat > "$1/server/alembic/versions/ffffffffffff_fail.py" <<EOF
 """A migration that fails."""
@@ -320,7 +345,7 @@ pids="$pids $!"
 until curl -s -o /dev/null http://127.0.0.1:9000/; do sleep 0.2; done
 
 step "The first version migrates, goes live and publishes its installers"
-release v1.0.0 s1 ticking
+release v1.0.0 s1
 deploy v1.0.0
 test "$(current)" = v1.0.0
 healthy
@@ -338,31 +363,40 @@ for task in purge sweep; do
     systemctl start "demo-$task.service"
 done
 
-step "A task of --task runs on its calendar as the server, and loses its timer when no --task names it"
-fails install --task purge=daily
-grep -qF "purge has its own unit" "$work/error"
-fails install --task tick=whenever
-grep -qF "is not an OnCalendar=" "$work/error"
-setup --task tick=minutely
-systemctl is-active --quiet demo-task@tick.timer
-systemctl show --property=TimersCalendar --value demo-task@tick.timer | grep -qF 'OnCalendar=*-*-* *:*:00 ;'
+site=/etc/caddy/sites/demo.caddy
+# nothing: the machine has no task, worker, upload nor feature of declaring.
+nothing() {
+    test ! -e /etc/systemd/system/demo-task@tick.timer.d
+    test ! -e /etc/systemd/system/timers.target.wants/demo-task@tick.timer
+    test "$(systemctl is-active demo-task@tick.timer)" != active
+    test ! -e /etc/systemd/system/multi-user.target.wants/demo-worker@beat.service
+    test "$(systemctl is-active demo-worker@beat.service)" != active
+    grep -qF 'camera=()' "$site"
+    grep -qE ' 10MB$' "$site"
+    systemctl is-active --quiet demo-task@recover.timer
+}
+calendar() { systemctl show --property=TimersCalendar --value demo-task@tick.timer; }
+declares() {
+    systemctl is-active --quiet demo-task@tick.timer
+    systemctl is-enabled --quiet demo-worker@beat.service
+    systemctl is-active --quiet demo-worker@beat.service
+    grep -qF 'camera=(self)' "$site"
+    grep -qE ' 20MB$' "$site"
+}
+
+step "A version brings its tasks, its workers, its upload and its features, without install.py"
+nothing
+release v1.0.10 s1 ticking
+deploy v1.0.10
+healthy
+declares
+calendar | grep -qF 'OnCalendar=*-*-* *:*:00 ;'
 systemctl start demo-task@tick.service
 test "$(systemctl show --property=Result --value demo-task@tick.service)" = success
 journalctl --unit=demo-task@tick.service --output=cat | grep -qx 'tick as demo'
-setup
-test ! -e /etc/systemd/system/demo-task@tick.timer.d
-test ! -e /etc/systemd/system/demo-task@.service
-test ! -e /etc/systemd/system/timers.target.wants/demo-task@tick.timer
-test "$(systemctl is-active demo-task@tick.timer)" != active
+ls /etc/caddy/sites/demo | tr '\n' ' ' | grep -qx 'demo-downloads.caddy demo-landing.caddy demo-web.caddy '
 
-step "A worker of --worker runs its rounds as the server, deploy.py and credentials.py restart it, it exits when stopped, and it loses its unit when no --worker names it"
-fails install --worker purge
-grep -qF "purge has its own unit" "$work/error"
-fails install --worker tick --task tick=minutely
-grep -qF "goes in one --task, --browser or --worker" "$work/error"
-setup --worker beat
-grep -qxF "WORKERS: tuple[str, ...] = ('beat',)" /usr/local/sbin/demo-deploy
-systemctl is-enabled --quiet demo-worker@beat.service
+step "A worker runs its rounds as the server, deploy.py and credentials.py restart it, and it exits when stopped"
 beats() { journalctl --unit=demo-worker@beat.service --output=cat | grep -cx 'beat as demo' || true; }
 for attempt in $(seq 30); do
     [ "$(beats)" -ge 2 ] && break
@@ -377,11 +411,13 @@ before=$(systemctl show -p InvocationID --value demo-worker@beat.service)
 python3 - <<'EOF'
 import importlib.machinery
 import importlib.util
+import sys
 
 loader = importlib.machinery.SourceFileLoader("deploy", "/usr/local/sbin/demo-deploy")
 deploy = importlib.util.module_from_spec(importlib.util.spec_from_loader("deploy", loader))
+sys.modules["deploy"] = deploy
 loader.exec_module(deploy)
-deploy.restart()
+deploy.restart(deploy.read(deploy.CURRENT))
 EOF
 test "$(systemctl show -p InvocationID --value demo-worker@beat.service)" != "$before"
 systemctl is-active --quiet demo-worker@beat.service
@@ -401,11 +437,112 @@ systemctl stop demo-worker@beat.service
 # A worker that SIGTERM killed would end with CLD_KILLED, 2, and status 15.
 test "$(systemctl show -p ExecMainCode --value demo-worker@beat.service)" = 1
 test "$(systemctl show -p ExecMainStatus --value demo-worker@beat.service)" = 0
+
+step "install.py leaves what the active version declares, and starts its workers"
 setup
-grep -qxF 'WORKERS: tuple[str, ...] = ()' /usr/local/sbin/demo-deploy
-test ! -e /etc/systemd/system/demo-worker@.service
-test ! -e /etc/systemd/system/multi-user.target.wants/demo-worker@beat.service
-test "$(systemctl is-active demo-worker@beat.service)" != active
+declares
+healthy
+
+step "The next version changes the calendar, and going back brings back what each version declares"
+release v1.0.11 s1 hourly
+deploy v1.0.11
+declares
+calendar | grep -qF 'OnCalendar=*-*-* *:00:00 ;'
+deploy v1.0.0
+test "$(current)" = v1.0.0
+nothing
+deploy v1.0.10
+declares
+calendar | grep -qF 'OnCalendar=*-*-* *:*:00 ;'
+deploy v1.0.0
+nothing
+healthy
+
+step "A version that does not start leaves what the previous declares"
+release v1.0.12 s1 unstarted
+fails deploy v1.0.12
+grep -qF 'current is back on v1.0.0' "$work/error"
+test ! -e /srv/demo/releases/v1.0.12
+nothing
+healthy
+
+step "A version whose sites Caddy rejects goes back too"
+release v1.0.13 s1 larger
+cat > /etc/caddy/sites/other.caddy <<'EOF'
+other.example {
+	import surface other
+}
+EOF
+fails deploy v1.0.13
+grep -qF 'systemctl reload-or-restart caddy.service failed' "$work/error"
+grep -qF 'current is back on v1.0.0' "$work/error"
+test ! -e /srv/demo/releases/v1.0.13
+nothing
+healthy
+systemctl is-active --quiet caddy.service
+rm /etc/caddy/sites/other.caddy
+systemctl reload caddy.service
+
+step "What the machine or the artifact lacks, or systemd does not read, changes nothing"
+# refused <version> <function> <message>
+refused() {
+    release "$1" s1 "$2"
+    fails deploy "$1"
+    grep -qF "$3" "$work/error"
+    test ! -e "/srv/demo/releases/$1"
+    test "$(current)" = v1.0.0
+    nothing
+}
+refused v1.0.14 whenever 'whenever is not an OnCalendar='
+refused v1.0.15 browsing 'needs chromium-headless-shell, which is not installed'
+refused v1.0.16 landless 'run install.py with --without landing'
+healthy
+
+step "release.json has only the names, calendars and numbers that deploy.py takes"
+python3 - "$canone/plantilla/infra" <<'EOF'
+import dataclasses
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import deploy
+
+base = dataclasses.asdict(deploy.NOTHING)
+assert deploy.declared(base) == deploy.NOTHING
+wrong = [
+    [],
+    {},
+    {**base, "units": []},
+    {**base, "tasks": {"purge": "daily"}},
+    {**base, "tasks": {"Tick": "daily"}},
+    {**base, "tasks": {"tick": "daily\nExecStart=/bin/sh"}},
+    {**base, "tasks": {"tick": ""}},
+    {**base, "tasks": {"tick": 1}},
+    {**base, "tasks": ["tick"]},
+    {**base, "tasks": {"tick": "daily"}, "browsers": {"tick": "daily"}},
+    {**base, "tasks": {"tick": "daily"}, "workers": ["tick"]},
+    {**base, "workers": ["beat", "beat"]},
+    {**base, "workers": ["../beat"]},
+    {**base, "java": ["ping/.."]},
+    {**base, "permissions": ["camera=*"]},
+    {**base, "permissions": ["cameras"]},
+    {**base, "upload": 9},
+    {**base, "upload": True},
+    {**base, "upload": "20"},
+    {**base, "pwas": {"mobile": "web"}},
+    {**base, "pwas": {"mobile": "a/b"}},
+    {**base, "pwas": {"mobile-a": "a", "mobile-b": "a"}},
+    {**base, "pwas": {"web": "a"}},
+    {**base, "installers": ["../mobile.apk"]},
+    {**base, "pieces": ["server"]},
+    {**base, "sweep": 1},
+]
+for data in wrong:
+    try:
+        deploy.declared(data)
+    except deploy.DeployError:
+        continue
+    sys.exit(f"deploy.py takes {data}")
+EOF
 
 step "The live tag does not go in again"
 fails deploy v1.0.0
@@ -452,9 +589,6 @@ healthy
 test "$(ls /srv/demo/releases | tr '\n' ' ')" = "v1.1.1 v1.1.2 v1.1.3 v1.1.4 v1.1.5 "
 test "$(cat /srv/demo/downloads/desktop-linux.bin)" = "desktop-linux.bin v1.1.5"
 
-# systemd starts a unit at most five times in 10 s, and the steps above restart demo.service
-# once per version.
-sleep 10
 step "A kept version with the same migrations goes live again, with its installers"
 deploy v1.1.3
 test "$(current)" = v1.1.3
@@ -475,7 +609,6 @@ test "$(current)" = v1.1.6
 healthy
 test "$(cat /srv/demo/downloads/desktop-linux.bin)" = "desktop-linux.bin v1.1.6"
 
-sleep 10
 step "A private repository answers 404 without --private, and 401 with another token"
 printf %s test-github-token > "$work/token"
 release v1.2.0 s1 migrating

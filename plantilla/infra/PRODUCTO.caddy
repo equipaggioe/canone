@@ -1,6 +1,6 @@
 DOMINIO {
 	import site PRODUCTO "PERMISOS" SUBIDA
-	# The pieces the app has, which install.py writes in a folder of its own.
+	# The pieces the app has, which deploy.py writes in a folder of its own.
 	import PRODUCTO/*.caddy
 	# A path that no piece serves.
 	handle {

@@ -76,6 +76,10 @@ jobs:
           cp PIEZA_PWA/build/web/index.html PIEZA_PWA/build/web/200.html
           mkdir -p dist/PIEZA_PWA
           cp -r PIEZA_PWA/build/web/. dist/PIEZA_PWA
+      # despliegue.md, «Versiones»: what the version declares, which deploy.py applies.
+      - env:
+          VARIABLES: ${{ toJSON(vars) }}
+        run: python3 scripts/release.py --variables "$VARIABLES" dist/release.json
       - run: |
           mkdir -p dist/PIEZA
           cp -r PIEZA/build/. dist/PIEZA

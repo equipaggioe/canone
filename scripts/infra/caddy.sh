@@ -1,18 +1,18 @@
 #!/bin/sh
 # Runs the Caddyfile and the sites of plantilla/infra in Caddy, with a server on 8000 that counts
 # what reaches it: the domain serves the landing at /, the web at /web/ and the panel at /panel/,
-# each with the headers of Security Headers, the Permissions-Policy of install.py and its charset,
+# each with the headers of Security Headers, the Permissions-Policy of deploy.py and its charset,
 # without Server, X-Powered-By, COEP nor the headers the cheat sheet advises against, /web and
 # /panel go to their folder, only the landing is indexed, also under /api/*, a piece without
 # index.html serves 200.html at its root and at any other route, one without 200.html answers a
 # route that does not exist with its 404.html and a 404, /api/* carries the headers too and
 # no-store unless the server set its own Cache-Control, a body over its limit gets 413, by its
-# Content-Length or cut by request_body, and never reaches the server whole, --upload raises only the
+# Content-Length or cut by request_body, and never reaches the server whole, UPLOAD_MB raises only the
 # limit of multipart, /downloads/ serves the
 # installers, and each app of mobile/ from /downloads/<name>, the only one also from /downloads/,
 # the log of the landing keeps its pages and the downloads, without the address of the visitor,
 # /stats/ reaches GoatCounter only with the session of a superadmin and stays out of the log,
-# a PWA of --pwa serves its build at its route with the piece block, its 200.html at a route that
+# a PWA serves its build at its route with the piece block, its 200.html at a route that
 # is not a file, with no-cache and noindex, and stays out of the log of the landing,
 # without a landing the root goes to the web, or to the panel without a web, and a path that no
 # piece serves answers 404. Caddy signs its own certificates.
@@ -31,21 +31,21 @@ cleanup() {
 }
 trap cleanup EXIT
 step() { printf '\n== %s\n' "$*"; }
-# The placeholders take the values install.py writes, here with --allow geolocation.
+# The placeholders take the values deploy.py writes, here with geolocation in permissions.
 policy=$(python3 - "$infra" <<'EOF'
 import sys
 
 sys.path.insert(0, sys.argv[1])
-import install
+import deploy
 
-print(", ".join(f"{name}=(self)" if name == "geolocation" else f"{name}=()" for name in install.FEATURES))
+print(deploy.policy(["geolocation"]))
 EOF
 )
 sites=$work/caddy/sites
 mkdir -p "$sites"
 printf '{\n\tlocal_certs\n\tskip_install_trust\n}\n' | cat - "$infra/Caddyfile" > "$work/caddy/Caddyfile"
 upload=10MB
-# Writes a site of plantilla/infra as install.py does: the site in sites/, a piece in sites/app/.
+# Writes a site of plantilla/infra as deploy.py does: the site in sites/, a piece in sites/app/.
 place() {
     target=$sites/app/$(basename "$1" | sed s/PRODUCTO/app/)
     if [ "$(basename "$1")" = PRODUCTO.caddy ]; then target=$sites/app.caddy; fi
@@ -243,7 +243,7 @@ step "Over the limit without a Content-Length, request_body cuts it with 413"
 test "$(status --http1.1 -H 'Content-Type: application/json' -H 'Transfer-Encoding: chunked' --data-binary @"$work/1mb+" https://example.com/api/chunked)" = 413
 if grep -q 'POST /api/chunked 1000001' "$work/server.log"; then exit 1; fi
 
-step "--upload raises the limit of multipart, and only that one"
+step "UPLOAD_MB raises the limit of multipart, and only that one"
 upload=11MB
 place "$infra/PRODUCTO.caddy" ""
 caddy reload --config "$work/caddy/Caddyfile"
@@ -296,15 +296,15 @@ grep -qx 'location: /stats/' "$work/clean"
 if grep -qF '"uri":"/stats' "$log"; then echo "/stats in $log"; exit 1; fi
 
 step "Each app of mobile/ downloads from /downloads/<name>, and the only one from /downloads/ too"
-# Writes the paths of install.py for the apps it receives, and reloads Caddy.
+# Writes the paths of deploy.py for the apps it receives, and reloads Caddy.
 downloads() {
     python3 - "$infra" "$@" > "$sites/app/app-downloads.caddy" <<'EOF'
 import sys
 
 sys.path.insert(0, sys.argv[1])
-import install
+import deploy
 
-print(install.downloads_site(sys.argv[2:]), end="")
+print(deploy.downloads_site([f"{piece}.apk" for piece in sys.argv[2:]]), end="")
 EOF
     caddy reload --config "$work/caddy/Caddyfile"
 }
@@ -325,7 +325,7 @@ downloads mobile
 goes https://example.com/downloads/ /downloads/mobile.apk
 rm "$sites/app/app-downloads.caddy"
 
-step "A PWA of install.py --pwa serves its build at its route, 200.html at a route of the app, with no-cache and noindex, out of the log"
+step "A PWA serves its build at its route, 200.html at a route of the app, with no-cache and noindex, out of the log"
 mkdir -p /srv/app/current/mobile-customer/assets
 echo pwa > /srv/app/current/mobile-customer/index.html
 echo fallback > /srv/app/current/mobile-customer/200.html
@@ -334,9 +334,9 @@ python3 - "$infra" > "$sites/app/app-pwa-customer.caddy" <<'EOF'
 import sys
 
 sys.path.insert(0, sys.argv[1])
-import install
+import deploy
 
-print(install.pwa_site("app", "mobile-customer", "customer"), end="")
+print(deploy.pwa_site("app", "mobile-customer", "customer"), end="")
 EOF
 caddy reload --config "$work/caddy/Caddyfile"
 for pair in /customer/:pwa /customer/account:fallback /customer/map/vendors/1:fallback /customer/assets/app.mjs:asset; do

@@ -53,6 +53,7 @@ FILES = (
     "/var/log/PRODUCTO-stats",
     "/var/lib/PRODUCTO-stats-dump",
     "/usr/local/lib/PRODUCTO",
+    "/usr/local/share/PRODUCTO",
     "/usr/local/sbin/PRODUCTO-deploy",
     "/usr/local/sbin/PRODUCTO-database",
     "/srv/PRODUCTO",
@@ -141,7 +142,7 @@ def owned(folder: Path, app: str) -> list[Path]:
 
 
 def instances(app: str) -> list[str]:
-    """Return the timer of each task of install.py --task or --browser, from its calendar."""
+    """Return the timer of each task that deploy.py enabled, from its calendar."""
     return [
         path.name.removesuffix(".d") for path in owned(UNITS, app) if path.name.endswith(".timer.d")
     ]

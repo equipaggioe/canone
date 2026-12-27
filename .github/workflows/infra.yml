@@ -4,10 +4,10 @@ on:
   push:
     branches: [main]
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
   pull_request:
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
 
 jobs:
   exposure:

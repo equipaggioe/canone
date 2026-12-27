@@ -1647,28 +1647,30 @@ def estandar_de_secciones(listas: set[str]) -> list[str]:
     return fallas
 
 
-# repositorio.md, «Archivos del raíz»: cada línea de permissions es una función que install.py
-# --allow acepta.
-def funciones_permitidas() -> set[str]:
-    arbol = ast.parse((PLANTILLA / "infra" / "install.py").read_text(encoding="utf-8"))
-    for nodo in arbol.body:
-        if isinstance(nodo, ast.Assign) and any(
-            isinstance(destino, ast.Name) and destino.id == "FEATURES" for destino in nodo.targets
-        ):
-            return set(ast.literal_eval(nodo.value))
-    raise SystemExit("plantilla/infra/install.py no declara FEATURES")
+def modulo(ruta: Path) -> ModuleType:
+    especificacion = importlib.util.spec_from_file_location(ruta.stem, ruta)
+    assert especificacion and especificacion.loader
+    cargado = importlib.util.module_from_spec(especificacion)
+    # dataclasses busca el módulo de cada clase en sys.modules.
+    sys.modules[ruta.stem] = cargado
+    especificacion.loader.exec_module(cargado)
+    return cargado
 
 
-def permisos(repo: Path) -> list[str]:
-    archivo = repo / "permissions"
-    if not archivo.exists():
+# despliegue.md, «Versiones»: lo que declara la versión es lo que scripts/release.py lee del
+# repositorio, y deploy.py lo acepta. Sin las variables de GitHub, nada se publica fuera de la web.
+def declarado(repo: Path, variables: dict[str, str]) -> list[str]:
+    release = repo / ".github/workflows/release.yml"
+    if not (repo / "server").is_dir() or not release.exists():
         return []
-    validas = funciones_permitidas()
-    return [
-        f"repositorio.md: permissions, línea {numero}: {linea!r} no es una función de Permissions-Policy"
-        for numero, linea in enumerate(archivo.read_text(encoding="utf-8").splitlines(), start=1)
-        if linea not in validas
-    ]
+    if "python3 scripts/release.py --variables" not in release.read_text(encoding="utf-8"):
+        return ["despliegue.md: release.yml no escribe release.json con scripts/release.py --variables"]
+    lector, instalador = modulo(PLANTILLA / "scripts/release.py"), modulo(PLANTILLA / "infra/deploy.py")
+    try:
+        instalador.declared(lector.declare(repo, variables))
+    except (lector.ReleaseError, instalador.DeployError) as error:
+        return [f"despliegue.md: {error}"]
+    return []
 
 
 # autenticacion.md, «Passkeys»: con passkey y una web, permissions las permite.
@@ -1708,6 +1710,9 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
         pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in CANONICOS)
         # repositorio.md, «CI»: el PostgreSQL y el Valkey del job server.
         pares.append(("scripts/services.py", PLANTILLA / "scripts/services.py"))
+        # despliegue.md, «Versiones»: lo que declara la versión que se despliega.
+        if (repo / ".github/workflows/release.yml").exists():
+            pares.append(("scripts/release.py", PLANTILLA / "scripts/release.py"))
     if (repo / "server/src/app/models/account").is_dir() or cuentas:
         pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in CUENTAS)
 
@@ -1855,7 +1860,6 @@ def revisar(repo: Path) -> list[str]:
     ):
         fallas.append("repositorio.md: README.md no declara si está en desarrollo o en producción")
 
-    fallas.extend(permisos(repo))
     fallas.extend(permisos_passkey(repo))
     fallas.extend(negaciones(repo, listar(repo)))
 
@@ -2383,8 +2387,9 @@ def main() -> int:
     for repo in repos:
         fallas = revisar(repo)
         fallas += version_del_repositorio(repo, args.tag)
+        variables = json.loads(args.variables) if args.variables is not None else {}
+        fallas += declarado(repo, variables)
         if args.variables is not None:
-            variables = json.loads(args.variables)
             fallas += variables_release(repo, variables)
             fallas += variables_runner(repo, variables, args.publico)
         apartados = desviaciones(repo)

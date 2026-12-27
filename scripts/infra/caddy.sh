@@ -12,6 +12,8 @@
 # installers, and each app of mobile/ from /downloads/<name>, the only one also from /downloads/,
 # the log of the landing keeps its pages and the downloads, without the address of the visitor,
 # /stats/ reaches GoatCounter only with the session of a superadmin and stays out of the log,
+# each piece and /downloads/ go with no-cache, except the files of _app/immutable/, which have a hash
+# in their name, and not the page a missing one gets,
 # a PWA serves its build at its route with the piece block, its 200.html at a route that
 # is not a file, with no-cache and noindex, and stays out of the log of the landing,
 # without a landing the root goes to the web, or to the panel without a web, and a path that no
@@ -166,6 +168,7 @@ for pair in /:landing /web/:web /panel/:panel; do
     test "$(cat "$work/body")" = "${pair#*:}"
     headers "$work/clean"
     grep -qix 'content-type: text/html; charset=utf-8' "$work/clean"
+    test "$(grep -i '^cache-control:' "$work/clean")" = 'cache-control: no-cache'
     if [ "${pair#*:}" = landing ]; then
         grep -qix 'x-robots-tag: index, follow' "$work/clean"
     else
@@ -178,6 +181,24 @@ for piece in web panel; do
     fetch "https://example.com/$piece"
     grep -qx "location: /$piece/" "$work/clean"
 done
+
+step "A file with a hash in its name stays in the browser, and the page a missing one gets does not"
+for piece in landing web; do
+    mkdir -p "/srv/app/current/$piece/_app/immutable"
+    echo hashed > "/srv/app/current/$piece/_app/immutable/start.abc.js"
+done
+echo version > /srv/app/current/web/_app/version.json
+for path in _app/immutable/start.abc.js web/_app/immutable/start.abc.js; do
+    fetch "https://example.com/$path"
+    test "$(cat "$work/body")" = hashed
+    test "$(grep -i '^cache-control:' "$work/clean")" = 'cache-control: public, max-age=31536000, immutable'
+done
+echo fallback > /srv/app/current/web/200.html
+for path in _app/version.json _app/immutable/old.js login; do
+    fetch "https://example.com/web/$path"
+    test "$(grep -i '^cache-control:' "$work/clean")" = 'cache-control: no-cache'
+done
+rm /srv/app/current/web/200.html
 
 step "A piece without index.html serves 200.html at its root and at any other route"
 rm /srv/app/current/panel/index.html
@@ -258,7 +279,9 @@ place "$infra/PRODUCTO.caddy" ""
 caddy reload --config "$work/caddy/Caddyfile"
 
 step "/downloads/ serves the installers"
-test "$(https https://example.com/downloads/desktop-linux.bin)" = installer
+fetch https://example.com/downloads/desktop-linux.bin
+test "$(cat "$work/body")" = installer
+grep -qix 'cache-control: no-cache' "$work/clean"
 
 step "The log of the landing has its pages and the downloads, without the address of the visitor"
 mkdir -p /srv/app/current/landing/_app

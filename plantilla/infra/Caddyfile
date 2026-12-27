@@ -35,6 +35,8 @@ import nat/*.caddy
 		reverse_proxy 127.0.0.1:8000
 	}
 	handle /downloads/* {
+		# The name of an installer is the same in each version.
+		header Cache-Control no-cache
 		root * /srv/{args.0}
 		file_server
 	}
@@ -44,6 +46,20 @@ import nat/*.caddy
 # handle.
 (piece) {
 	root * /srv/{args.0}/current/{args.1}
+	# despliegue.md, «Caddy»: the browser asks for each file again, so a new
+	# version arrives on opening the page. Only a file that exists: a missing
+	# one gets the page, which must not stay under its name.
+	@hashed {
+		path /_app/immutable/*
+		file
+	}
+	# Caddy runs a header without a matcher last, and it would win.
+	@unhashed not {
+		path /_app/immutable/*
+		file
+	}
+	header @unhashed Cache-Control no-cache
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	# To try_files, / is a directory: without index.html, Caddy answers 404.
 	@spa_root {
 		path /

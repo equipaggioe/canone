@@ -312,8 +312,7 @@ def pwa_site(app: str, piece: str, name: str) -> str:
 
     flutter.md, «Web»: the URL of the PWA is a route of the app, so the
     piece block answers its 200.html, which release.yml copies from
-    index.html, at a path that is not a file. The build of Flutter puts
-    no hash in the names of its files: every file goes with no-cache.
+    index.html, at a path that is not a file.
     Nothing is indexed, and the log of the landing counts none of it.
     """
     return (
@@ -323,7 +322,6 @@ def pwa_site(app: str, piece: str, name: str) -> str:
         f"log_skip @pwa-{name}\n"
         f"handle_path /{name}/* {{\n"
         f"\timport piece {app} {piece}\n"
-        "\theader Cache-Control no-cache\n"
         '\theader X-Robots-Tag "noindex, nofollow"\n'
         "}\n"
     )

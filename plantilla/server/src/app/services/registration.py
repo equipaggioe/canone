@@ -223,7 +223,7 @@ async def register(
     session.add(
         events.event(
             "user_created",
-            EventLevel.INFO,
+            EventLevel.WARN,
             actor_id=account.id,
             actor_label=body.address,
             target_type="account",
@@ -295,7 +295,7 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
     session.add(
         events.event(
             "user_created",
-            EventLevel.INFO,
+            EventLevel.WARN,
             actor_id=account.id,
             actor_label=body.address,
             target_type="account",

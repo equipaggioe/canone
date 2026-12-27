@@ -205,7 +205,7 @@ async def create(
     if body.phone is not None:
         sms.bind(session, target)
     await recovery.reopen(session, target, kind, granted=True)
-    row = changed("user_created", EventLevel.INFO, principal, client, target)
+    row = changed("user_created", EventLevel.WARN, principal, client, target)
     row.details = events.changes("account", {"identifier": body.address, "role": body.role})
     session.add(row)
     admin_event(session, principal, client, "user_created", ("account", str(target.id)))
@@ -267,7 +267,7 @@ async def enable(
     target.disabled_at = None
     closed = AccountSession.account_id == target.id
     await sessions.close_where(session, closed, client, "account_disabled")
-    row = changed("user_updated", EventLevel.INFO, principal, client, target)
+    row = changed("user_updated", EventLevel.WARN, principal, client, target)
     row.details = events.changes("account", {"disabled_at": None})
     session.add(row)
     admin_event(session, principal, client, "user_updated", ("account", str(target.id)))
@@ -314,7 +314,7 @@ async def set_address(
         await sms.rebind(session, target)
         notice = notices.Notice.PHONE_CHANGED
     await recovery.reopen(session, target, kind, granted=target.role == Role.SUPERADMIN)
-    row = changed("user_updated", EventLevel.INFO, principal, client, target)
+    row = changed("user_updated", EventLevel.WARN, principal, client, target)
     row.details = events.changes("account", {kind.value: value})
     session.add(row)
     admin_event(session, principal, client, "user_updated", ("account", str(target.id)))

@@ -18,7 +18,7 @@ from app.config import settings
 from app.enums import MessageStatus, Role
 from app.models.account.account import Account
 from app.schemas.messages import ReceivedEmail
-from app.services import deliveries, notices, received_mail, transport
+from app.services import codes, deliveries, notices, received_mail, transport
 
 EXPIRES = datetime(2030, 1, 1, tzinfo=UTC)
 
@@ -49,10 +49,14 @@ def signed(
     }
 
 
-def event(message_id: UUID, status: str, error: str | None = None) -> str:
-    """Write the body of a webhook of an SMS."""
+def event(message_id: UUID, status: str, error: str | None = None, kind: str = "sms") -> str:
+    """Write the body of a webhook of an SMS, or of an email."""
     data = {"id": str(message_id), "status": status, "error": error}
-    payload = {"type": f"sms.{status}", "timestamp": "2026-12-04T20:26:10.344522Z", "data": data}
+    payload = {
+        "type": f"{kind}.{status}",
+        "timestamp": "2026-12-04T20:26:10.344522Z",
+        "data": data,
+    }
     return json.dumps(payload, separators=(",", ":"))
 
 
@@ -198,6 +202,47 @@ async def test_webhook_of_a_message_gone_is_logged(
     assert (await tell(client, signer, event(gone, "delivered"))).status_code == 204
     assert str(gone) in caplog.text
     assert (await client.get(f"/api/messages/{gone}")).status_code == 404
+
+
+@pytest.mark.usefixtures("database")
+async def test_a_bounced_email_marks_its_address_until_one_is_delivered(
+    client: AsyncClient, signer: Ed25519PrivateKey
+) -> None:
+    """The mark names no address, and another address has none."""
+    message_id = await deliveries.email("bea@example.com", "Hola", "Hola", "<p>Hola</p>")
+    bounced = event(message_id, "bounced", "550 5.1.1 no such user", kind="email")
+    assert (await tell(client, signer, bounced)).status_code == 204
+    assert await deliveries.invalid("bea@example.com")
+    assert not await deliveries.invalid("ana@example.com")
+    assert not [name for name in await store.client.keys("*") if b"bea" in name]
+    again = await deliveries.email("bea@example.com", "Hola", "Hola", "<p>Hola</p>")
+    delivered = event(again, "delivered", kind="email")
+    assert (await tell(client, signer, delivered)).status_code == 204
+    assert not await deliveries.invalid("bea@example.com")
+
+
+async def test_a_notice_skips_an_address_that_bounced(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Equipaggio answers 409: the change goes on, and the mark stays.
+
+    A code to the same address does fail.
+    """
+
+    async def refuse(*_: object) -> None:
+        """Answer as Equipaggio to an address that bounced."""
+        request = httpx.Request("PUT", f"{transport.API}/email/{uuid4()}")
+        httpx.Response(409, request=request).raise_for_status()
+
+    monkeypatch.setattr(transport, "email", refuse)
+    account = Account(email="bea@example.com", role=Role.USER, language="es")
+    session.add(account)
+    await session.flush()
+    await notices.notify(session, account, notices.Notice.EMAIL_CHANGED)
+    assert await deliveries.invalid("bea@example.com")
+    with pytest.raises(errors.AppError) as raised:
+        await codes.send_email("bea@example.com", "123456", "es")
+    assert raised.value.problem == errors.MESSAGE_NOT_SENT
 
 
 def received_event(email_id: UUID) -> str:

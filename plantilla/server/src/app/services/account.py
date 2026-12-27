@@ -27,6 +27,7 @@ from app.services import (
     authenticators,
     cleanup,
     codes,
+    deliveries,
     events,
     held_addresses,
     limits,
@@ -70,7 +71,7 @@ def event(
     """Build the event of a change of the account, with its origin."""
     return events.event(
         action,
-        EventLevel.INFO,
+        EventLevel.WARN,
         actor_id=account.id,
         target_type=target[0],
         target_id=target[1],
@@ -92,6 +93,7 @@ async def view(session: AsyncSession, account: Account) -> AccountView:
     return AccountView(
         id=account.id,
         email=account.email,
+        email_invalid=account.email is not None and await deliveries.invalid(account.email),
         phone=phone,
         role=account.role,
         created_at=account.created_at,

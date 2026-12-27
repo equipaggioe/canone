@@ -344,3 +344,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0337](0337-verificar-dice-que-secciones-sigue-cada-repositorio.md) | `verificar.py` dice qué secciones sigue cada repositorio | «Cumplimiento» de cada página, `documentacion.md` y `verificar.py` |
 | [0338](0338-cada-fila-de-cumplimiento-cita-sus-convenciones.md) | Cada fila de «Cumplimiento» cita sus convenciones | «Cumplimiento» de cada página, `plataformas/README.md` y `verificar.py` |
 | [0339](0339-lo-que-se-revisa-de-un-repositorio-se-registra-en-el.md) | Lo que se revisa de un repositorio se registra en él | `README.md`, `repositorio.md`, `scripts/revisar.py` y `verificar.py` |
+| [0340](0340-una-direccion-que-reboto-queda-marcada-y-no-hace-fallar-un-aviso.md) | Una dirección que rebotó queda marcada y no hace fallar un aviso | «Correo y SMS» de `fastapi.md`, «Cuentas» de `autenticacion.md` y `plantilla/server/` |

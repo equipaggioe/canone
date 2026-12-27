@@ -331,7 +331,7 @@ async def create_saved(
     """Make the saved code that the holder asked for, and notify."""
     row = await session.get(RecoveryCode, account.id, with_for_update=True)
     code, new = await replace_saved(session, account, row)
-    session.add(event("sensitive_create", EventLevel.INFO, client, account, kind="saved_code"))
+    session.add(event("sensitive_create", EventLevel.WARN, client, account, kind="saved_code"))
     await notices.notify(session, account, notices.Notice.RECOVERY_CODE_CREATED)
     return code, new
 
@@ -461,7 +461,7 @@ async def cancel(session: AsyncSession, account: Account, client: Client, reason
     )
     if deleted.first() is None:
         return False
-    session.add(event("sensitive_delete", EventLevel.INFO, client, account, reason=reason))
+    session.add(event("sensitive_delete", EventLevel.WARN, client, account, reason=reason))
     return True
 
 
@@ -514,7 +514,7 @@ async def apply(session: AsyncSession, row: Recovery, client: Client) -> None:
     await session.delete(row)
     # A recovery that raced with the disabling may have left one.
     if account.disabled_at is not None:
-        session.add(event("sensitive_delete", EventLevel.INFO, client, account, reason="disabled"))
+        session.add(event("sensitive_delete", EventLevel.WARN, client, account, reason="disabled"))
         return
     if row.password_hash is not None:
         await apply_password(session, account, row.password_hash, client)

@@ -236,7 +236,7 @@ def keep(
     session.add(
         events.event(
             "sensitive_create",
-            EventLevel.INFO,
+            EventLevel.WARN,
             actor_id=account.id,
             target_type="passkey",
             target_id=str(passkey_id),

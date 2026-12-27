@@ -216,7 +216,7 @@ async def enable(session: AsyncSession, account: Account, client: Client) -> Non
     session.add(
         events.event(
             "sensitive_update",
-            EventLevel.INFO,
+            EventLevel.WARN,
             actor_id=account.id,
             target_type="phone",
             target_id=str(account.id),

@@ -36,7 +36,8 @@ step "the machine is ready"
 id runner
 if id -nG runner | grep -qw sudo; then exit 1; fi
 sudo -l -U runner 2>/dev/null | grep -q "not allowed to run sudo"
-for package in gh git jq python3 postgresql-17-postgis-3 valkey-server libegl1 xvfb libgtk-3-dev libnss3; do
+for package in gh git jq python3 postgresql-17-postgis-3 valkey-server libegl1 xvfb libgtk-3-dev libnss3 \
+    chromium-headless-shell; do
     dpkg -s "$package" > /dev/null
 done
 for service in postgresql valkey-server; do
@@ -50,6 +51,8 @@ test "$(stat -c %U /var/lib/runner/android-sdk)" = runner
 test -n "$(ls /var/lib/runner/android-sdk/licenses)"
 test -x /var/lib/runner/android-sdk/platform-tools/adb
 grep -qx "ANDROID_HOME=/var/lib/runner/android-sdk" /var/lib/runner/canone-pruebas/.env
+grep -qx "CHROME_EXECUTABLE=/usr/bin/chromium-headless-shell" /var/lib/runner/canone-pruebas/.env
+test -x /usr/bin/chromium-headless-shell
 grep -qx "RUNNER_TOOL_CACHE=/var/lib/runner/_tool" /var/lib/runner/canone-pruebas/.env
 grep -qx "ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/lib/runner/job-started.sh" /var/lib/runner/canone-pruebas/.env
 grep -qx "ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/usr/local/lib/runner/job-completed.sh" /var/lib/runner/canone-pruebas/.env

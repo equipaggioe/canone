@@ -77,6 +77,8 @@ ANDROID = (
 ACCOUNT = "runner"
 HOME = Path("/var/lib/runner")
 SDK = HOME / "android-sdk"
+# runner.md, «Máquina»: Flutter looks for google-chrome, and without it the test never ends.
+CHROMIUM = Path("/usr/bin/chromium-headless-shell")
 # runner.md, «Disco»: the cache of tools of the setup-* actions, one for every runner.
 TOOLS = HOME / "_tool"
 # runner.md, «Jobs a la vez»: a lock file per job that can run at a time.
@@ -102,6 +104,8 @@ PACKAGES = [
     "libatk1.0-0t64", "libatspi2.0-0t64", "libcairo2", "libcups2t64", "libdbus-1-3", "libdrm2",
     "libgbm1", "libglib2.0-0t64", "libnspr4", "libnss3", "libpango-1.0-0", "libx11-6", "libxcb1",
     "libxcomposite1", "libxdamage1", "libxext6", "libxfixes3", "libxkbcommon0", "libxrandr2",
+    # flutter test --platform chrome: the machines of GitHub bring Chrome.
+    "chromium-headless-shell",
     # The linux_dependencies of `flet --version --json`, of Flet 1.1.3.
     "binutils", "clang", "cmake", "lld", "llvm", "ninja-build", "pkg-config", "libgtk-3-dev",
     "libunwind-dev", "libsecret-1-0", "libsecret-1-dev", "libasound2-dev", "libmpv-dev", "mpv",
@@ -391,7 +395,7 @@ def base(jobs: int, memory: str = MEMORY) -> None:
 def environment(runner: Path) -> bool:
     """Write the .env of the runner, and return whether it changed: the runner reads it when it starts."""
     text = (
-        f"LANG=C.UTF-8\nANDROID_HOME={SDK}\nRUNNER_TOOL_CACHE={TOOLS}\n"
+        f"LANG=C.UTF-8\nANDROID_HOME={SDK}\nCHROME_EXECUTABLE={CHROMIUM}\nRUNNER_TOOL_CACHE={TOOLS}\n"
         f"ACTIONS_RUNNER_HOOK_JOB_STARTED={STARTED}\nACTIONS_RUNNER_HOOK_JOB_COMPLETED={COMPLETED}\n"
     )
     path = runner / ".env"

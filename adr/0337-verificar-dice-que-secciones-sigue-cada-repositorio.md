@@ -1,6 +1,6 @@
 # ADR-0337 · `verificar.py` dice qué secciones sigue cada repositorio
 
-- **Estado:** Aceptada. El 2026-12-26 el desarrollador aceptó los tres cambios: `--json`, que cada fila de «Cumplimiento» diga su sección y que «Se aparta de» admita una sección. Se eligió al construirlo *(propuesta)*: que la fila nombre la sección por su título y no con un enlace, y que lo que tiene el repositorio cuente sin correrlo.
+- **Estado:** Aceptada. El punto 2 lo reemplaza el [ADR-0338](0338-cada-fila-de-cumplimiento-cita-sus-convenciones.md). El 2026-12-26 el desarrollador aceptó los tres cambios: `--json`, que cada fila de «Cumplimiento» diga su sección y que «Se aparta de» admita una sección. Se eligió al construirlo *(propuesta)*: que la fila nombre la sección por su título y no con un enlace, y que lo que tiene el repositorio cuente sin correrlo.
 - **Fecha:** 2026-12-26
 - **Alcance:** «Cumplimiento» de cada página, `documentacion.md`, `README.md` y `scripts/verificar.py`
 

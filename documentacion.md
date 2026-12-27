@@ -161,7 +161,7 @@ Lo borrado sigue en el historial de git (`git show <commit>^:docs/archivo.md`) s
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Cuatro carpetas y nada más | `docs/` lleva solo `arquitectura/`, `adr/`, `planes/`, `referencia/` y su `README.md` | [scripts/verificar.py](scripts/verificar.py) |
-| `adr/` | Cada «Se aparta de» de un ADR aceptado nombra un incumplimiento que `verificar.py` reporta, o una sección que existe | [scripts/verificar.py](scripts/verificar.py) |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Cuatro carpetas y nada más | «`referencia/`» | `docs/` lleva solo `arquitectura/`, `adr/`, `planes/`, `referencia/` y su `README.md` | [scripts/verificar.py](scripts/verificar.py) |
+| `adr/` | «Un ADR que aparta» | Cada «Se aparta de» de un ADR aceptado nombra un incumplimiento que `verificar.py` reporta, o una sección que existe | [scripts/verificar.py](scripts/verificar.py) |

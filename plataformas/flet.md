@@ -273,11 +273,11 @@ Contrato: [transversal.md](transversal.md#distribución).
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Proyecto | Las versiones de [stack.md](../stack.md), exactas en `[project]` | [scripts/verificar.py](../scripts/verificar.py) |
-| OpenAPI y clientes | `src/api/models.py` al día con `../server/openapi.json` | `uv run datamodel-codegen` y `git diff --exit-code src/api/models.py` en CI |
-| Proyecto | El árbol de «Proyecto» en `src/` | [scripts/verificar.py](../scripts/verificar.py), que falla con un archivo o una carpeta que el árbol no tiene |
-| Red | HTTP solo en `api/` | ruff `TID251` sobre httpx y httpx-ws, que `src/api/ruff.toml` permite |
-| Proyecto | `src/api/ruff.toml` y `tests/test_theme.py`, sin editar | [scripts/verificar.py](../scripts/verificar.py), que los compara con los de la plantilla |
-| Tema | Los colores, solo los de `colors.py`, que genera [transversal.md](transversal.md#tema): fuera de él, ni un color hexadecimal, ni `ft.Colors`, ni `ft.CupertinoColors` | `test_colors_only_generated`, de `tests/test_theme.py` |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Proyecto | «Las dependencias» | Las versiones de [stack.md](../stack.md), exactas en `[project]` | [scripts/verificar.py](../scripts/verificar.py) |
+| OpenAPI y clientes | «datamodel-code-generator genera desde» | `src/api/models.py` al día con `../server/openapi.json` | `uv run datamodel-codegen` y `git diff --exit-code src/api/models.py` en CI |
+| Proyecto | «pyproject.toml» | El árbol de «Proyecto» en `src/` | [scripts/verificar.py](../scripts/verificar.py), que falla con un archivo o una carpeta que el árbol no tiene |
+| Red | «HTTP va por un solo `httpx.AsyncClient`» | HTTP solo en `api/` | ruff `TID251` sobre httpx y httpx-ws, que `src/api/ruff.toml` permite |
+| Proyecto | «pyproject.toml» | `src/api/ruff.toml` y `tests/test_theme.py`, sin editar | [scripts/verificar.py](../scripts/verificar.py), que los compara con los de la plantilla |
+| Tema | «`page.theme` se arma» | Los colores, solo los de `colors.py`, que genera [transversal.md](transversal.md#tema): fuera de él, ni un color hexadecimal, ni `ft.Colors`, ni `ft.CupertinoColors` | `test_colors_only_generated`, de `tests/test_theme.py` |

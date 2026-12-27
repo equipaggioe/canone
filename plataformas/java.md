@@ -42,9 +42,9 @@ Plantilla: [plantilla/scripts/java.py](../plantilla/scripts/java.py), los pasos 
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Proyecto | `scripts/java.py` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
-| Entrega | Que el `release.yml` compila cada carpeta de la raíz con `dependencies.txt`, y que el `ci.yml` la compila y la arranca | [scripts/verificar.py](../scripts/verificar.py) |
-| Proyecto | Que el jar que compila `java.py` con el JDK de stack.md corre en el JRE de Debian 13 con sus dependencias de `lib/`; que una advertencia, salvo `serial`, o un `.java` sin el formato de google-java-format hacen fallar la compilación, y que `java.py` no escribe una dependencia cuyo SHA-256 no es el de `dependencies.txt` | [scripts/infra/java-build.sh](../scripts/infra/java-build.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
-| Código | El código de cada pieza, sin advertencias y con el formato de google-java-format | El paso de `java.py` del job `server` del `ci.yml` de cada repositorio |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Proyecto | «`scripts/java.py` compila» | `scripts/java.py` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Entrega | «El `release.yml`» | Que el `release.yml` compila cada carpeta de la raíz con `dependencies.txt`, y que el `ci.yml` la compila y la arranca | [scripts/verificar.py](../scripts/verificar.py) |
+| Proyecto | «La pieza es una carpeta», «`dependencies.txt` lleva cada dependencia», «`scripts/java.py` compila» | Que el jar que compila `java.py` con el JDK de stack.md corre en el JRE de Debian 13 con sus dependencias de `lib/`; que una advertencia, salvo `serial`, o un `.java` sin el formato de google-java-format hacen fallar la compilación, y que `java.py` no escribe una dependencia cuyo SHA-256 no es el de `dependencies.txt` | [scripts/infra/java-build.sh](../scripts/infra/java-build.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
+| Código | «`javac` compila», «El código lleva el formato» | El código de cada pieza, sin advertencias y con el formato de google-java-format | El paso de `java.py` del job `server` del `ci.yml` de cada repositorio |

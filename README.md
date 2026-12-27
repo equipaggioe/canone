@@ -120,6 +120,8 @@ Con `--json` escribe, en lugar de la lista, el estado de cada sección de cada p
 | `sin_comprobar` | Le aplica, y ninguna herramienta la mira en el repositorio |
 | `no_aplica` | El repositorio no tiene la pieza de la página |
 
+Cada detalle lleva en `citas` un fragmento de cada convención de la que habla, el de su fila de «Cumplimiento», para saber el estado de cada una. Sin citas, habla de la sección entera.
+
 Una prueba canónica, una regla de ruff o un paso del CI valen porque el repositorio los tiene: `verificar.py` no los corre. Lo que pide las variables de GitHub queda sin comprobar si no recibe `--variables`. Con `--json`, un incumplimiento no lo hace fallar.
 
 ```bash
@@ -131,7 +133,7 @@ Con `--canone` comprueba Canone:
 - Los orígenes de `plataformas/` contra `fuentes/`.
 - Las versiones de la plantilla contra `stack.md`, y que una tecnología que está en dos bloques de `stack.md` lleve la misma versión.
 - Que la lista de bloqueo de la plantilla salga de la del NCSC, y sus colores, de `plantilla/brand/tokens/`.
-- Que cada fila de «Cumplimiento» nombre una sección de su página.
+- Que cada fila de «Cumplimiento» nombre una sección de su página y cite convenciones que están en ella, y que las citas de `verificar.py` también estén.
 - Que cada archivo de `plantilla/server/` esté en una lista de `verificar.py`, y que cada archivo de sus listas exista.
 - Que los workflows de Canone usen las acciones, los contenedores y las versiones de `stack.md`, y que sus scripts de `sh` no nieguen con `!` bajo `set -e`.
 - Que los proyectos de `comprobaciones/` declaren las versiones de `stack.md`. Lista aparte, sin contarlas, las filas de `comprobaciones/` que se comprobaron con otra versión.

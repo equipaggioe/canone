@@ -38,6 +38,6 @@ Plantilla: `proxy.caddy` de [plantilla/infra/](../plantilla/infra/), que instala
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Caddy | Que con el `proxy.caddy` de `install.py --proxy` la dirección del encabezado PROXY v2 llega al servidor en `X-Forwarded-For` solo desde la dirección de `--proxy`; que el 80 lleva a HTTPS con 308; que se acepta el encabezado `LOCAL` de los chequeos de salud; que se corta la conexión con un encabezado desde otra dirección, por HTTP y por HTTPS; que una conexión sin encabezado se sirve con su propia dirección, que sin `--proxy` `install.py` borra `proxy.caddy`, y que `proxies.py` da cada dirección que abre con un encabezado PROXY y no otra, con el 443 libre y con Caddy en él | El `Caddyfile` y el sitio de la app en el Caddy de su repositorio, en Debian 13, con [scripts/infra/proxy.sh](../scripts/infra/proxy.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Caddy | «`install.py --proxy <dirección>`», «La dirección», «La redirección», «El servidor recibe» | Que con el `proxy.caddy` de `install.py --proxy` la dirección del encabezado PROXY v2 llega al servidor en `X-Forwarded-For` solo desde la dirección de `--proxy`; que el 80 lleva a HTTPS con 308; que se acepta el encabezado `LOCAL` de los chequeos de salud; que se corta la conexión con un encabezado desde otra dirección, por HTTP y por HTTPS; que una conexión sin encabezado se sirve con su propia dirección, que sin `--proxy` `install.py` borra `proxy.caddy`, y que `proxies.py` da cada dirección que abre con un encabezado PROXY y no otra, con el 443 libre y con Caddy en él | El `Caddyfile` y el sitio de la app en el Caddy de su repositorio, en Debian 13, con [scripts/infra/proxy.sh](../scripts/infra/proxy.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |

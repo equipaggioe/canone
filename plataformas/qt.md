@@ -228,20 +228,20 @@ Estándar: [pyside6-deploy](../fuentes/pyside6/deployment-pyside6-deploy.rst) de
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| PySide6 | `@override` | Pyrefly `missing-override-decorator` |
-| PySide6 | Los nombres originales de Qt | ruff `TID251` sobre `__feature__` |
-| PySide6 | Un enum con su clase | Pyrefly `missing-attribute` |
-| Widgets | La interfaz en código | ruff `TID251` sobre `PySide6.QtUiTools`, y [scripts/verificar.py](../scripts/verificar.py), que falla con un `.ui` en `desktop/` |
-| Red | HTTP por `QNetworkAccessManager`: sin httpx, requests, `urllib.request` ni `http.client` | ruff `TID251` sobre httpx, requests, `urllib.request` y `http.client` |
-| Proyecto | El árbol de «Proyecto» en `src/` | [scripts/verificar.py](../scripts/verificar.py), que falla con un archivo o una carpeta que el árbol no tiene, y con un módulo de `dialogs/`, `widgets/` o `models/` que no declara una sola clase pública con su nombre |
-| Red | HTTP solo en `api/` | ruff `TID251` sobre `PySide6.QtNetwork`, que `src/app/api/ruff.toml` permite |
-| Proyecto | `services/` sin interfaz | ruff `TID251` sobre `PySide6.QtWidgets`, que prohíbe `src/app/services/ruff.toml` |
-| Proyecto | Los `ruff.toml` de `src/` y `services/language.py`, sin editar | [scripts/verificar.py](../scripts/verificar.py), que los compara con los de la plantilla |
-| Tema | Fusion, a través del `QProxyStyle` de `theme.py` | `test_style_is_fusion`, de `tests/test_theme.py` |
-| Tema | Ninguna hoja de estilo | `test_no_style_sheet`, de `tests/test_theme.py` |
-| Tema | Los colores, solo los de `colors.py`, que genera [transversal.md](transversal.md#tema): fuera de él, ni un color hexadecimal, ni `rgb()`, ni un `QColor` de un literal, ni `QColorConstants`, ni `Qt.GlobalColor` salvo `transparent` | `test_colors_only_generated`, de `tests/test_theme.py` |
-| Pruebas | Pruebas sin pantalla | `QT_QPA_PLATFORM=offscreen` en el job de CI |
-| Accesibilidad | Lo que una herramienta mide de «Accesibilidad» de `transversal.md` | `tests/test_accessibility.py`, que [scripts/verificar.py](../scripts/verificar.py) compara con el de la plantilla |
-| OpenAPI y clientes | `src/app/api/models.py` al día con `../server/openapi.json` | `uv run datamodel-codegen` y `git diff --exit-code src/app/api/models.py` en CI |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| PySide6 | «Todo método que sobrescribe» | `@override` | Pyrefly `missing-override-decorator` |
+| PySide6 | «La API de Qt» | Los nombres originales de Qt | ruff `TID251` sobre `__feature__` |
+| PySide6 | «Un enum o un flag» | Un enum con su clase | Pyrefly `missing-attribute` |
+| Widgets | «La interfaz se construye» | La interfaz en código | ruff `TID251` sobre `PySide6.QtUiTools`, y [scripts/verificar.py](../scripts/verificar.py), que falla con un `.ui` en `desktop/` |
+| Red | «HTTP va por `QNetworkAccessManager`» | HTTP por `QNetworkAccessManager`: sin httpx, requests, `urllib.request` ni `http.client` | ruff `TID251` sobre httpx, requests, `urllib.request` y `http.client` |
+| Proyecto | «src/» | El árbol de «Proyecto» en `src/` | [scripts/verificar.py](../scripts/verificar.py), que falla con un archivo o una carpeta que el árbol no tiene, y con un módulo de `dialogs/`, `widgets/` o `models/` que no declara una sola clase pública con su nombre |
+| Red | «HTTP va por `QNetworkAccessManager`» | HTTP solo en `api/` | ruff `TID251` sobre `PySide6.QtNetwork`, que `src/app/api/ruff.toml` permite |
+| Proyecto | «services/» | `services/` sin interfaz | ruff `TID251` sobre `PySide6.QtWidgets`, que prohíbe `src/app/services/ruff.toml` |
+| Proyecto | «src/» | Los `ruff.toml` de `src/` y `services/language.py`, sin editar | [scripts/verificar.py](../scripts/verificar.py), que los compara con los de la plantilla |
+| Tema | «La app usa Fusion» | Fusion, a través del `QProxyStyle` de `theme.py` | `test_style_is_fusion`, de `tests/test_theme.py` |
+| Tema | «La app usa Fusion» | Ninguna hoja de estilo | `test_no_style_sheet`, de `tests/test_theme.py` |
+| Tema | «La paleta de la `QApplication`» | Los colores, solo los de `colors.py`, que genera [transversal.md](transversal.md#tema): fuera de él, ni un color hexadecimal, ni `rgb()`, ni un `QColor` de un literal, ni `QColorConstants`, ni `Qt.GlobalColor` salvo `transparent` | `test_colors_only_generated`, de `tests/test_theme.py` |
+| Pruebas | «En CI, las pruebas» | Pruebas sin pantalla | `QT_QPA_PLATFORM=offscreen` en el job de CI |
+| Accesibilidad | «`tests/test_accessibility.py` mide» | Lo que una herramienta mide de «Accesibilidad» de `transversal.md` | `tests/test_accessibility.py`, que [scripts/verificar.py](../scripts/verificar.py) compara con el de la plantilla |
+| OpenAPI y clientes | «datamodel-code-generator genera» | `src/app/api/models.py` al día con `../server/openapi.json` | `uv run datamodel-codegen` y `git diff --exit-code src/app/api/models.py` en CI |

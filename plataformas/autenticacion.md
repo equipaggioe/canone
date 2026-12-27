@@ -398,212 +398,212 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Passkeys | Con passkey y una web, `permissions` permite `publickey-credentials-create` y `publickey-credentials-get` | [scripts/verificar.py](../scripts/verificar.py) |
-| Sesión | La cookie de la web es `__Host-session`, `Secure`, `HttpOnly` y `SameSite=Strict`, con `Path=/` y 30 días de `Max-Age` | `test_cookie_is_host_secure_httponly_strict` |
-| Sesión | El token de la web es un valor aleatorio de 256 bits, y la fila guarda su SHA-256 | `test_web_token_is_random_and_hashed` |
-| Sesión | Un 401 a la cookie de la web no lleva `WWW-Authenticate` | `test_cookie_without_session_is_401_without_challenge` |
-| Sesión | La web actualiza el último uso, y renueva el `Max-Age` de la cookie, a lo sumo cada 15 minutos | `test_web_writes_last_use_every_15_minutes` |
-| Sesión | La sesión vence tras 30 días sin uso | `test_session_expires_after_30_days_without_use` |
-| Sesión | La tarea periódica borra las sesiones vencidas | `test_purge_deletes_sessions_unused_for_30_days` y `test_purge_task_deletes_expired_sessions` |
-| Sesión | Una petición con la cookie y un método que no es seguro responde 403 si su `Origin` falta o no es `https://` y el `Host` | `test_unsafe_request_with_cookie_needs_the_origin` |
-| Código de autorización | Una app que entra con contraseña recibe la respuesta del canje del código, con `Cache-Control: no-store` y `Pragma: no-cache` | `test_app_signs_in_as_the_token_endpoint` |
-| Sesión | El token de refresco es el id de su sesión y un secreto aleatorio de 256 bits, firmados con HMAC con `refresh_key` | `test_refresh_token_is_the_session_and_a_secret` |
-| Sesión | El token de acceso es un valor aleatorio de 256 bits que vence en 15 minutos, la fila guarda su SHA-256, y un 401 a un token en `Authorization` lleva `WWW-Authenticate: Bearer` | `test_access_token_lasts_15_minutes` |
-| Token de acceso | El token de acceso no vale como cookie, ni el token de la web como token de acceso | `test_tokens_are_not_interchangeable` |
-| Sesión | El refresco rota el secreto, reemplaza el token de acceso, actualiza el último uso y responde como el canje | `test_refresh_rotates_the_secret` |
-| Sesión | El secreto anterior vale mientras el vigente no se usó, reemplaza el vigente y no cambia | `test_previous_secret_replaces_the_current_one` |
-| Sesión | Un secreto que no es el vigente ni el anterior borra la sesión | `test_reused_secret_deletes_the_session` |
-| Sesión | Un token de refresco con la firma inválida o de una sesión que no existe responde `invalid_grant`, sin borrar nada | `test_forged_refresh_token_is_invalid_grant_without_notice` |
-| Código de autorización | El endpoint de token toma un parámetro sin valor como ausente, ignora el que no conoce, responde `invalid_request` a uno repetido o a uno obligatorio que falta y `invalid_scope` a `scope`, y cada error es un 400 en JSON con `error` | `test_token_endpoint_parameters` |
-| Código de autorización | El endpoint de token acepta solo `POST` en `application/x-www-form-urlencoded` | `test_token_endpoint_takes_only_a_form_post` |
-| Token de acceso | Cerrar sesión borra la fila y deja sin efecto el token de acceso | `test_logout_deletes_the_session` |
-| Sesión | Iniciar sesión deja sin efecto la cookie o el token de acceso que el cliente traía | `test_sign_in_discards_the_tokens_it_brings` |
-| Contraseñas | El login con contraseña identifica la cuenta con su correo o con su teléfono, uno solo | `test_login_takes_the_email_or_the_phone` |
-| Cuentas | El login compara el correo en minúsculas | `test_login_lowers_the_email` |
-| Contraseñas | La contraseña se verifica en NFC, sin truncarla ni cambiar sus mayúsculas | `test_password_is_checked_in_nfc_as_it_comes` |
-| Cuentas | Los fallos consecutivos viven en la base: una contraseña equivocada responde 401 y cuenta uno | `test_wrong_password_is_a_401_and_a_failure` |
-| Cuentas | Desde el quinto fallo consecutivo, el siguiente intento espera 30 segundos, que se duplican con cada fallo hasta una hora, y un intento antes de tiempo responde 429 con `Retry-After` | `test_wait_doubles_from_the_fifth_failure_up_to_an_hour` y `test_attempt_before_the_wait_is_a_429` |
-| Cuentas | Un inicio de sesión exitoso pone en cero los fallos de la contraseña | `test_success_resets_the_failures` |
-| Cuentas | La contraseña se deshabilita a los 100 fallos consecutivos, un login con ella responde 403 de tipo `authenticator-disabled` sin verificarla, y las sesiones abiertas siguen | `test_hundredth_failure_disables_the_password` |
-| Sesión | Una passkey abre la sesión por sus dos rutas, la de la cookie y la de los tokens | `test_passkey_signs_in_the_web_and_the_app` |
-| Passkeys | Las opciones del login llevan un challenge de 16 bytes que vive 10 minutos en Valkey, el RP ID igual a `domain`, `userVerification` `preferred`, `allowCredentials` vacío y ninguna extensión | `test_options_ask_a_challenge_of_16_bytes_for_10_minutes` |
-| Passkeys | El challenge se borra al usarlo, y uno que el servidor no generó no vale | `test_challenge_is_used_once` |
-| Passkeys | El servidor compara `origin` exacto con `https://<dominio>` y `app_origins` | `test_origin_is_the_domain_or_an_app` |
-| Passkeys | El RP ID es `domain` | `test_rp_id_is_the_domain` |
-| Passkeys | Una ceremonia con `crossOrigin` verdadero o con `topOrigin` se rechaza | `test_cross_origin_and_top_origin_are_refused` |
-| Passkeys | Un `clientExtensionResults` que no está vacío hace fallar el login | `test_client_extension_results_must_be_empty` |
-| Passkeys | En el login, el `authData` no acepta ninguna extensión, y la que llega va al registro de eventos con su nombre | `test_authenticator_extension_fails_and_is_named` |
-| Passkeys | El servidor comprueba que BE sea el guardado | `test_backup_eligibility_must_be_the_stored_one` |
-| Passkeys | El servidor comprueba que el user handle sea el de la cuenta de la passkey | `test_user_handle_must_be_the_account` |
-| Passkeys | Una aserción que falla cuenta un fallo de su passkey, que queda | `test_bad_signature_is_a_failure_that_stays` |
-| Passkeys | Si el `signCount` de la aserción o el guardado no es cero y el nuevo no es mayor, el login falla | `test_sign_count_that_does_not_grow_fails` |
-| Passkeys | El login guarda el `signCount`, el `backupState` y el último uso después de las demás comprobaciones, y `uvInitialized` queda como se registró | `test_login_stores_sign_count_and_backup_state_after_the_checks` |
-| Cuentas | Una passkey antes de su espera responde 429, y deshabilitada, 403 de tipo `authenticator-disabled`, y un login exitoso pone en cero sus fallos | `test_passkey_waits_and_disables_like_any_authenticator` |
-| Código de autorización | El servidor sirve la página de autorización solo a un cliente y una URI de retorno registrados, y si no, o si vienen repetidos, muestra el error sin redirigir | `test_unregistered_client_or_return_shows_the_error` y `test_repeated_client_or_return_shows_the_error` |
-| Código de autorización | Una URI de loopback acepta cualquier puerto, y solo en `127.0.0.1` | `test_loopback_return_takes_any_port` y `test_unregistered_client_or_return_shows_the_error` |
-| Código de autorización | `response_type` distinto de `code` responde `unsupported_response_type`, `scope` responde `invalid_scope`, y sin `code_challenge` `S256` responde `invalid_request`, de vuelta a la URI de retorno con el `state` | `test_authorization_errors_go_back_with_the_state` |
-| Código de autorización | El endpoint de autorización toma un parámetro sin valor como ausente, ignora el que no conoce y responde `invalid_request` a uno repetido | `test_authorization_parameters` |
-| Código de autorización | La página de autorización no carga recursos ni enlaces de otros sitios | `test_page_loads_nothing_from_other_sites` |
-| Código de autorización | Las páginas del servidor toman sus colores de `colors.py` | `test_pages_wear_the_colors_of_the_brand` |
-| Código de autorización | La página toma su texto del catálogo del idioma pedido, o del español | `test_page_speaks_the_language_asked_or_the_base` |
-| Código de autorización | El endpoint de autorización pide la passkey aunque el navegador tenga una sesión de la web | `test_page_asks_the_passkey_with_a_web_session` |
-| Código de autorización | El código son 256 bits aleatorios que viven 10 minutos, vuelve con el `state`, y el canje responde los tokens con `Cache-Control: no-store` y `Pragma: no-cache` | `test_code_goes_back_with_the_state_and_gives_the_tokens` |
-| Código de autorización | El código queda ligado al `client_id`, a la URI de retorno y al `code_challenge`, y si no coinciden el canje responde `invalid_grant` | `test_code_is_bound_to_client_return_and_verifier` |
-| Código de autorización | El canje sin un parámetro obligatorio, también `redirect_uri` si la petición lo llevó, responde `invalid_request` | `test_exchange_without_a_parameter_is_invalid_request` |
-| Código de autorización | Un código presentado dos veces responde `invalid_grant` y borra la sesión que creó | `test_code_presented_twice_deletes_its_session` |
-| Código de autorización | El flujo de la web guarda el `state` y un `code_verifier` de 32 bytes en Valkey, bajo un id en una cookie `__Host-` `Secure`, `HttpOnly` y `SameSite=Strict`, y pide `S256` | `test_web_flow_keeps_state_and_verifier_behind_a_cookie` |
-| Código de autorización | El flujo de la web empieza solo desde `web` o `panel`, y sin una de ellas muestra el error y no deja la cookie | `test_web_flow_starts_only_from_a_surface` |
-| Código de autorización | El retorno de la web toma el flujo una sola vez, borra su cookie, deja la cookie de sesión y vuelve con un 303 a `/<superficie>/` | `test_web_flow_returns_with_the_cookie_of_the_session` |
-| Código de autorización | El retorno de la web rechaza un `state` que no es el de su flujo | `test_web_return_with_another_state_fails` |
-| Cuentas | El código para registrarse son 6 dígitos que viven 10 minutos en Valkey, por un correo con texto y HTML, y el correo pasa a minúsculas | `test_email_code_is_6_digits_for_10_minutes` |
-| Código por SMS | El SMS del código lleva el hash de la app de Android en la penúltima línea, y en la última el `Host` de la petición, que tiene que ser `domain` | `test_sms_code_binds_the_host_and_the_android_hash` |
-| Código por SMS | El servidor valida el número con `phonenumbers` | `test_phone_is_validated_with_phonenumbers` |
-| Recuperación | Un código se invalida al tercer intento fallido | `test_code_fails_on_the_third_attempt` |
-| Recuperación | El código vale una sola vez, y uno nuevo reemplaza al anterior | `test_code_is_used_once_and_a_new_one_replaces_it` |
-| Recuperación | Cada correo recibe un código por minuto y hasta 5 por hora, también el correo nuevo de una cuenta | `test_email_gets_one_code_a_minute_and_five_an_hour` y `test_email_change_codes_follow_the_limits` |
-| Código por SMS | Cada número recibe un SMS por minuto, hasta 5 por hora y hasta 10 por día, y cada IP pide hasta 10 por hora | `test_number_gets_one_sms_a_minute_five_an_hour_and_ten_a_day` y `test_ip_asks_ten_sms_an_hour` |
-| Cuentas | El registro responde 409 si la cuenta existe, al pedir el código y al registrarse | `test_existing_account_is_a_409` |
-| Cuentas | Una IP que recibe 10 respuestas 409 del registro en 15 minutos queda bloqueada 30 minutos | `test_ten_conflicts_block_the_ip_for_30_minutes` |
-| Passkeys | Las opciones del registro llevan un challenge de 16 bytes que vive 10 minutos en Valkey, `rp` con el RP ID como nombre, `user.name` el correo, `user.displayName` vacío, un user handle de 64 bytes, EdDSA, ES256 y RS256 en ese orden, una passkey descubrible, `userVerification` `preferred`, `attestation` `none` y ninguna extensión | `test_creation_options_ask_a_discoverable_passkey` |
-| Cuentas | El registro lleva el código y la passkey, abre la sesión por sus dos rutas y guarda la passkey con sus campos y su vínculo | `test_registration_links_the_passkey_and_opens_the_session` |
-| Passkeys | El registro acepta la atestación `none` y la propia, `packed` sin `x5c`, y rechaza otra aunque la biblioteca la acepte | `test_registration_takes_none_and_self_attestation` |
-| Passkeys | En el registro, el `authData` acepta solo `credProtect`, de 1 a 3, y otra extensión va al registro de eventos con su nombre | `test_registration_takes_only_cred_protect` |
-| Passkeys | En el registro, un `clientExtensionResults` que no está vacío, `crossOrigin` verdadero u otro `origin` hacen fallar la ceremonia | `test_registration_client_must_be_clean` |
-| Passkeys | Un credential ID de más de 1023 bytes, o que ya es de otra passkey, hace fallar el registro | `test_credential_id_longer_than_1023_bytes_or_taken_fails` |
-| Recuperación | Un código equivocado responde 400 de tipo `invalid-code`, y una passkey que falla no gasta un intento del código | `test_wrong_code_fails_and_a_failed_passkey_keeps_the_code` |
-| Superadministrador | El código de instalación registra al superadministrador mientras no hay otro, y uno equivocado responde 403 | `test_setup_code_registers_the_first_superadmin_once` |
-| Superadministrador | Las opciones de la passkey responden 403 a un código de instalación que el registro no aceptaría | `test_setup_code_is_checked_before_the_passkey_options` |
-| Superadministrador | El superadministrador se registra con el código de instalación en lugar del código enviado, y un registro con los dos o con ninguno responde 422 | `test_setup_code_replaces_the_code` |
-| Superadministrador | El superadministrador que se registra con el código de instalación vincula una passkey con el flag UV | `test_superadmin_registers_a_passkey_that_verified_the_user` |
-| Superadministrador | Si el producto usa la passkey, una contraseña equivocada del superadministrador cuenta su fallo como en cualquier cuenta, y la correcta responde 403 | `test_superadmin_does_not_sign_in_with_a_password` |
-| Superadministrador | El superadministrador que entra con una passkey sin el flag UV recibe 403 de tipo `user-verification-required`, sin contar un fallo | `test_superadmin_passkey_needs_the_uv_flag` |
-| Passkeys | Si el `signCount` no crece, el titular recibe un aviso | `test_sign_count_that_does_not_grow_notifies_the_holder` |
-| Passkeys | Al volver a autenticarse, `allowCredentials` lista las passkeys de la cuenta con sus `transports` | `test_reauth_options_list_the_passkeys_with_transports` |
-| Cuentas | Volver a autenticarse renueva la misma fila con tokens nuevos y su `authenticated_at`, y los que el cliente traía dejan de valer | `test_reauth_renews_the_app_session_and_its_tokens` y `test_reauth_renews_the_web_session_in_its_cookie` |
-| Cuentas | Una passkey de otra cuenta no vuelve a autenticar la sesión | `test_reauth_with_the_passkey_of_another_account_is_refused` |
-| Cuentas | Agregar o borrar una passkey y cambiar el correo o el teléfono piden haber vuelto a autenticarse en los últimos 5 minutos, o responden 403 de tipo `reauthentication-required` | `test_changes_need_a_reauth_within_5_minutes` |
-| Passkeys | Vincular una passkey es un `PUT` que responde 201 y, repetido, 200; `excludeCredentials` lista las passkeys de la cuenta; la passkey guarda cuándo se vinculó, su evento lleva la IP, y el correo y el teléfono reciben un aviso con qué hacer y a quién escribir | `test_link_is_idempotent_and_notifies_every_address` |
-| Passkeys | Vincular una passkey con las opciones de otra cuenta falla | `test_link_refuses_the_options_of_another_account` |
-| Passkeys | El titular ve sus passkeys, en páginas, con su nombre, su último uso y si puede sincronizarse, y borra la que quiera, con aviso; la de otra cuenta responde 404 | `test_passkeys_are_listed_and_deleted` |
-| Cuentas | El correo se cambia con un código enviado al nuevo, y el viejo recibe un aviso | `test_email_changes_with_a_code_to_the_new_one` |
-| Cuentas | El teléfono se cambia con un SMS al nuevo, y el viejo recibe un aviso | `test_phone_changes_with_an_sms_to_the_new_one` |
-| Cuentas | Un correo o un teléfono que tiene otra cuenta responde 409 | `test_email_or_phone_of_another_account_is_a_409` |
-| Cuentas | Una cuenta se registra con un teléfono, verificado con el código de su SMS | `test_registration_by_phone_verifies_the_phone` |
-| Contraseñas | La lista de bloqueo tiene al menos las 3000 contraseñas más comunes de 8 caracteres o más, en NFC y con `casefold` | `test_blocklist_holds_the_common_passwords_of_8_or_more` |
-| Contraseñas | `blocklist.txt` sale de la lista del NCSC de `fuentes/` | `verificar.py --canone` |
-| Contraseñas | Crear o cambiar una contraseña la compara entera contra la lista, sin distinguir mayúsculas, y la rechaza con 422 de tipo `password-blocked` y el evento `authn_password_change_fail` | `test_password_on_the_blocklist_is_refused_with_its_type` |
-| Contraseñas | Una contraseña tiene de 8 a 128 caracteres, y cada punto de código cuenta como uno, en NFC | `test_password_has_8_to_128_code_points_in_nfc` |
-| Cuentas | Agregar una contraseña responde 201, avisa a cada dirección y deja `authn_password_change` | `test_password_is_added_and_notifies` |
-| Sesión | Después de cambiar la contraseña las sesiones siguen abiertas, y `DELETE /api/account/sessions` cierra las demás después de volver a autenticarse | `test_change_keeps_the_sessions_and_the_holder_closes_the_others` |
-| Contraseñas | Cambiar la contraseña pone en cero sus fallos y la vuelve a habilitar | `test_change_resets_the_failures_and_enables` |
-| Contraseñas | El superadministrador que intenta agregar una contraseña recibe 403 | `test_superadmin_does_not_add_a_password` |
-| Cuentas | Agregar o cambiar la contraseña pide volver a autenticarse | `test_password_change_needs_a_reauth` |
-| Cuentas | El registro acepta una contraseña: una de la lista no gasta el código, y con el código de instalación responde 403 | `test_registration_takes_a_password` |
-| Cuentas | El registro lleva una passkey con su nombre o una contraseña, no las dos | `test_registration_takes_one_authenticator` |
-| Cuentas | Un método que el producto no usa no tiene rutas, el código de autorización va con la passkey, la solicitud del código de una cuenta nueva, con el registro abierto, el alta sin aprobación, con un rol abierto, y las direcciones retenidas, si el producto las retiene | `test_a_method_the_product_does_not_use_has_no_routes` |
-| Cuentas | Con el registro cerrado, un registro con un código responde 403, y el primer superadministrador se registra con el código de instalación | `test_closed_registration_takes_only_the_setup_code` |
-| Cuentas | El registro acepta solo los autenticadores que usa el producto, y otro responde 422 | `test_registration_takes_only_the_methods_of_the_product` |
-| Cuentas | Un usuario tiene al menos un método, y cada uno es del producto | `test_a_user_has_only_methods_of_the_product` |
-| Cuentas | Un rol sin la passkey no la vincula, no se registra con ella ni entra con ella: responde 403 | `test_a_role_without_the_passkey_links_none`, `test_a_role_without_the_passkey_does_not_register_with_one` y `test_a_role_without_the_passkey_does_not_sign_in_with_one` |
-| Superadministrador | Si el producto no usa la passkey, el superadministrador se registra con el código de instalación y una contraseña, y entra y la cambia | `test_superadmin_without_passkey_uses_the_password` |
-| Cuentas | Volver a autenticarse con la contraseña renueva la sesión, y una equivocada responde 401 | `test_reauth_with_the_password_renews_the_session` |
-| Sesión | El código del SMS abre la sesión por sus dos rutas, y una app recibe la respuesta del canje del código | `test_sms_signs_in_the_web_and_the_app` |
-| Código por SMS | Un teléfono de revisión no recibe SMS y entra con su código fijo después de pedirlo, y otro teléfono recibe su SMS como siempre | `test_review_phone_signs_in_with_its_fixed_code_and_gets_no_sms` y `test_another_phone_still_gets_its_sms` |
-| Código por SMS | Un código por SMS que Equipaggio no acepta responde 503 de tipo `message-not-sent`, y el log dice por qué | `test_code_that_does_not_reach_equipaggio_is_a_503` |
-| Código por SMS | Cada número de `review_codes` va en E.164 y su código tiene 6 dígitos | El tipo de `review_codes` en `config.py`, que no deja arrancar el servidor con otro valor |
-| Código por SMS | Pedir el código para entrar con un teléfono sin cuenta responde 404, y una IP que recibe 10 en 15 minutos queda bloqueada 30 minutos | `test_code_to_an_unknown_phone_is_a_404` |
-| Código por SMS | Un código para entrar equivocado responde 400 de tipo `invalid-code` y cuenta un fallo del teléfono, que un código nuevo no reinicia y un inicio de sesión sí | `test_wrong_code_is_invalid_code_and_a_failure_of_the_phone` |
-| Código por SMS | El teléfono espera desde el quinto fallo y se deshabilita al centésimo; el SMS sale a un teléfono habilitado y fuera de su espera, y deshabilitado responde 403 también al código correcto | `test_phone_waits_and_disables_like_any_authenticator` |
-| Código por SMS | Si el producto usa la passkey, el superadministrador que pide el código recibe 403, uno equivocado cuenta su fallo como en cualquier cuenta, y uno correcto responde 403 | `test_superadmin_does_not_sign_in_with_sms` |
-| Cuentas | Volver a autenticarse con el código del teléfono renueva la sesión, y una cuenta sin teléfono que lo pide recibe 409 | `test_reauth_with_sms_renews_the_session` |
-| Cuentas | Una cuenta con teléfono se registra sin autenticador si el producto usa el código por SMS; con correo, o sin el código, responde 422 | `test_registration_by_phone_takes_no_authenticator` |
-| Código por SMS | Cambiar el teléfono pone en cero sus fallos y lo vuelve a habilitar | `test_new_phone_resets_its_failures` |
-| Código por SMS | Una cuenta con número sin su fila en `phone` es un error, no un teléfono desconocido | `test_a_phone_without_its_row_is_an_error` |
-| Código por SMS | El código para recuperar va, a elección, al correo o al teléfono, con el `Host` en la última línea del SMS | `test_recovery_code_goes_to_the_email_or_the_phone` |
-| Código por SMS | Los 404 de la solicitud del código para recuperar y del código para entrar bloquean juntos la IP al décimo | `test_unknown_address_is_a_404_counted_with_the_sms_code` |
-| Recuperación | Sin passkey, el código del correo restablece la contraseña en el momento, habilitada, con las sesiones abiertas como estaban; avisa a todas las direcciones, y el código vale una sola vez | `test_password_recovery_resets_it_and_keeps_the_sessions` |
-| Recuperación | Un código equivocado responde 400 de tipo `invalid-code` y cuenta un fallo de su dirección; a los 100 responde 403 de tipo `recovery-disabled`, la otra dirección sigue, y un inicio de sesión las vuelve a habilitar | `test_wrong_code_counts_against_its_address` |
-| Recuperación | Una cuenta con passkey que llega solo con el código del correo responde 202 y la tarea la aplica 24 horas después; el titular la ve, y cada vez avisa a todas las direcciones | `test_passkey_account_waits_24_hours_with_the_email_code` |
-| Recuperación | El código del teléfono, o el del correo con el código guardado, se aplica en el momento, y el código guardado se gasta y vuelve uno nuevo con 200 | `test_phone_code_or_saved_code_applies_at_once` |
-| Recuperación | El titular cancela la recuperación pendiente, y un inicio de sesión suyo también | `test_holder_or_a_sign_in_cancels_what_waits` |
-| Recuperación | Las opciones de la recuperación piden el código, llevan el user handle y las passkeys de la cuenta, y el código sigue después de una ceremonia que falla | `test_recovery_links_a_passkey` |
-| Recuperación | El superadministrador que pide o presenta el código para recuperar recibe 403 | `test_superadmin_does_not_recover_with_a_code` |
-| Recuperación | `reset-passkeys` borra las passkeys y las sesiones de la cuenta y avisa, y su código vincula una passkey nueva, también de un superadministrador | `test_reset_passkeys_lets_a_superadmin_link_a_new_one` |
-| Recuperación | El código guardado son 80 bits en 16 caracteres de base32, que pide volver a autenticarse, responde 201 o 200, se guarda como hash Argon2id, reemplaza al anterior y avisa a todas las direcciones | `test_saved_code_is_80_bits_shown_once_and_notifies` |
-| Recuperación | Un código guardado equivocado cuenta su fallo aparte, a los 100 responde `recovery-disabled`, y el código enviado sigue | `test_saved_code_counts_its_failures_and_keeps_the_sent_one` |
-| Recuperación | Una contraseña de la lista de bloqueo en la recuperación responde 422, y el código sigue | `test_blocked_password_keeps_the_code` |
-| Cuentas | `GET /api/account` responde la cuenta, con cuándo cambió y cuándo se deshabilitó la contraseña o el teléfono, y la lista de passkeys, cuándo se deshabilitó cada una | `test_account_shows_its_authenticators_and_which_are_disabled` |
-| Cuentas | `GET /api/account/failures` responde en páginas los `authn_login_fail` y los `authn_token_reuse` de la cuenta, del más nuevo al más viejo, con su hora, la credencial, la IP y el user agent | `test_failures_list_each_failed_attempt_newest_first` |
-| Cuentas | Un intento fallido con una passkey lleva su id | `test_failures_name_the_passkey` |
-| Cuentas | Volver a habilitar una passkey pide volver a autenticarse, pone en cero sus fallos, escribe su cambio y avisa a todas las direcciones; una que no está deshabilitada queda como está | `test_enabling_a_passkey_binds_it_again` |
-| Código por SMS | Volver a habilitar el teléfono pide volver a autenticarse, pone en cero sus fallos, escribe su cambio y avisa a todas las direcciones; sin teléfono responde 409 | `test_enabling_the_phone_binds_it_again` |
-| Sesión | La fila de la sesión guarda el user agent, y las sesiones se ven en páginas, de la más nueva a la más vieja, con su forma, su user agent, su creación, su último uso y si es la que llama | `test_sessions_are_listed_with_their_device` |
-| Sesión | Cerrar una sesión pide volver a autenticarse, la de otra cuenta responde 404 y cerrar la que llama es cerrar sesión | `test_holder_closes_one_session` y `test_closing_the_web_session_that_calls_clears_its_cookie` |
-| Cuentas | Borrar la cuenta pide volver a autenticarse, borra sus autenticadores y sus sesiones, avisa a todas las direcciones y deja `user_deleted` | `test_holder_deletes_the_account` |
-| Superadministrador | `DELETE /api/account` le responde 403 al superadministrador | `test_superadmin_does_not_delete_its_own_account` |
-| Cuentas | Borrar o deshabilitar una cuenta llama una vez a `erasing` o a `disabling` de `services/cleanup.py`, con la cuenta, y su fallo deja la cuenta y no avisa | `test_holder_deleting_the_account_runs_the_cleanup_of_the_product`, `test_disabling_and_deleting_run_the_cleanup_of_the_product` y `test_a_failed_cleanup_changes_nothing_and_tells_nobody` |
-| Cuentas | La dirección de una cuenta borrada queda retenida en su tenant, solo con su hash, hasta que quien aprueba la libera, y otra vez si se vuelve a borrar | `test_a_deleted_address_waits_until_whoever_approves_frees_it` y `test_an_address_freed_registers_again` |
-| Cuentas | Libera solo quien tiene `approve` en ese tenant | `test_only_whoever_approves_in_the_tenant_frees` |
-| Cuentas | Rechazar una cuenta no retiene su dirección, ni borrarla en un producto que no las retiene | `test_a_rejected_or_unheld_address_stays_free` |
-| Cuentas | Una cuenta no cambia a un teléfono retenido | `test_an_account_does_not_change_to_a_held_phone` |
-| Cuentas | La cuenta que nombra la historia del producto queda vacía, y nadie la lista ni la maneja | `test_an_account_the_history_names_stays_empty` |
-| Sesión | Cerrar una sesión, por cualquier camino, y la purga de las vencidas llaman una vez a `closing` de `services/cleanup.py`, con cada sesión, antes de borrar su fila | `test_every_close_runs_the_cleanup_of_the_product` y `test_purge_runs_the_cleanup_of_the_product` |
-| Recuperación | Cambiar el correo o el teléfono pone en cero los fallos de su camino de recuperación y lo vuelve a habilitar | `test_new_address_starts_its_recovery_with_no_failures` |
-| Superadministrador | Una cuenta sin `role` `superadmin` recibe 403 en `/api/accounts` | `test_only_a_superadmin_manages_the_accounts` |
-| Superadministrador | `GET /api/stats/access` responde 204 al superadministrador, 403 a otra cuenta y 401 sin sesión | `test_only_a_superadmin_opens_the_statistics` |
-| Superadministrador | Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse | `test_superadmin_changes_ask_a_fresh_authentication` |
-| Superadministrador | Sobre su propia cuenta, las rutas de `/api/accounts/{id}` le responden 403 al superadministrador | `test_superadmin_does_not_act_on_itself` |
-| Superadministrador | El superadministrador ve las cuentas en páginas, de la más vieja a la más nueva, y las busca con `email` o `phone` exactos | `test_superadmin_finds_the_accounts` |
-| Cuentas | Una cuenta deshabilitada conserva su correo y su teléfono, pierde sus autenticadores, lo que la recupera y sus sesiones, avisa a todas las direcciones y, al volver a habilitarla, no recupera lo que perdió | `test_disabling_takes_the_authenticators_and_the_sessions` |
-| Cuentas | Una sesión de una cuenta deshabilitada no vale ni se refresca | `test_disabled_account_opens_no_session` |
-| Cuentas | El canje de un código de autorización de una cuenta deshabilitada responde `invalid_grant` | `test_code_of_an_account_that_ended_is_invalid_grant` |
-| Cuentas | Pedir o presentar el código de recuperación de una cuenta deshabilitada responde 403 de tipo `account-disabled` | `test_disabled_account_recovers_nothing` |
-| Cuentas | Pedir o presentar el código por SMS de una cuenta deshabilitada responde 403 de tipo `account-disabled` | `test_disabled_account_gets_no_code_to_sign_in` |
-| Superadministrador | El superadministrador borra otra cuenta, con aviso a todas las direcciones | `test_superadmin_deletes_another_account` |
-| Superadministrador | El superadministrador le pone a otra cuenta un correo o un teléfono sin código, el viejo recibe un aviso, y uno de otra cuenta responde 409 | `test_superadmin_gives_an_address_the_holder_has` |
-| Superadministrador | Crear una cuenta pide un superadministrador que volvió a autenticarse, y otra cuenta recibe 403 | `test_creating_an_account_asks_a_superadmin_freshly_authenticated` |
-| Superadministrador | El superadministrador crea otra cuenta sin código ni autenticador: la cuenta recibe un aviso, la petición repetida responde 200 con la misma cuenta, y un id o una dirección de otra cuenta responden 409. El titular la toma con el código de recuperación y una passkey, y uno creado como superadministrador toma el código en esa dirección hasta que entra | `test_superadmin_creates_an_account_its_holder_takes` |
-| Superadministrador | El superadministrador cambia el rol de otra cuenta: rige desde la petición siguiente, avisa a todas las direcciones y deja `authz_change` con los dos roles; el mismo rol no cambia nada | `test_superadmin_changes_the_role_of_another_account` |
-| Superadministrador | Un superadministrador recupera a otro: el código vale solo en la dirección que le puso, hasta que entra; con una contraseña responde 403, y con una passkey sin el flag UV, 403 de tipo `user-verification-required` | `test_superadmin_recovers_another_superadmin` |
-| Superadministrador | El superadministrador cierra las sesiones de otra cuenta, o las de todas menos la que llama | `test_superadmin_closes_the_sessions_of_an_account_or_of_all` |
-| WebSocket | La web se conecta al WebSocket con la cookie, y una app, con `Authorization: Bearer` | `test_the_web_and_an_app_connect` |
-| WebSocket | Una sesión que no vale, un token vencido o un handshake sin cookie ni token aceptan la conexión y la cierran con 4401 | `test_no_session_is_4401` |
-| WebSocket | Un handshake con la cookie exige un `Origin` igual al de la web, y uno con `Authorization` no lo revisa | `test_cookie_needs_the_origin` |
-| WebSocket | Cerrar o borrar una sesión cierra en el momento sus conexiones | `test_ended_session_closes_its_connections` y `test_session_that_ends_during_the_handshake_is_4401` |
-| WebSocket | La conexión de una app vence con el último token de acceso que presentó, en un mensaje `access_token` que el servidor no contesta, aunque la app refresque antes | `test_app_connection_ends_with_its_token` |
-| WebSocket | Un token que no vale o que es de otra sesión cierra con 4401 | `test_token_of_another_session_is_4401` |
-| WebSocket | La conexión de la web vence a los 30 días del último uso de su sesión, y el WebSocket no cuenta como uso | `test_web_connection_ends_30_days_after_the_last_use` |
-| Cuentas | El aviso llega por push a cada sesión vigente, también a la que hizo el cambio y a las que el cambio cierra | `test_notice_reaches_every_device`, `test_disabled_account_hears_it_on_the_devices_it_loses` y `test_push_goes_to_the_live_sessions_of_the_account` |
-| Cuentas | El push de un aviso lleva el asunto y el texto del correo, abre `/account` y va por el canal `security` | `test_notice_reaches_every_device` y `test_content_of_a_notice_is_its_email` |
-| Cuentas | El push va en el idioma del dispositivo | `test_push_goes_in_the_language_of_the_device` |
-| Tenants | El correo y el teléfono se repiten solo en otro tenant, y las cuentas sin tenant no comparten ninguno | `test_an_address_repeats_only_in_another_tenant` |
-| Tenants | Una cuenta sin tenant y una de un tenant no comparten correo ni teléfono | `test_an_account_without_a_tenant_shares_no_address_with_one_of_a_tenant` |
-| Tenants | El superadministrador crea, renombra, deshabilita y habilita un tenant; deshabilitarlo cierra las sesiones de sus cuentas, que no entran | `test_superadmin_creates_renames_disables_and_enables_a_tenant` |
-| Tenants | Solo el superadministrador maneja los tenants | `test_only_a_superadmin_manages_the_tenants` |
-| Tenants | La sesión lleva el tenant de su cuenta | `test_a_session_keeps_the_tenant_of_its_account` |
-| Tenants | Una contraseña que coincide en varios tenants responde 409 con esos tenants y sin sesión, y con `tenantId` entra | `test_a_password_of_several_tenants_asks_for_the_tenant` |
-| Tenants | La contraseña de una de las cuentas la elige, y una de ninguna cuenta un fallo en cada una | `test_the_password_settles_the_tenant_it_matches` |
-| Tenants | El código por SMS de un teléfono de varios tenants responde 409 y queda, y con `tenantId` entra y se gasta | `test_the_code_of_a_phone_of_several_tenants_asks_for_the_tenant` |
-| Tenants | La recuperación de una dirección de varios tenants responde 409, y con `tenantId` recupera esa cuenta | `test_the_recovery_of_an_address_of_several_tenants_asks_for_the_tenant` |
-| Tenants | `reset-passkeys` pide el tenant de una dirección de varios | `test_reset_passkeys_of_several_tenants_needs_the_tenant` |
-| Tenants | El `user.name` de la passkey lleva el nombre del tenant | `test_the_passkey_names_the_tenant_of_its_account` |
-| Tenants | Quien se da de alta con el enlace espera sin sesión, entrar responde `approval-pending`, y quien aprueba le da el rol | `test_one_who_joins_by_the_link_waits_for_the_approval` |
-| Tenants | Quien pide un rol abierto entra con un solo código, aprobado y con ese rol, y otro rol responde 422 sin gastar el código | `test_an_open_role_joins_without_an_approval` |
-| Tenants | Un rol abierto no tiene permisos | `test_an_open_role_has_no_permission` |
-| Tenants | El enlace de un tenant deshabilitado, o de ninguno, responde 404 | `test_a_disabled_tenant_takes_no_one` |
-| Tenants | Un rol da y alcanza solo roles cuyos permisos tiene, y nadie da el superadministrador | `test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has`, `test_whoever_approves_gives_no_role_it_does_not_give` |
-| Tenants | Quien tiene `approve` cambia el rol, deshabilita, habilita y borra las cuentas que alcanza | `test_whoever_approves_manages_the_accounts_it_reaches` |
-| Tenants | Quien tiene `approve` da solo un rol cuyos permisos tiene | `test_whoever_approves_gives_only_a_role_it_gives` |
-| Tenants | Aprobar y rechazar avisan al titular, con el nombre del tenant | `test_approving_and_rejecting_tell_the_holder` |
-| Tenants | `POST /api/auth/join` pide `data` y `joined` la recibe con la cuenta, en su tenant | `test_the_product_keeps_what_one_who_joins_writes` |
-| Tenants | Un tenant lee y escribe solo sus filas, una cuenta sin tenant solo las sin tenant, y sin alcance la consulta falla | `test_a_tenant_reads_and_writes_only_its_rows` |
-| Tenants | Cruzar los tenants dura solo la búsqueda | `test_crossing_the_tenants_lasts_only_the_search` |
-| Tenants | Un autenticador y un push llevan el tenant de su cuenta o de su sesión, y no otro | `test_a_row_of_an_account_carries_its_tenant` |
-| Tenants | La política limita al tenant aunque la ruta olvide filtrarlo | `test_the_policy_holds_without_the_filter_of_the_code` |
-| Tenants | Quien recupera cambia la dirección solo en su tenant, y una de otro responde 404 | `test_whoever_recovers_gives_an_address_only_in_its_tenant` |
-| Tenants | Una cuenta de un tenant ve solo las cuentas de su tenant | `test_the_account_of_a_tenant_lists_only_its_tenant` |
-| Tenants | Una cuenta sin `approve` ni `recover` no maneja cuentas | `test_an_account_without_permissions_manages_no_account` |
-| Tenants | Una cuenta de un tenant no es superadministrador | `test_the_superadmin_is_no_role_of_a_tenant` |
-| Tenants | El superadministrador aprueba en cualquier tenant | `test_the_superadmin_approves_in_any_tenant` |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Passkeys | «Un repositorio» | Con passkey y una web, `permissions` permite `publickey-credentials-create` y `publickey-credentials-get` | [scripts/verificar.py](../scripts/verificar.py) |
+| Sesión | «La cookie de la web es `__Host-session`», «La cookie de la web dura» | La cookie de la web es `__Host-session`, `Secure`, `HttpOnly` y `SameSite=Strict`, con `Path=/` y 30 días de `Max-Age` | `test_cookie_is_host_secure_httponly_strict` |
+| Sesión | «El token de la web», «La fila de la sesión guarda el SHA-256» | El token de la web es un valor aleatorio de 256 bits, y la fila guarda su SHA-256 | `test_web_token_is_random_and_hashed` |
+| Sesión | «Un 401 a la cookie» | Un 401 a la cookie de la web no lleva `WWW-Authenticate` | `test_cookie_without_session_is_401_without_challenge` |
+| Sesión | «El último uso», «La cookie de la web dura» | La web actualiza el último uso, y renueva el `Max-Age` de la cookie, a lo sumo cada 15 minutos | `test_web_writes_last_use_every_15_minutes` |
+| Sesión | «La sesión vence» | La sesión vence tras 30 días sin uso | `test_session_expires_after_30_days_without_use` |
+| Sesión | «Una tarea periódica» | La tarea periódica borra las sesiones vencidas | `test_purge_deletes_sessions_unused_for_30_days` y `test_purge_task_deletes_expired_sessions` |
+| Sesión | «Una petición» | Una petición con la cookie y un método que no es seguro responde 403 si su `Origin` falta o no es `https://` y el `Host` | `test_unsafe_request_with_cookie_needs_the_origin` |
+| Código de autorización | «El canje responde» | Una app que entra con contraseña recibe la respuesta del canje del código, con `Cache-Control: no-store` y `Pragma: no-cache` | `test_app_signs_in_as_the_token_endpoint` |
+| Sesión | «El token de refresco», «La clave del HMAC» | El token de refresco es el id de su sesión y un secreto aleatorio de 256 bits, firmados con HMAC con `refresh_key` | `test_refresh_token_is_the_session_and_a_secret` |
+| Token de acceso | «El token de acceso de una app», «El token de acceso es un valor» | El token de acceso es un valor aleatorio de 256 bits que vence en 15 minutos, y la fila guarda su SHA-256 | `test_access_token_lasts_15_minutes` |
+| Sesión | «Un 401 a un token» | Un 401 a un token en `Authorization` lleva `WWW-Authenticate: Bearer` | `test_access_token_lasts_15_minutes` |
+| Token de acceso | «El token de acceso no vale» | El token de acceso no vale como cookie, ni el token de la web como token de acceso | `test_tokens_are_not_interchangeable` |
+| Sesión | «El secreto del token», «El último uso», «El refresco va al endpoint» | El refresco rota el secreto, reemplaza el token de acceso, actualiza el último uso y responde como el canje | `test_refresh_rotates_the_secret` |
+| Sesión | «La fila de una sesión» | El secreto anterior vale mientras el vigente no se usó, reemplaza el vigente y no cambia | `test_previous_secret_replaces_the_current_one` |
+| Sesión | «La fila de una sesión» | Un secreto que no es el vigente ni el anterior borra la sesión | `test_reused_secret_deletes_the_session` |
+| Sesión | «Un token de refresco» | Un token de refresco con la firma inválida o de una sesión que no existe responde `invalid_grant`, sin borrar nada | `test_forged_refresh_token_is_invalid_grant_without_notice` |
+| Código de autorización | «Los dos endpoints» | El endpoint de token toma un parámetro sin valor como ausente, ignora el que no conoce, responde `invalid_request` a uno repetido o a uno obligatorio que falta y `invalid_scope` a `scope`, y cada error es un 400 en JSON con `error` | `test_token_endpoint_parameters` |
+| Código de autorización | «El endpoint de autorización acepta» | El endpoint de token acepta solo `POST` en `application/x-www-form-urlencoded` | `test_token_endpoint_takes_only_a_form_post` |
+| Token de acceso | «Cerrar o borrar» | Cerrar sesión borra la fila y deja sin efecto el token de acceso | `test_logout_deletes_the_session` |
+| Sesión | «Iniciar sesión o volver a autenticarse emite» | Iniciar sesión deja sin efecto la cookie o el token de acceso que el cliente traía | `test_sign_in_discards_the_tokens_it_brings` |
+| Contraseñas | «El login con contraseña» | El login con contraseña identifica la cuenta con su correo o con su teléfono, uno solo | `test_login_takes_the_email_or_the_phone` |
+| Cuentas | «El servidor pasa» | El login compara el correo en minúsculas | `test_login_lowers_the_email` |
+| Contraseñas | «El servidor verifica» | La contraseña se verifica en NFC, sin truncarla ni cambiar sus mayúsculas | `test_password_is_checked_in_nfc_as_it_comes` |
+| Cuentas | «Los fallos consecutivos» | Los fallos consecutivos viven en la base: una contraseña equivocada responde 401 y cuenta uno | `test_wrong_password_is_a_401_and_a_failure` |
+| Cuentas | «Desde el quinto» | Desde el quinto fallo consecutivo, el siguiente intento espera 30 segundos, que se duplican con cada fallo hasta una hora, y un intento antes de tiempo responde 429 con `Retry-After` | `test_wait_doubles_from_the_fifth_failure_up_to_an_hour` y `test_attempt_before_the_wait_is_a_429` |
+| Cuentas | «Un inicio de sesión» | Un inicio de sesión exitoso pone en cero los fallos de la contraseña | `test_success_resets_the_failures` |
+| Cuentas | «Un autenticador se deshabilita», «Un login con un autenticador», «Un autenticador deshabilitado» | La contraseña se deshabilita a los 100 fallos consecutivos, un login con ella responde 403 de tipo `authenticator-disabled` sin verificarla, y las sesiones abiertas siguen | `test_hundredth_failure_disables_the_password` |
+| Sesión | «Cada método para entrar» | Una passkey abre la sesión por sus dos rutas, la de la cookie y la de los tokens | `test_passkey_signs_in_the_web_and_the_app` |
+| Passkeys | «El challenge son 16», «El RP ID es `<dominio>`», «`userVerification` es `preferred`», «El login deja», «El servidor no pide» | Las opciones del login llevan un challenge de 16 bytes que vive 10 minutos en Valkey, el RP ID igual a `domain`, `userVerification` `preferred`, `allowCredentials` vacío y ninguna extensión | `test_options_ask_a_challenge_of_16_bytes_for_10_minutes` |
+| Passkeys | «El challenge son 16» | El challenge se borra al usarlo, y uno que el servidor no generó no vale | `test_challenge_is_used_once` |
+| Passkeys | «El servidor compara», «La lista de origins» | El servidor compara `origin` exacto con `https://<dominio>` y `app_origins` | `test_origin_is_the_domain_or_an_app` |
+| Passkeys | «El RP ID es `<dominio>`», «El dominio es `domain`» | El RP ID es `domain` | `test_rp_id_is_the_domain` |
+| Passkeys | «Una ceremonia» | Una ceremonia con `crossOrigin` verdadero o con `topOrigin` se rechaza | `test_cross_origin_and_top_origin_are_refused` |
+| Passkeys | «Un `clientExtensionResults`» | Un `clientExtensionResults` que no está vacío hace fallar el login | `test_client_extension_results_must_be_empty` |
+| Passkeys | «En el registro» | En el login, el `authData` no acepta ninguna extensión, y la que llega va al registro de eventos con su nombre | `test_authenticator_extension_fails_and_is_named` |
+| Passkeys | «El servidor verifica» | El servidor comprueba que BE sea el guardado | `test_backup_eligibility_must_be_the_stored_one` |
+| Passkeys | «El servidor verifica» | El servidor comprueba que el user handle sea el de la cuenta de la passkey | `test_user_handle_must_be_the_account` |
+| Cuentas | «Los fallos consecutivos» | Una aserción que falla cuenta un fallo de su passkey, que queda | `test_bad_signature_is_a_failure_that_stays` |
+| Passkeys | «Si el `signCount`» | Si el `signCount` de la aserción o el guardado no es cero y el nuevo no es mayor, el login falla | `test_sign_count_that_does_not_grow_fails` |
+| Passkeys | «El servidor guarda» | El login guarda el `signCount`, el `backupState` y el último uso después de las demás comprobaciones, y `uvInitialized` queda como se registró | `test_login_stores_sign_count_and_backup_state_after_the_checks` |
+| Cuentas | «Desde el quinto», «Un login con un autenticador», «Un inicio de sesión» | Una passkey antes de su espera responde 429, y deshabilitada, 403 de tipo `authenticator-disabled`, y un login exitoso pone en cero sus fallos | `test_passkey_waits_and_disables_like_any_authenticator` |
+| Código de autorización | «Una petición», «Un `client_id`», «El servidor sirve» | El servidor sirve la página de autorización solo a un cliente y una URI de retorno registrados, y si no, o si vienen repetidos, muestra el error sin redirigir | `test_unregistered_client_or_return_shows_the_error` y `test_repeated_client_or_return_shows_the_error` |
+| Código de autorización | «El servidor compara», «Una app de escritorio recibe» | Una URI de loopback acepta cualquier puerto, y solo en `127.0.0.1` | `test_loopback_return_takes_any_port` y `test_unregistered_client_or_return_shows_the_error` |
+| Código de autorización | «`response_type` es `code`», «Los endpoints», «La petición de autorización» | `response_type` distinto de `code` responde `unsupported_response_type`, `scope` responde `invalid_scope`, y sin `code_challenge` `S256` responde `invalid_request`, de vuelta a la URI de retorno con el `state` | `test_authorization_errors_go_back_with_the_state` |
+| Código de autorización | «Los dos endpoints» | El endpoint de autorización toma un parámetro sin valor como ausente, ignora el que no conoce y responde `invalid_request` a uno repetido | `test_authorization_parameters` |
+| Código de autorización | «La página de autorización» | La página de autorización no carga recursos ni enlaces de otros sitios | `test_page_loads_nothing_from_other_sites` |
+| Código de autorización | «Las páginas del servidor» | Las páginas del servidor toman sus colores de `colors.py` | `test_pages_wear_the_colors_of_the_brand` |
+| Código de autorización | «El servidor sirve» | La página toma su texto del catálogo del idioma pedido, o del español | `test_page_speaks_the_language_asked_or_the_base` |
+| Código de autorización | «El endpoint de autorización autentica» | El endpoint de autorización pide la passkey aunque el navegador tenga una sesión de la web | `test_page_asks_the_passkey_with_a_web_session` |
+| Código de autorización | «El código son 256», «El canje responde» | El código son 256 bits aleatorios que viven 10 minutos, vuelve con el `state`, y el canje responde los tokens con `Cache-Control: no-store` y `Pragma: no-cache` | `test_code_goes_back_with_the_state_and_gives_the_tokens` |
+| Código de autorización | «El código son 256», «El canje lleva `grant_type=authorization_code`», «El canje lleva el `code_verifier`» | El código queda ligado al `client_id`, a la URI de retorno y al `code_challenge`, y si no coinciden el canje responde `invalid_grant` | `test_code_is_bound_to_client_return_and_verifier` |
+| Código de autorización | «El canje lleva `grant_type=authorization_code`», «Los dos endpoints» | El canje sin un parámetro obligatorio, también `redirect_uri` si la petición lo llevó, responde `invalid_request` | `test_exchange_without_a_parameter_is_invalid_request` |
+| Código de autorización | «El código son 256» | Un código presentado dos veces responde `invalid_grant` y borra la sesión que creó | `test_code_presented_twice_deletes_its_session` |
+| Código de autorización | «En ese flujo» | El flujo de la web guarda el `state` y un `code_verifier` de 32 bytes en Valkey, bajo un id en una cookie `__Host-` `Secure`, `HttpOnly` y `SameSite=Strict`, y pide `S256` | `test_web_flow_keeps_state_and_verifier_behind_a_cookie` |
+| Código de autorización | «El flujo de la web» | El flujo de la web empieza solo desde `web` o `panel`, y sin una de ellas muestra el error y no deja la cookie | `test_web_flow_starts_only_from_a_surface` |
+| Código de autorización | «En ese flujo», «Una app que corre», «El flujo de la web» | El retorno de la web toma el flujo una sola vez, borra su cookie, deja la cookie de sesión y vuelve con un 303 a `/<superficie>/` | `test_web_flow_returns_with_the_cookie_of_the_session` |
+| Código de autorización | «Una app que corre» | El retorno de la web rechaza un `state` que no es el de su flujo | `test_web_return_with_another_state_fails` |
+| Recuperación | «El código tiene», «El código vence», «El código vive» | El código para registrarse son 6 dígitos que viven 10 minutos en Valkey, por un correo con texto y HTML, y el correo pasa a minúsculas | `test_email_code_is_6_digits_for_10_minutes` |
+| Código por SMS | «Si un cliente», «El host de la línea» | El SMS del código lleva el hash de la app de Android en la penúltima línea, y en la última el `Host` de la petición, que tiene que ser `domain` | `test_sms_code_binds_the_host_and_the_android_hash` |
+| Código por SMS | «El servidor valida» | El servidor valida el número con `phonenumbers` | `test_phone_is_validated_with_phonenumbers` |
+| Recuperación | «Un código se invalida» | Un código se invalida al tercer intento fallido | `test_code_fails_on_the_third_attempt` |
+| Recuperación | «El código vive», «El código vale» | El código vale una sola vez, y uno nuevo reemplaza al anterior | `test_code_is_used_once_and_a_new_one_replaces_it` |
+| Recuperación | «Cada correo recibe» | Cada correo recibe un código por minuto y hasta 5 por hora, también el correo nuevo de una cuenta | `test_email_gets_one_code_a_minute_and_five_an_hour` y `test_email_change_codes_follow_the_limits` |
+| Código por SMS | «Cada número recibe» | Cada número recibe un SMS por minuto, hasta 5 por hora y hasta 10 por día, y cada IP pide hasta 10 por hora | `test_number_gets_one_sms_a_minute_five_an_hour_and_ten_a_day` y `test_ip_asks_ten_sms_an_hour` |
+| Cuentas | «El correo y el teléfono identifican», «El registro pide» | El registro responde 409 si la cuenta existe, al pedir el código y al registrarse | `test_existing_account_is_a_409` |
+| Cuentas | «Una IP que recibe» | Una IP que recibe 10 respuestas 409 del registro en 15 minutos queda bloqueada 30 minutos | `test_ten_conflicts_block_the_ip_for_30_minutes` |
+| Passkeys | «El challenge son 16», «`rp.name` es el RP», «El user handle», «`pubKeyCredParams` lleva EdDSA», «Toda passkey», «`userVerification` es `preferred`», «`attestation` es `none`», «El servidor no pide» | Las opciones del registro llevan un challenge de 16 bytes que vive 10 minutos en Valkey, `rp` con el RP ID como nombre, `user.name` el correo, `user.displayName` vacío, un user handle de 64 bytes, EdDSA, ES256 y RS256 en ese orden, una passkey descubrible, `userVerification` `preferred`, `attestation` `none` y ninguna extensión | `test_creation_options_ask_a_discoverable_passkey` |
+| Cuentas | «El registro lleva el código», «Cada autenticador» | El registro lleva el código y la passkey, abre la sesión por sus dos rutas y guarda la passkey con sus campos y su vínculo | `test_registration_links_the_passkey_and_opens_the_session` |
+| Passkeys | «El registro acepta» | El registro acepta la atestación `none` y la propia, `packed` sin `x5c`, y rechaza otra aunque la biblioteca la acepte | `test_registration_takes_none_and_self_attestation` |
+| Passkeys | «En el registro» | En el registro, el `authData` acepta solo `credProtect`, de 1 a 3, y otra extensión va al registro de eventos con su nombre | `test_registration_takes_only_cred_protect` |
+| Passkeys | «Un `clientExtensionResults`», «Una ceremonia», «El servidor compara» | En el registro, un `clientExtensionResults` que no está vacío, `crossOrigin` verdadero u otro `origin` hacen fallar la ceremonia | `test_registration_client_must_be_clean` |
+| Passkeys | «Un credential» | Un credential ID de más de 1023 bytes, o que ya es de otra passkey, hace fallar el registro | `test_credential_id_longer_than_1023_bytes_or_taken_fails` |
+| Recuperación | «Un código equivocado» | Un código equivocado responde 400 de tipo `invalid-code`, y una passkey que falla no gasta un intento del código | `test_wrong_code_fails_and_a_failed_passkey_keeps_the_code` |
+| Superadministrador | «El registro acepta» | El código de instalación registra al superadministrador mientras no hay otro, y uno equivocado responde 403 | `test_setup_code_registers_the_first_superadmin_once` |
+| Superadministrador | «`POST /api/auth/register/options`» | Las opciones de la passkey responden 403 a un código de instalación que el registro no aceptaría | `test_setup_code_is_checked_before_the_passkey_options` |
+| Superadministrador | «Un registro lleva el código» | El superadministrador se registra con el código de instalación en lugar del código enviado, y un registro con los dos o con ninguno responde 422 | `test_setup_code_replaces_the_code` |
+| Superadministrador | «Si el producto usa la passkey, el superadministrador entra» | El superadministrador que se registra con el código de instalación vincula una passkey con el flag UV | `test_superadmin_registers_a_passkey_that_verified_the_user` |
+| Superadministrador | «el superadministrador que presenta» | Si el producto usa la passkey, una contraseña equivocada del superadministrador cuenta su fallo como en cualquier cuenta, y la correcta responde 403 | `test_superadmin_does_not_sign_in_with_a_password` |
+| Superadministrador | «el superadministrador que presenta» | El superadministrador que entra con una passkey sin el flag UV recibe 403 de tipo `user-verification-required`, sin contar un fallo | `test_superadmin_passkey_needs_the_uv_flag` |
+| Passkeys | «Si el `signCount`» | Si el `signCount` no crece, el titular recibe un aviso | `test_sign_count_that_does_not_grow_notifies_the_holder` |
+| Passkeys | «El login deja» | Al volver a autenticarse, `allowCredentials` lista las passkeys de la cuenta con sus `transports` | `test_reauth_options_list_the_passkeys_with_transports` |
+| Cuentas | «Volver a autenticarse» | Volver a autenticarse renueva la misma fila con tokens nuevos y su `authenticated_at`, y los que el cliente traía dejan de valer | `test_reauth_renews_the_app_session_and_its_tokens` y `test_reauth_renews_the_web_session_in_its_cookie` |
+| Cuentas | «Volver a autenticarse» | Una passkey de otra cuenta no vuelve a autenticar la sesión | `test_reauth_with_the_passkey_of_another_account_is_refused` |
+| Cuentas | «Una operación», «Agregar, borrar» | Agregar o borrar una passkey y cambiar el correo o el teléfono piden haber vuelto a autenticarse en los últimos 5 minutos, o responden 403 de tipo `reauthentication-required` | `test_changes_need_a_reauth_within_5_minutes` |
+| Passkeys | «Las passkeys», «`excludeCredentials` lista» | Vincular una passkey es un `PUT` que responde 201 y, repetido, 200; `excludeCredentials` lista las passkeys de la cuenta; la passkey guarda cuándo se vinculó, su evento lleva la IP, y el correo y el teléfono reciben un aviso con qué hacer y a quién escribir | `test_link_is_idempotent_and_notifies_every_address` |
+| Passkeys | «El challenge de un registro» | Vincular una passkey con las opciones de otra cuenta falla | `test_link_refuses_the_options_of_another_account` |
+| Passkeys | «El titular ve», «Cada passkey dice» | El titular ve sus passkeys, en páginas, con su nombre, su último uso y si puede sincronizarse, y borra la que quiera, con aviso; la de otra cuenta responde 404 | `test_passkeys_are_listed_and_deleted` |
+| Cuentas | «El correo y el teléfono se cambian», «El correo se cambia» | El correo se cambia con un código enviado al nuevo, y el viejo recibe un aviso | `test_email_changes_with_a_code_to_the_new_one` |
+| Cuentas | «El correo y el teléfono se cambian», «El correo se cambia» | El teléfono se cambia con un SMS al nuevo, y el viejo recibe un aviso | `test_phone_changes_with_an_sms_to_the_new_one` |
+| Cuentas | «El correo se cambia» | Un correo o un teléfono que tiene otra cuenta responde 409 | `test_email_or_phone_of_another_account_is_a_409` |
+| Cuentas | «Una cuenta se registra» | Una cuenta se registra con un teléfono, verificado con el código de su SMS | `test_registration_by_phone_verifies_the_phone` |
+| Contraseñas | «Crear o cambiar» | La lista de bloqueo tiene al menos las 3000 contraseñas más comunes de 8 caracteres o más, en NFC y con `casefold` | `test_blocklist_holds_the_common_passwords_of_8_or_more` |
+| Contraseñas | «La lista de bloqueo» | `blocklist.txt` sale de la lista del NCSC de `fuentes/` | `verificar.py --canone` |
+| Contraseñas | «La contraseña se compara», «Una contraseña de la lista», «Crear o cambiar» | Crear o cambiar una contraseña la compara entera contra la lista, sin distinguir mayúsculas, y la rechaza con 422 de tipo `password-blocked` y el evento `authn_password_change_fail` | `test_password_on_the_blocklist_is_refused_with_its_type` |
+| Contraseñas | «Una contraseña tiene», «Al medir el largo», «Toda contraseña» | Una contraseña tiene de 8 a 128 caracteres, y cada punto de código cuenta como uno, en NFC | `test_password_has_8_to_128_code_points_in_nfc` |
+| Cuentas | «Vincular, volver», «Cada autenticador» | Agregar una contraseña responde 201, avisa a cada dirección y deja `authn_password_change` | `test_password_is_added_and_notifies` |
+| Sesión | «`DELETE /api/account/sessions`» | Después de cambiar la contraseña las sesiones siguen abiertas, y `DELETE /api/account/sessions` cierra las demás después de volver a autenticarse | `test_change_keeps_the_sessions_and_the_holder_closes_the_others` |
+| Contraseñas | «Cambiar la contraseña» | Cambiar la contraseña pone en cero sus fallos y la vuelve a habilitar | `test_change_resets_the_failures_and_enables` |
+| Contraseñas | «Si el producto» | El superadministrador que intenta agregar una contraseña recibe 403 | `test_superadmin_does_not_add_a_password` |
+| Cuentas | «Agregar, borrar» | Agregar o cambiar la contraseña pide volver a autenticarse | `test_password_change_needs_a_reauth` |
+| Cuentas | «El registro lleva el código» | El registro acepta una contraseña: una de la lista no gasta el código, y con el código de instalación responde 403 | `test_registration_takes_a_password` |
+| Cuentas | «El registro lleva el código» | El registro lleva una passkey con su nombre o una contraseña, no las dos | `test_registration_takes_one_authenticator` |
+| Cuentas | «El repositorio declara sus métodos», «El repositorio declara en `OPEN_REGISTRATION`», «El repositorio declara en `HOLD_ADDRESSES`» | Un método que el producto no usa no tiene rutas, el código de autorización va con la passkey, la solicitud del código de una cuenta nueva, con el registro abierto, el alta sin aprobación, con un rol abierto, y las direcciones retenidas, si el producto las retiene | `test_a_method_the_product_does_not_use_has_no_routes` |
+| Cuentas | «El repositorio declara en `OPEN_REGISTRATION`» | Con el registro cerrado, un registro con un código responde 403, y el primer superadministrador se registra con el código de instalación | `test_closed_registration_takes_only_the_setup_code` |
+| Cuentas | «El repositorio declara sus métodos» | El registro acepta solo los autenticadores que usa el producto, y otro responde 422 | `test_registration_takes_only_the_methods_of_the_product` |
+| Cuentas | «El repositorio declara en `USER_METHODS`» | Un usuario tiene al menos un método, y cada uno es del producto | `test_a_user_has_only_methods_of_the_product` |
+| Cuentas | «Una cuenta vincula», «El repositorio declara en `USER_METHODS`» | Un rol sin la passkey no la vincula, no se registra con ella ni entra con ella: responde 403 | `test_a_role_without_the_passkey_links_none`, `test_a_role_without_the_passkey_does_not_register_with_one` y `test_a_role_without_the_passkey_does_not_sign_in_with_one` |
+| Superadministrador | «Si el producto usa la passkey, el registro» | Si el producto no usa la passkey, el superadministrador se registra con el código de instalación y una contraseña, y entra y la cambia | `test_superadmin_without_passkey_uses_the_password` |
+| Cuentas | «Volver a autenticarse» | Volver a autenticarse con la contraseña renueva la sesión, y una equivocada responde 401 | `test_reauth_with_the_password_renews_the_session` |
+| Sesión | «Una app que entra», «Cada método para entrar» | El código del SMS abre la sesión por sus dos rutas, y una app recibe la respuesta del canje del código | `test_sms_signs_in_the_web_and_the_app` |
+| Código por SMS | «Un teléfono de revisión», «Los teléfonos» | Un teléfono de revisión no recibe SMS y entra con su código fijo después de pedirlo, y otro teléfono recibe su SMS como siempre | `test_review_phone_signs_in_with_its_fixed_code_and_gets_no_sms` y `test_another_phone_still_gets_its_sms` |
+| Código por SMS | «Los teléfonos», «El número de un teléfono» | Cada número de `review_codes` va en E.164 y su código tiene 6 dígitos | El tipo de `review_codes` en `config.py`, que no deja arrancar el servidor con otro valor |
+| Código por SMS | «El código para entrar se pide», «Los 404 de la solicitud» | Pedir el código para entrar con un teléfono sin cuenta responde 404, y una IP que recibe 10 en 15 minutos queda bloqueada 30 minutos | `test_code_to_an_unknown_phone_is_a_404` |
+| Código por SMS | «Cada fallo del código», «Si el producto» | Un código para entrar equivocado responde 400 de tipo `invalid-code` y cuenta un fallo del teléfono, que un código nuevo no reinicia y un inicio de sesión sí | `test_wrong_code_is_invalid_code_and_a_failure_of_the_phone` |
+| Código por SMS | «Con el teléfono» | El teléfono espera desde el quinto fallo y se deshabilita al centésimo; el SMS sale a un teléfono habilitado y fuera de su espera, y deshabilitado responde 403 también al código correcto | `test_phone_waits_and_disables_like_any_authenticator` |
+| Código por SMS | «Si el producto» | Si el producto usa la passkey, el superadministrador que pide el código recibe 403, uno equivocado cuenta su fallo como en cualquier cuenta, y uno correcto responde 403 | `test_superadmin_does_not_sign_in_with_sms` |
+| Cuentas | «Volver a autenticarse» | Volver a autenticarse con el código del teléfono renueva la sesión, y una cuenta sin teléfono que lo pide recibe 409 | `test_reauth_with_sms_renews_the_session` |
+| Cuentas | «El registro lleva el código» | Una cuenta con teléfono se registra sin autenticador si el producto usa el código por SMS; con correo, o sin el código, responde 422 | `test_registration_by_phone_takes_no_authenticator` |
+| Código por SMS | «Cambiar el teléfono» | Cambiar el teléfono pone en cero sus fallos y lo vuelve a habilitar | `test_new_phone_resets_its_failures` |
+| Código por SMS | «El teléfono es el autenticador» | Una cuenta con número sin su fila en `phone` es un error, no un teléfono desconocido | `test_a_phone_without_its_row_is_an_error` |
+| Recuperación | «Una cuenta se recupera» | El código para recuperar va, a elección, al correo o al teléfono, con el `Host` en la última línea del SMS | `test_recovery_code_goes_to_the_email_or_the_phone` |
+| Código por SMS | «Los 404 de la solicitud» | Los 404 de la solicitud del código para recuperar y del código para entrar bloquean juntos la IP al décimo | `test_unknown_address_is_a_404_counted_with_the_sms_code` |
+| Recuperación | «Con el código», «El código vale» | Sin passkey, el código del correo restablece la contraseña en el momento, habilitada, con las sesiones abiertas como estaban; avisa a todas las direcciones, y el código vale una sola vez | `test_password_recovery_resets_it_and_keeps_the_sessions` |
+| Recuperación | «Un código equivocado», «El correo, el teléfono», «Cada fallo de un código» | Un código equivocado responde 400 de tipo `invalid-code` y cuenta un fallo de su dirección; a los 100 responde 403 de tipo `recovery-disabled`, la otra dirección sigue, y un inicio de sesión las vuelve a habilitar | `test_wrong_code_counts_against_its_address` |
+| Recuperación | «La recuperación», «Una recuperación» | Una cuenta con passkey que llega solo con el código del correo responde 202 y la tarea la aplica 24 horas después; el titular la ve, y cada vez avisa a todas las direcciones | `test_passkey_account_waits_24_hours_with_the_email_code` |
+| Recuperación | «La recuperación» | El código del teléfono, o el del correo con el código guardado, se aplica en el momento, y el código guardado se gasta y vuelve uno nuevo con 200 | `test_phone_code_or_saved_code_applies_at_once` |
+| Recuperación | «El titular ve» | El titular cancela la recuperación pendiente, y un inicio de sesión suyo también | `test_holder_or_a_sign_in_cancels_what_waits` |
+| Recuperación | «Las opciones», «`POST /api/auth/recovery/passkey` verifica» | Las opciones de la recuperación piden el código, llevan el user handle y las passkeys de la cuenta, y el código sigue después de una ceremonia que falla | `test_recovery_links_a_passkey` |
+| Recuperación | «Pedir o presentar» | El superadministrador que pide o presenta el código para recuperar recibe 403 | `test_superadmin_does_not_recover_with_a_code` |
+| Recuperación | «Como último recurso» | `reset-passkeys` borra las passkeys y las sesiones de la cuenta y avisa, y su código vincula una passkey nueva, también de un superadministrador | `test_reset_passkeys_lets_a_superadmin_link_a_new_one` |
+| Recuperación | «El titular tiene», «El código guardado» | El código guardado son 80 bits en 16 caracteres de base32, que pide volver a autenticarse, responde 201 o 200, se guarda como hash Argon2id, reemplaza al anterior y avisa a todas las direcciones | `test_saved_code_is_80_bits_shown_once_and_notifies` |
+| Recuperación | «El correo, el teléfono» | Un código guardado equivocado cuenta su fallo aparte, a los 100 responde `recovery-disabled`, y el código enviado sigue | `test_saved_code_counts_its_failures_and_keeps_the_sent_one` |
+| Contraseñas | «Una contraseña de la lista» | Una contraseña de la lista de bloqueo en la recuperación responde 422, y el código sigue | `test_blocked_password_keeps_the_code` |
+| Cuentas | «`GET /api/account`» | `GET /api/account` responde la cuenta, con cuándo cambió y cuándo se deshabilitó la contraseña o el teléfono, y la lista de passkeys, cuándo se deshabilitó cada una | `test_account_shows_its_authenticators_and_which_are_disabled` |
+| Cuentas | «`GET /api/account/failures`» | `GET /api/account/failures` responde en páginas los `authn_login_fail` y los `authn_token_reuse` de la cuenta, del más nuevo al más viejo, con su hora, la credencial, la IP y el user agent | `test_failures_list_each_failed_attempt_newest_first` |
+| Cuentas | «`GET /api/account/failures`» | Un intento fallido con una passkey lleva su id | `test_failures_name_the_passkey` |
+| Cuentas | «Volver a habilitar», «El titular vuelve», «Agregar, borrar», «Vincular, volver» | Volver a habilitar una passkey pide volver a autenticarse, pone en cero sus fallos, escribe su cambio y avisa a todas las direcciones; una que no está deshabilitada queda como está | `test_enabling_a_passkey_binds_it_again` |
+| Código por SMS | «El teléfono se vuelve» | Volver a habilitar el teléfono pide volver a autenticarse, pone en cero sus fallos, escribe su cambio y avisa a todas las direcciones; sin teléfono responde 409 | `test_enabling_the_phone_binds_it_again` |
+| Sesión | «Las sesiones» | La fila de la sesión guarda el user agent, y las sesiones se ven en páginas, de la más nueva a la más vieja, con su forma, su user agent, su creación, su último uso y si es la que llama | `test_sessions_are_listed_with_their_device` |
+| Sesión | «`DELETE /api/account/sessions/{id}`» | Cerrar una sesión pide volver a autenticarse, la de otra cuenta responde 404 y cerrar la que llama es cerrar sesión | `test_holder_closes_one_session` y `test_closing_the_web_session_that_calls_clears_its_cookie` |
+| Cuentas | «Borrar la cuenta», «Una cuenta que se borra o se deshabilita pierde en el momento sus autenticadores», «Una cuenta que se borra o se deshabilita pierde en el momento sus sesiones», «Vincular, volver» | Borrar la cuenta pide volver a autenticarse, borra sus autenticadores y sus sesiones, avisa a todas las direcciones y deja `user_deleted` | `test_holder_deletes_the_account` |
+| Superadministrador | «Sobre su propia» | `DELETE /api/account` le responde 403 al superadministrador | `test_superadmin_does_not_delete_its_own_account` |
+| Cuentas | «Lo que el producto» | Borrar o deshabilitar una cuenta llama una vez a `erasing` o a `disabling` de `services/cleanup.py`, con la cuenta, y su fallo deja la cuenta y no avisa | `test_holder_deleting_the_account_runs_the_cleanup_of_the_product`, `test_disabling_and_deleting_run_the_cleanup_of_the_product` y `test_a_failed_cleanup_changes_nothing_and_tells_nobody` |
+| Cuentas | «El repositorio declara en `HOLD_ADDRESSES`», «Quien tiene `approve`» | La dirección de una cuenta borrada queda retenida en su tenant, solo con su hash, hasta que quien aprueba la libera, y otra vez si se vuelve a borrar | `test_a_deleted_address_waits_until_whoever_approves_frees_it` y `test_an_address_freed_registers_again` |
+| Cuentas | «Quien tiene `approve`» | Libera solo quien tiene `approve` en ese tenant | `test_only_whoever_approves_in_the_tenant_frees` |
+| Cuentas | «El repositorio declara en `HOLD_ADDRESSES`» | Rechazar una cuenta no retiene su dirección, ni borrarla en un producto que no las retiene | `test_a_rejected_or_unheld_address_stays_free` |
+| Cuentas | «El repositorio declara en `HOLD_ADDRESSES`» | Una cuenta no cambia a un teléfono retenido | `test_an_account_does_not_change_to_a_held_phone` |
+| Cuentas | «Si la historia» | La cuenta que nombra la historia del producto queda vacía, y nadie la lista ni la maneja | `test_an_account_the_history_names_stays_empty` |
+| Sesión | «Lo que el producto» | Cerrar una sesión, por cualquier camino, y la purga de las vencidas llaman una vez a `closing` de `services/cleanup.py`, con cada sesión, antes de borrar su fila | `test_every_close_runs_the_cleanup_of_the_product` y `test_purge_runs_the_cleanup_of_the_product` |
+| Recuperación | «El correo, el teléfono» | Cambiar el correo o el teléfono pone en cero los fallos de su camino de recuperación y lo vuelve a habilitar | `test_new_address_starts_its_recovery_with_no_failures` |
+| Superadministrador | «Una cuenta sin `role`» | Una cuenta sin `role` `superadmin` recibe 403 en `/api/accounts` | `test_only_a_superadmin_manages_the_accounts` |
+| Superadministrador | «`GET /api/stats/access`» | `GET /api/stats/access` responde 204 al superadministrador, 403 a otra cuenta y 401 sin sesión | `test_only_a_superadmin_opens_the_statistics` |
+| Superadministrador | «Cada cambio del superadministrador» | Cada cambio del superadministrador sobre otra cuenta pide volver a autenticarse | `test_superadmin_changes_ask_a_fresh_authentication` |
+| Superadministrador | «Sobre su propia» | Sobre su propia cuenta, las rutas de `/api/accounts/{id}` le responden 403 al superadministrador | `test_superadmin_does_not_act_on_itself` |
+| Superadministrador | «El superadministrador ve» | El superadministrador ve las cuentas en páginas, de la más vieja a la más nueva, y las busca con `email` o `phone` exactos | `test_superadmin_finds_the_accounts` |
+| Cuentas | «Una cuenta deshabilitada», «Una cuenta que se vuelve», «Una cuenta que se borra o se deshabilita pierde en el momento sus autenticadores», «Una cuenta que se borra o se deshabilita pierde en el momento sus sesiones» | Una cuenta deshabilitada conserva su correo y su teléfono, pierde sus autenticadores, lo que la recupera y sus sesiones, avisa a todas las direcciones y, al volver a habilitarla, no recupera lo que perdió | `test_disabling_takes_the_authenticators_and_the_sessions` |
+| Cuentas | «Una cuenta que se borra o se deshabilita pierde en el momento sus sesiones» | Una sesión de una cuenta deshabilitada no vale ni se refresca | `test_disabled_account_opens_no_session` |
+| Cuentas | «Pedir o presentar» | El canje de un código de autorización de una cuenta deshabilitada responde `invalid_grant` | `test_code_of_an_account_that_ended_is_invalid_grant` |
+| Cuentas | «Pedir o presentar» | Pedir o presentar el código de recuperación de una cuenta deshabilitada responde 403 de tipo `account-disabled` | `test_disabled_account_recovers_nothing` |
+| Cuentas | «Pedir o presentar» | Pedir o presentar el código por SMS de una cuenta deshabilitada responde 403 de tipo `account-disabled` | `test_disabled_account_gets_no_code_to_sign_in` |
+| Superadministrador | «El superadministrador deshabilita» | El superadministrador borra otra cuenta, con aviso a todas las direcciones | `test_superadmin_deletes_another_account` |
+| Superadministrador | «El superadministrador le» | El superadministrador le pone a otra cuenta un correo o un teléfono sin código, el viejo recibe un aviso, y uno de otra cuenta responde 409 | `test_superadmin_gives_an_address_the_holder_has` |
+| Superadministrador | «El superadministrador crea», «Cada cambio del superadministrador» | Crear una cuenta pide un superadministrador que volvió a autenticarse, y otra cuenta recibe 403 | `test_creating_an_account_asks_a_superadmin_freshly_authenticated` |
+| Superadministrador | «El superadministrador crea» | El superadministrador crea otra cuenta sin código ni autenticador: la cuenta recibe un aviso, la petición repetida responde 200 con la misma cuenta, y un id o una dirección de otra cuenta responden 409. El titular la toma con el código de recuperación y una passkey, y uno creado como superadministrador toma el código en esa dirección hasta que entra | `test_superadmin_creates_an_account_its_holder_takes` |
+| Superadministrador | «El superadministrador cambia» | El superadministrador cambia el rol de otra cuenta: rige desde la petición siguiente, avisa a todas las direcciones y deja `authz_change` con los dos roles; el mismo rol no cambia nada | `test_superadmin_changes_the_role_of_another_account` |
+| Superadministrador | «el superadministrador que recupera» | Un superadministrador recupera a otro: el código vale solo en la dirección que le puso, hasta que entra; con una contraseña responde 403, y con una passkey sin el flag UV, 403 de tipo `user-verification-required` | `test_superadmin_recovers_another_superadmin` |
+| Superadministrador | «El superadministrador cierra las sesiones de otra» | El superadministrador cierra las sesiones de otra cuenta, o las de todas menos la que llama | `test_superadmin_closes_the_sessions_of_an_account_or_of_all` |
+| WebSocket | «La web se autentica» | La web se conecta al WebSocket con la cookie, y una app, con `Authorization: Bearer` | `test_the_web_and_an_app_connect` |
+| WebSocket | «Una sesión que no vale» | Una sesión que no vale, un token vencido o un handshake sin cookie ni token aceptan la conexión y la cierran con 4401 | `test_no_session_is_4401` |
+| WebSocket | «Un handshake» | Un handshake con la cookie exige un `Origin` igual al de la web, y uno con `Authorization` no lo revisa | `test_cookie_needs_the_origin` |
+| WebSocket | «Cerrar o borrar» | Cerrar o borrar una sesión cierra en el momento sus conexiones | `test_ended_session_closes_its_connections` y `test_session_that_ends_during_the_handshake_is_4401` |
+| WebSocket | «La conexión de una app», «La app manda» | La conexión de una app vence con el último token de acceso que presentó, en un mensaje `access_token` que el servidor no contesta, aunque la app refresque antes | `test_app_connection_ends_with_its_token` |
+| WebSocket | «La app manda» | Un token que no vale o que es de otra sesión cierra con 4401 | `test_token_of_another_session_is_4401` |
+| WebSocket | «La conexión de una app» | La conexión de la web vence a los 30 días del último uso de su sesión, y el WebSocket no cuenta como uso | `test_web_connection_ends_30_days_after_the_last_use` |
+| Cuentas | «El push de un aviso va a todas» | El aviso llega por push a cada sesión vigente, también a la que hizo el cambio y a las que el cambio cierra | `test_notice_reaches_every_device`, `test_disabled_account_hears_it_on_the_devices_it_loses` y `test_push_goes_to_the_live_sessions_of_the_account` |
+| Cuentas | «El aviso dice a quién», «El push de un aviso abre» | El push de un aviso lleva el asunto y el texto del correo, abre `/account` y va por el canal `security` | `test_notice_reaches_every_device` y `test_content_of_a_notice_is_its_email` |
+| Cuentas | «El aviso dice a quién» | El push va en el idioma del dispositivo | `test_push_goes_in_the_language_of_the_device` |
+| Tenants | «El correo y el teléfono», «Una cuenta sin tenant y una de un tenant» | El correo y el teléfono se repiten solo en otro tenant, y las cuentas sin tenant no comparten ninguno | `test_an_address_repeats_only_in_another_tenant` |
+| Tenants | «Una cuenta sin tenant y una de un tenant» | Una cuenta sin tenant y una de un tenant no comparten correo ni teléfono | `test_an_account_without_a_tenant_shares_no_address_with_one_of_a_tenant` |
+| Tenants | «El superadministrador ve», «Una cuenta de un tenant deshabilitado» | El superadministrador crea, renombra, deshabilita y habilita un tenant; deshabilitarlo cierra las sesiones de sus cuentas, que no entran | `test_superadmin_creates_renames_disables_and_enables_a_tenant` |
+| Tenants | «El superadministrador ve» | Solo el superadministrador maneja los tenants | `test_only_a_superadmin_manages_the_tenants` |
+| Tenants | «La sesión lleva el `tenant_id`» | La sesión lleva el tenant de su cuenta | `test_a_session_keeps_the_tenant_of_its_account` |
+| Tenants | «Al entrar con contraseña» | Una contraseña que coincide en varios tenants responde 409 con esos tenants y sin sesión, y con `tenantId` entra | `test_a_password_of_several_tenants_asks_for_the_tenant` |
+| Tenants | «Al entrar con contraseña», «Una petición» | La contraseña de una de las cuentas la elige, y una de ninguna cuenta un fallo en cada una | `test_the_password_settles_the_tenant_it_matches` |
+| Tenants | «Al entrar con contraseña» | El código por SMS de un teléfono de varios tenants responde 409 y queda, y con `tenantId` entra y se gasta | `test_the_code_of_a_phone_of_several_tenants_asks_for_the_tenant` |
+| Tenants | «La recuperación» | La recuperación de una dirección de varios tenants responde 409, y con `tenantId` recupera esa cuenta | `test_the_recovery_of_an_address_of_several_tenants_asks_for_the_tenant` |
+| Tenants | «`reset-passkeys` nombra» | `reset-passkeys` pide el tenant de una dirección de varios | `test_reset_passkeys_of_several_tenants_needs_the_tenant` |
+| Tenants | «La passkey ya» | El `user.name` de la passkey lleva el nombre del tenant | `test_the_passkey_names_the_tenant_of_its_account` |
+| Tenants | «La cuenta que se da» | Quien se da de alta con el enlace espera sin sesión, entrar responde `approval-pending`, y quien aprueba le da el rol | `test_one_who_joins_by_the_link_waits_for_the_approval` |
+| Tenants | «El repositorio», «El alta con un rol» | Quien pide un rol abierto entra con un solo código, aprobado y con ese rol, y otro rol responde 422 sin gastar el código | `test_an_open_role_joins_without_an_approval` |
+| Tenants | «El repositorio» | Un rol abierto no tiene permisos | `test_an_open_role_has_no_permission` |
+| Tenants | «El enlace lleva a la pieza» | El enlace de un tenant deshabilitado, o de ninguno, responde 404 | `test_a_disabled_tenant_takes_no_one` |
+| Tenants | «Un rol da solo roles» | Un rol da y alcanza solo roles cuyos permisos tiene, y nadie da el superadministrador | `test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has`, `test_whoever_approves_gives_no_role_it_does_not_give` |
+| Tenants | «Una cuenta de un tenant con `approve` cambia» | Quien tiene `approve` cambia el rol, deshabilita, habilita y borra las cuentas que alcanza | `test_whoever_approves_manages_the_accounts_it_reaches` |
+| Tenants | «Un rol da solo roles» | Quien tiene `approve` da solo un rol cuyos permisos tiene | `test_whoever_approves_gives_only_a_role_it_gives` |
+| Tenants | «Quien aprueba» | Aprobar y rechazar avisan al titular, con el nombre del tenant | `test_approving_and_rejecting_tell_the_holder` |
+| Tenants | «Una persona que se da» | `POST /api/auth/join` pide `data` y `joined` la recibe con la cuenta, en su tenant | `test_the_product_keeps_what_one_who_joins_writes` |
+| Tenants | «Cada petición» | Un tenant lee y escribe solo sus filas, una cuenta sin tenant solo las sin tenant, y sin alcance la consulta falla | `test_a_tenant_reads_and_writes_only_its_rows` |
+| Tenants | «Sin un superadministrador» | Cruzar los tenants dura solo la búsqueda | `test_crossing_the_tenants_lasts_only_the_search` |
+| Tenants | «`account` y `account_session`» | Un autenticador y un push llevan el tenant de su cuenta o de su sesión, y no otro | `test_a_row_of_an_account_carries_its_tenant` |
+| Tenants | «`account` y `account_session`», «Una cuenta de un tenant con `approve` o `recover`» | La política limita al tenant aunque la ruta olvide filtrarlo | `test_the_policy_holds_without_the_filter_of_the_code` |
+| Tenants | «Una cuenta de un tenant con `recover`», «Una cuenta de un tenant con `approve` o `recover`» | Quien recupera cambia la dirección solo en su tenant, y una de otro responde 404 | `test_whoever_recovers_gives_an_address_only_in_its_tenant` |
+| Tenants | «Una cuenta de un tenant con `approve` o `recover`» | Una cuenta de un tenant ve solo las cuentas de su tenant | `test_the_account_of_a_tenant_lists_only_its_tenant` |
+| Tenants | «Canone define» | Una cuenta sin `approve` ni `recover` no maneja cuentas | `test_an_account_without_permissions_manages_no_account` |
+| Tenants | «Hacer superadministrador» | Una cuenta de un tenant no es superadministrador | `test_the_superadmin_is_no_role_of_a_tenant` |
+| Tenants | «Una cuenta de un tenant no se da» | El superadministrador aprueba en cualquier tenant | `test_the_superadmin_approves_in_any_tenant` |

@@ -342,3 +342,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0335](0335-un-punto-de-entrada-sin-interfaz-crea-su-providercontainer.md) | Un punto de entrada sin interfaz crea su `ProviderContainer` | «Estado» de `flutter.md` |
 | [0336](0336-lo-que-declara-una-version-viaja-en-su-release-y-lo-aplica-deploy-py.md) | Lo que declara una versión viaja en su release, y lo aplica `deploy.py` | `despliegue.md`, `fastapi.md`, `install.py`, `deploy.py` y `release.yml` |
 | [0337](0337-verificar-dice-que-secciones-sigue-cada-repositorio.md) | `verificar.py` dice qué secciones sigue cada repositorio | «Cumplimiento» de cada página, `documentacion.md` y `verificar.py` |
+| [0338](0338-cada-fila-de-cumplimiento-cita-sus-convenciones.md) | Cada fila de «Cumplimiento» cita sus convenciones | «Cumplimiento» de cada página, `plataformas/README.md` y `verificar.py` |

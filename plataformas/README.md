@@ -151,7 +151,7 @@ Adoptar una fuente es seguir su enfoque en un asunto. La página escribe, cada u
   - Cada archivo de `fuentes/` sea el origen de alguna convención, salvo una lista de la que un programa de Canone toma valores.
   - El párrafo `Estándar:` de una sección nombre los mismos documentos que son origen de sus convenciones, y nada más que esos documentos.
   - Cada convención tome su origen de un solo documento de `fuentes/`.
-  - Cada fila de «Cumplimiento» nombre una sección de su página.
+  - Cada fila de «Cumplimiento» nombre una sección de su página, y cada una de sus citas esté una sola vez en ella.
 
 ## Convenciones propias
 
@@ -207,15 +207,16 @@ Esta sección registra las herramientas que verifican o hacen cumplir las conven
 
 Se utiliza una tabla con estas columnas:
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Título de la sección que escribe la convención | Convención de la página que se hace cumplir | Herramienta que la verifica o impone |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Título de la sección que escribe la convención | Un fragmento de cada convención que se hace cumplir, entre « » | Lo que se hace cumplir de ella | Herramienta que la verifica o impone |
 
 ### Criterios
 
 - Cada fila debe referirse a una convención escrita en la página. La tabla no introduce convenciones nuevas.
-- La sección se escribe con su título, sin enlace. Con ella, `verificar.py --json` dice qué secciones sigue cada repositorio.
-- La herramienta debe hacer cumplir todo lo indicado en la primera columna.
+- La sección se escribe con su título, sin enlace.
+- Una cita son las primeras palabras de su convención, las que alcanzan para que esté una sola vez en la sección. De una tabla o una estructura es el nombre que la fila comprueba. Con ella, `verificar.py --json` dice qué convenciones sigue cada repositorio.
+- La herramienta debe hacer cumplir todo lo indicado en «Convención».
 - Una herramienta que imponga convenciones adicionales a las documentadas en esa fila no se incluye. No debe introducir requisitos que la página no haya establecido.
 - Si romper una convención ya hace fallar un paso de CI, como el build o `svelte-check`, ese paso es su herramienta: no se agrega un chequeo aparte.
 

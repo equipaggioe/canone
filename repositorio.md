@@ -107,15 +107,15 @@ Una convención que puede verificarse automáticamente se agrega junto con lo qu
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Carpetas de primer nivel | El nombre de cada carpeta de primer nivel | [scripts/verificar.py](scripts/verificar.py) |
-| Archivos del raíz | El `README.md` con su línea de estado, el `.gitignore` del raíz y el de `server/`, y `node_modules/` en el de cada carpeta con `package.json` | [scripts/verificar.py](scripts/verificar.py) |
-| Archivos del raíz | `.gitattributes` sin editar | [scripts/verificar.py](scripts/verificar.py) |
-| Archivos del raíz | Lo que declara la versión, con cada línea de `permissions`, aceptado por `deploy.py` | [scripts/verificar.py](scripts/verificar.py) |
-| Scripts de shell | Un script de `sh` con `set -e` no niega con `!` | [scripts/verificar.py](scripts/verificar.py) |
-| CI | `ci.yml`, con su corrida semanal y el job `canone` | [scripts/verificar.py](scripts/verificar.py) |
-| CI | El `runs-on` de cada job con su `RUNNER_<JOB>`; cada variable con uno de los seis valores, de macOS en un job que construye para iOS o macOS y del sistema en la matriz de escritorio; ninguna `RUNNER_` que no es de un job, y solo GitHub en un repositorio público | [scripts/verificar.py](scripts/verificar.py), con `--variables` en el job `canone` |
-| CI | `ci.yml` y `release.yml`, sin `services:`, con cada paso que usa `sudo` o `setup-python` y cada contenedor solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
-| CI | Cada job que no es de la plantilla, con `name:` | [scripts/verificar.py](scripts/verificar.py) |
-| CI | `scripts/services.py` sin editar, con `server/` | [scripts/verificar.py](scripts/verificar.py) |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Carpetas de primer nivel | «server/» | El nombre de cada carpeta de primer nivel | [scripts/verificar.py](scripts/verificar.py) |
+| Archivos del raíz | «`README.md`», «El estado va en una línea», «Lo propio del repositorio» | El `README.md` con su línea de estado, el `.gitignore` del raíz y el de `server/`, y `node_modules/` en el de cada carpeta con `package.json` | [scripts/verificar.py](scripts/verificar.py) |
+| Archivos del raíz | «`.gitattributes`» | `.gitattributes` sin editar | [scripts/verificar.py](scripts/verificar.py) |
+| Archivos del raíz | «`permissions`» | Lo que declara la versión, con cada línea de `permissions`, aceptado por `deploy.py` | [scripts/verificar.py](scripts/verificar.py) |
+| Scripts de shell | «Un script de `sh`» | Un script de `sh` con `set -e` no niega con `!` | [scripts/verificar.py](scripts/verificar.py) |
+| CI | «El workflow corre», «`ci.yml` lleva el job» | `ci.yml`, con su corrida semanal y el job `canone` | [scripts/verificar.py](scripts/verificar.py) |
+| CI | «Cada job corre», «No hay valor», «Un repositorio» | El `runs-on` de cada job con su `RUNNER_<JOB>`; cada variable con uno de los seis valores, de macOS en un job que construye para iOS o macOS y del sistema en la matriz de escritorio; ninguna `RUNNER_` que no es de un job, y solo GitHub en un repositorio público | [scripts/verificar.py](scripts/verificar.py), con `--variables` en el job `canone` |
+| CI | «Un job no usa», «Un paso que instala», «Un contenedor», «`actions/setup-python` corre» | `ci.yml` y `release.yml`, sin `services:`, con cada paso que usa `sudo` o `setup-python` y cada contenedor solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
+| CI | «Un job que el repositorio» | Cada job que no es de la plantilla, con `name:` | [scripts/verificar.py](scripts/verificar.py) |
+| CI | «Un job no usa» | `scripts/services.py` sin editar, con `server/` | [scripts/verificar.py](scripts/verificar.py) |

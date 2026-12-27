@@ -131,27 +131,27 @@ Estándares: [*Data Types*](../fuentes/postgresql/datatype.sgml) y [*Arrays*](..
 
 Las pruebas son las de `tests/test_conventions.py` de [fastapi.md](fastapi.md).
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Nombres | Una clave primaria de una sola columna que no es clave foránea se llama `id` | `test_single_keys_are_id` |
-| Nombres | Una columna `timestamptz` termina en `_at`, `_from` o `_until` | `test_timestamps_have_suffix` |
-| Nombres | El nombre de una tabla no empieza por `pg_` | `test_tables_avoid_pg_prefix` |
-| Clave primaria | Clave `text` con `CHECK`, identity `integer` o `bigint` `ALWAYS` o `uuid` con `gen_random_uuid()`, la de una tabla particionada, con su id primero, la de un par de valores y la clave foránea con `CASCADE` de una tabla que amplía otra | `test_primary_key_is_allowed` y `test_primary_key_rules` |
-| Clave primaria | Una clave foránea tiene el tipo de la clave a la que apunta | `test_foreign_keys_match_key_type` y `test_foreign_key_type_mismatch` |
-| Clave primaria | Toda tabla tiene clave primaria | `test_primary_key_is_allowed` y `test_primary_key_rules` |
-| Geografía | Columnas espaciales `geography` en 4326 | `test_geography_columns` |
-| Índices | Toda clave foránea encabeza un índice no parcial | `test_foreign_keys_are_indexed` y `test_unindexed_key` |
-| Índices | Una clave primaria o un `UNIQUE` no llevan otro índice sobre sus mismas columnas | `test_keys_have_no_twin_index` |
-| JSON | Un documento JSON es `jsonb` | `test_json_is_jsonb` |
-| Restricciones | `ON DELETE` `CASCADE` o `RESTRICT` en toda clave foránea | `test_foreign_keys_declare_on_delete` |
-| Restricciones | La base migrada no tiene disparadores | `test_database_has_no_triggers` |
-| Tipos | Fechas con hora en `timestamptz`, no en `timestamp` | `test_datetimes_are_aware` |
-| Tipos | Duraciones sin `interval` | `test_durations_are_seconds` |
-| Tipos | Enumerados como `text` con `CHECK`, también en un array | `test_enums_are_checked_text` |
-| Tipos | `numeric` sin precisión ni escala | `test_numerics_are_unscaled` |
-| Tipos | Cadenas `text`, también las de un array | `test_strings_are_text` |
-| Tipos | Enteros sin `smallint` | `test_integers_are_not_small` |
-| Tipos | Montos sin `money` | `test_amounts_are_not_money` |
-| Tipos | Sin `time with time zone` | `test_times_have_no_zone` |
-| Aislamiento por tenant | Toda tabla con `tenant_id` tiene RLS y su política, salvo las compartidas que nombra el repositorio | `test_every_table_with_a_tenant_has_its_policy` |
-| Aislamiento por tenant | El rol de la app no es dueño, superusuario ni `BYPASSRLS` | `test_the_server_does_not_start_with_a_role_that_crosses_rls` y `test_the_role_of_the_app_crosses_no_policy` |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Nombres | «Una clave primaria» | Una clave primaria de una sola columna que no es clave foránea se llama `id` | `test_single_keys_are_id` |
+| Nombres | «Una columna `timestamptz`» | Una columna `timestamptz` termina en `_at`, `_from` o `_until` | `test_timestamps_have_suffix` |
+| Nombres | «El nombre de una tabla» | El nombre de una tabla no empieza por `pg_` | `test_tables_avoid_pg_prefix` |
+| Clave primaria | «`text` con un `CHECK`», «`uuid` con `gen_random_uuid()`», «Una tabla particionada», «Una tabla cuyas filas se identifican», «Una tabla cuyas filas amplían», «`integer` identity», «`bigint` identity», «Una identity» | Clave `text` con `CHECK`, identity `integer` o `bigint` `ALWAYS` o `uuid` con `gen_random_uuid()`, la de una tabla particionada, con su id primero, la de un par de valores y la clave foránea con `CASCADE` de una tabla que amplía otra | `test_primary_key_is_allowed` y `test_primary_key_rules` |
+| Clave primaria | «Una clave foránea» | Una clave foránea tiene el tipo de la clave a la que apunta | `test_foreign_keys_match_key_type` y `test_foreign_key_type_mismatch` |
+| Clave primaria | «Toda tabla tiene» | Toda tabla tiene clave primaria | `test_primary_key_is_allowed` y `test_primary_key_rules` |
+| Geografía | «Las columnas» | Columnas espaciales `geography` en 4326 | `test_geography_columns` |
+| Índices | «Toda clave foránea» | Toda clave foránea encabeza un índice no parcial | `test_foreign_keys_are_indexed` y `test_unindexed_key` |
+| Índices | «Una clave primaria» | Una clave primaria o un `UNIQUE` no llevan otro índice sobre sus mismas columnas | `test_keys_have_no_twin_index` |
+| JSON | «Un documento JSON es `jsonb`» | Un documento JSON es `jsonb` | `test_json_is_jsonb` |
+| Restricciones | «Toda clave foránea», «`ON DELETE` es `CASCADE`» | `ON DELETE` `CASCADE` o `RESTRICT` en toda clave foránea | `test_foreign_keys_declare_on_delete` |
+| Restricciones | «La base no lleva disparadores» | La base migrada no tiene disparadores | `test_database_has_no_triggers` |
+| Tipos | «Las fechas con hora» | Fechas con hora en `timestamptz`, no en `timestamp` | `test_datetimes_are_aware` |
+| Tipos | «Las duraciones» | Duraciones sin `interval` | `test_durations_are_seconds` |
+| Tipos | «Un valor enumerado» | Enumerados como `text` con `CHECK`, también en un array | `test_enums_are_checked_text` |
+| Tipos | «Un `numeric`» | `numeric` sin precisión ni escala | `test_numerics_are_unscaled` |
+| Tipos | «Las cadenas son `text`» | Cadenas `text`, también las de un array | `test_strings_are_text` |
+| Tipos | «Un entero que no es clave» | Enteros sin `smallint` | `test_integers_are_not_small` |
+| Tipos | «Un monto, o una cantidad» | Montos sin `money` | `test_amounts_are_not_money` |
+| Tipos | «Una hora con zona» | Sin `time with time zone` | `test_times_have_no_zone` |
+| Aislamiento por tenant | «Toda tabla con datos», «Una tabla con `tenant_id`», «Las pruebas corren» | Toda tabla con `tenant_id` tiene RLS y su política, salvo las compartidas que nombra el repositorio | `test_every_table_with_a_tenant_has_its_policy` |
+| Aislamiento por tenant | «El rol de la app, el de las peticiones» | El rol de la app no es dueño, superusuario ni `BYPASSRLS` | `test_the_server_does_not_start_with_a_role_that_crosses_rls` y `test_the_role_of_the_app_crosses_no_policy` |

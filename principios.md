@@ -90,7 +90,7 @@ Si alguna falla, se arregla o se dice explícitamente que quedó fuera y por qu�
 
 ## Cumplimiento
 
-| Sección | Convención | Herramienta |
-| :--- | :--- | :--- |
-| Nombres | Una función, un método o una clase lleva a lo sumo cuatro palabras | [scripts/verificar.py](scripts/verificar.py) |
-| Nombres | La configuración no repite el nombre del repositorio: las claves de `.env.example`, los `String.fromEnvironment` de Dart y el `env_prefix` de pydantic-settings | [scripts/verificar.py](scripts/verificar.py) |
+| Sección | Cita | Convención | Herramienta |
+| :--- | :--- | :--- | :--- |
+| Nombres | «En el código» | Una función, un método o una clase lleva a lo sumo cuatro palabras | [scripts/verificar.py](scripts/verificar.py) |
+| Nombres | «En el código» | La configuración no repite el nombre del repositorio: las claves de `.env.example`, los `String.fromEnvironment` de Dart y el `env_prefix` de pydantic-settings | [scripts/verificar.py](scripts/verificar.py) |

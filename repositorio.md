@@ -92,7 +92,7 @@ Cada job corre donde dice la variable `RUNNER_<JOB>` del repositorio, con el nom
 
 - No hay valor por defecto: una variable que falta hace fallar la corrida, y `verificar.py --variables` falla si un job no tiene la suya o si una `RUNNER_` no es de ningún job.
 - Un repositorio público solo corre en GitHub: en él, el pull request de cualquiera correría en la máquina propia.
-- Un job que el repositorio agrega a los de la plantilla lleva `name:`, sin expresiones, con lo que hace en una frase corta: «Borrador del release». Una herramienta que muestra los jobs, como Consola, lo nombra por él; sin `name:` solo tendría su clave.
+- Un job no lleva `name:`: su nombre es su clave, que dice lo que hace en inglés y en pocas palabras, como `packages-mobile`. Es parte del código y no se traduce, y así GitHub, los registros y una herramienta que muestra los jobs, como Consola, lo nombran igual.
 
 Un job corre igual en una máquina de GitHub y en un runner propio, que no tiene Docker ni `sudo`:
 
@@ -118,5 +118,5 @@ Una convención que puede verificarse automáticamente se agrega junto con lo qu
 | CI | «El workflow corre», «`ci.yml` lleva el job» | `ci.yml`, con su corrida semanal y el job `canone` | [scripts/verificar.py](scripts/verificar.py) |
 | CI | «Cada job corre», «No hay valor», «Un repositorio» | El `runs-on` de cada job con su `RUNNER_<JOB>`; cada variable con uno de los seis valores, de macOS en un job que construye para iOS o macOS y del sistema en la matriz de escritorio; ninguna `RUNNER_` que no es de un job, y solo GitHub en un repositorio público | [scripts/verificar.py](scripts/verificar.py), con `--variables` en el job `canone` |
 | CI | «Un job no usa», «Un paso que instala», «Un contenedor», «`actions/setup-python` corre» | `ci.yml` y `release.yml`, sin `services:`, con cada paso que usa `sudo` o `setup-python` y cada contenedor solo en GitHub | [scripts/verificar.py](scripts/verificar.py) |
-| CI | «Un job que el repositorio» | Cada job que no es de la plantilla, con `name:` | [scripts/verificar.py](scripts/verificar.py) |
+| CI | «Un job no lleva `name:`» | Ningún job de `ci.yml` ni de `release.yml` lleva `name:` | [scripts/verificar.py](scripts/verificar.py) |
 | CI | «Un job no usa» | `scripts/services.py` sin editar, con `server/` | [scripts/verificar.py](scripts/verificar.py) |

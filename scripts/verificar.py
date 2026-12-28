@@ -1127,18 +1127,8 @@ def variable_runner(job: str) -> str:
 MATRIZ = "${{ matrix.os }}"
 
 
-def jobs_plantilla() -> set[str]:
-    """Devuelve el nombre de cada job de los workflows de la plantilla."""
-    return {
-        job
-        for nombre in ("ci.yml", "release.yml")
-        for job in jobs((PLANTILLA / ".github/workflows" / nombre).read_text(encoding="utf-8"))
-    }
-
-
 def runner_propio(repo: Path) -> list[str]:
     fallas = []
-    plantilla = jobs_plantilla()
     for nombre in ("ci.yml", "release.yml"):
         ruta = repo / ".github/workflows" / nombre
         if not ruta.exists():
@@ -1162,12 +1152,10 @@ def runner_propio(repo: Path) -> list[str]:
         for job, cuerpo in jobs(texto).items():
             if re.search(r"^    uses:", cuerpo, re.M):
                 continue
-            # repositorio.md, «CI»: un job que no es de la plantilla dice lo que hace.
-            titulo = re.search(r"^    name:\s*(.+?)\s*$", cuerpo, re.M)
-            if job not in plantilla and (titulo is None or "${{" in titulo[1]):
+            if re.search(r"^    name:", cuerpo, re.M):
                 fallas.append(
-                    Falla("CI", f"repositorio.md: el job {job} de {nombre} no es de la plantilla y no lleva name:, "
-                    "que dice lo que hace", cita="Un job que el repositorio")
+                    Falla("CI", f"repositorio.md: el job {job} de {nombre} lleva name:, y su nombre es su clave",
+                    cita="Un job no lleva `name:`")
                 )
             runs_on = re.search(r"^    runs-on:\s*(.+?)\s*$", cuerpo, re.M)
             esperado = f"${{{{ fromJSON(vars.{variable_runner(job)}) }}}}"

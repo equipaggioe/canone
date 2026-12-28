@@ -5,6 +5,7 @@ r"""Install or remove the runners of GitHub Actions of a Debian 13 machine, one 
     sudo python3 runner.py remove <owner> [<repository>...] [--uninstall] < tokens
     sudo python3 runner.py list
     sudo python3 runner.py status
+    sudo python3 runner.py first <run>...
 
 `tokens` has one line per repository, in the same order: its registration token for install, its
 removal token for remove. GitHub gives them for an hour.
@@ -40,6 +41,11 @@ status prints how the machine is set, one fact per line: `jobs <n>`, the jobs it
 `busy <n>`, the slots that jobs hold now; `waiting <n>`, the jobs that wait for one, and
 `runner <repository> <state>` for each runner, with the state of its service (systemctl
 is-active). Without install, it prints `jobs 0`.
+
+first puts the jobs of those runs of GitHub, by their id, ahead of the others that wait for a slot,
+in the order given and before those of an earlier first. The rest keep their turn, by arrival. A
+run whose jobs did not arrive yet goes ahead when they do. It prints `waits <run>` for each job
+that waits, the next one first.
 
 From canone: plataformas/runner.md.
 """
@@ -124,6 +130,8 @@ CLEANUP = LIB / "cleanup"
 STARTED = LIB / "job-started.sh"
 COMPLETED = LIB / "job-completed.sh"
 SLOT = LIB / "slot.py"
+# runner.md, «Jobs a la vez»: the runs that go ahead. Out of _slots, where a job can write.
+FIRST = LIB / "first"
 FSTAB = Path("/etc/fstab")
 UNITS = Path("/etc/systemd/system")
 # runner.md, «Memoria»: the runners and their jobs, with a cap on their memory.
@@ -186,10 +194,14 @@ SLOT_SCRIPT = '''"""runner.md, «Jobs a la vez»: wait for a free slot of the ma
 
     python3 slot.py <jobs>                        job-started.sh, in the Runner.Worker of the job
     python3 slot.py hold <worker> <start>         the holder it leaves, with the lock open
+    python3 slot.py queue                         prints the runs that wait, the next one first
 
 The holder keeps the lock of the slot until the Runner.Worker of the job ends, finished or
 killed. It runs without RUNNER_TRACKING_ID: the runner kills the processes that a job leaves,
 and it would free the slot before the job ends.
+
+A job that waits leaves a file with its run, and only the next one takes a slot: first the runs of
+the file `first`, in its order, and then by arrival.
 """
 
 import fcntl
@@ -200,6 +212,7 @@ import time
 from pathlib import Path
 
 SLOTS = Path("/var/lib/runner/_slots")
+FIRST = Path(__file__).with_name("first")
 
 
 def stat(pid: int) -> list[str]:
@@ -230,12 +243,47 @@ def hold(pid: int, start: str) -> None:
         time.sleep(2)
 
 
+def queue() -> list[tuple[int, int, int, str]]:
+    """Return the jobs that wait, the next one first: its rank in `first`, its arrival, pid and run."""
+    first = FIRST.read_text(encoding="utf-8").split() if FIRST.is_file() else []
+    waiting = []
+    for path in SLOTS.glob("waiting-*"):
+        pid = int(path.name.removeprefix("waiting-"))
+        try:
+            start, run = path.read_text(encoding="utf-8").split()
+            alive = started(pid) == start
+        except OSError:
+            alive = False
+        if alive:
+            rank = first.index(run) if run in first else len(first)
+            waiting.append((rank, int(start), pid, run))
+        else:
+            path.unlink(missing_ok=True)
+    return sorted(waiting)
+
+
 def wait(jobs: int) -> None:
     pid = worker()
     start = started(pid)
+    mine = SLOTS / f"waiting-{pid}"
+    # Whole from the start: another job may read it at any time.
+    draft = SLOTS / f"draft-{pid}"
+    draft.write_text(f"{start} {os.environ.get('GITHUB_RUN_ID', '0')}", encoding="utf-8")
+    draft.replace(mine)
+    try:
+        take(jobs, pid, start)
+    finally:
+        mine.unlink(missing_ok=True)
+
+
+def take(jobs: int, pid: int, start: str) -> None:
     told = False
     while True:
-        for slot in range(1, jobs + 1):
+        waiting = [entry[2] for entry in queue()]
+        if pid not in waiting:
+            raise SystemExit("The job ended while it waited.")
+        turn = waiting[0] == pid
+        for slot in range(1, jobs + 1) if turn else ():
             fd = os.open(SLOTS / str(slot), os.O_RDWR | os.O_CREAT, 0o600)
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -259,6 +307,8 @@ def wait(jobs: int) -> None:
 if __name__ == "__main__":
     if sys.argv[1] == "hold":
         hold(int(sys.argv[2]), sys.argv[3])
+    elif sys.argv[1] == "queue":
+        print("\\n".join(run for *_, run in queue()))
     else:
         wait(int(sys.argv[1]))
 '''
@@ -502,7 +552,7 @@ def status() -> None:
         if len(command) > 2 and command[1] == str(SLOT).encode():
             if command[2] == b"hold":
                 busy += 1
-            else:
+            elif command[2].isdigit():
                 waiting += 1
     print(f"busy {busy}")
     print(f"waiting {waiting}")
@@ -513,6 +563,24 @@ def status() -> None:
             answer = subprocess.run(["systemctl", "is-active", name], capture_output=True, text=True, check=False)
             state = answer.stdout.strip() or state
         print(f"runner {repository} {state}")
+
+
+def first(runs: list[str]) -> None:
+    """Put the jobs of those runs ahead of the others that wait, and print who waits."""
+    if not runs or not all(run.isdigit() for run in runs):
+        raise SystemExit("first needs the ids of the runs, which are numbers.")
+    if not SLOT.is_file() or "def queue(" not in SLOT.read_text(encoding="utf-8"):
+        raise SystemExit("The machine does not order its jobs: run prepare with this runner.py.")
+    before = FIRST.read_text(encoding="utf-8").split() if FIRST.is_file() else []
+    # The runs that ended stay in the file until a hundred newer ones take their place.
+    order = list(dict.fromkeys([*runs, *before]))[:100]
+    draft = FIRST.with_suffix(".new")
+    draft.write_text("\n".join(order) + "\n", encoding="utf-8")
+    draft.chmod(0o644)
+    draft.replace(FIRST)
+    waiting = subprocess.run([sys.executable, SLOT, "queue"], check=True, capture_output=True, text=True)
+    for run_id in waiting.stdout.split():
+        print(f"waits {run_id}")
 
 
 def remove(repositories: list[str], uninstall: bool) -> None:
@@ -565,7 +633,7 @@ def machine() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["install", "prepare", "remove", "list", "status"])
+    parser.add_argument("action", choices=["install", "prepare", "remove", "list", "status", "first"])
     parser.add_argument("owner", nargs="?")
     parser.add_argument("repositories", nargs="*")
     parser.add_argument("--jobs", type=int, default=1, help="jobs that the machine runs at a time")
@@ -582,6 +650,9 @@ def main() -> None:
         print("\n".join(here()))
     elif args.action == "status":
         status()
+    elif args.action == "first":
+        # Its arguments are only runs: the first one falls in owner.
+        first([args.owner, *args.repositories] if args.owner else [])
     elif args.action == "prepare":
         base(args.jobs, memory)
     elif args.owner is None or not (args.repositories or (args.action == "remove" and args.uninstall)):

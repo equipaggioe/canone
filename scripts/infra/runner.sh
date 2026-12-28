@@ -4,8 +4,8 @@
 # jobs, PostgreSQL and Valkey off, vm.overcommit_memory = 1, the tools of Android with
 # platform-tools and their licenses, the hooks of the jobs and the timer of the cleanup. The cleanup
 # deletes, in each tool, the versions that are not its newest and did not change in 30 days. The
-# hook of the start lets run at a time as many jobs as --jobs says, and the one of the end leaves
-# the folder of the job empty. In a container the machine gets no swap. runner.slice caps the
+# hook of the start lets run at a time as many jobs as --jobs says, by arrival and before them the
+# runs given to first, and the one of the end leaves the folder of the job empty. In a container the machine gets no swap. runner.slice caps the
 # memory, prepare puts in it the service of a runner already here, and a new --memory holds at once
 # without starting the runner again. list names the repositories
 # with a runner here, and status how the machine is set. remove --uninstall takes off the runner of
@@ -75,12 +75,12 @@ test -d "$tools/Java/21.0.0"
 rm -rf "$tools/node" "$tools/Java"
 
 # A job: a process named Runner.Worker, of the account runner, that runs the hook of the start
-# with the RUNNER_TRACKING_ID of the runner, and then waits. It writes its pid in <name>.pid, and
+# with the RUNNER_TRACKING_ID of the runner and the id of its run, and then waits. It writes its pid in <name>.pid, and
 # <name>.ready when the hook ends.
 cp /bin/bash "$work/Runner.Worker"
 chown runner "$work"
 job() {
-    runuser -u runner -- env RUNNER_TRACKING_ID=github_probe "$work/Runner.Worker" -c \
+    runuser -u runner -- env RUNNER_TRACKING_ID=github_probe GITHUB_RUN_ID="${2:-0}" "$work/Runner.Worker" -c \
         "echo \$\$ > $work/$1.pid; bash /usr/local/lib/runner/job-started.sh > $work/$1.out; touch $work/$1.ready; sleep 600" &
     for attempt in $(seq 50); do [ -s "$work/$1.pid" ] && break; sleep 0.1; done
 }
@@ -98,6 +98,29 @@ if tr '\0' '\n' < "/proc/$holder/environ" | grep -q RUNNER_TRACKING_ID; then exi
 end first
 ready second 10
 end second
+
+step "the jobs that wait go by arrival, and before them the runs of first"
+rm -f "$work"/*.pid "$work"/*.ready
+job holds 100
+ready holds 20
+for run in 101 102 103 104; do job "$run" "$run"; sleep 1; done
+fails python3 "$program" first
+fails python3 "$program" first 101 x
+python3 "$program" first 103 > /dev/null
+test "$(python3 "$program" first 104 999 | tr '\n' ' ')" = "waits 104 waits 103 waits 101 waits 102 "
+python3 "$program" status | grep -qx "waiting 4"
+# A job cancelled while it waits leaves its turn.
+end 103
+sleep 1
+end holds
+ready 104 15
+if ready 101 6; then exit 1; fi
+end 104
+ready 101 15
+if ready 102 6; then exit 1; fi
+end 101
+ready 102 15
+end 102
 
 step "the hook of the end leaves the folder of the job empty"
 workspace=$work/workspace

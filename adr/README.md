@@ -345,3 +345,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0338](0338-cada-fila-de-cumplimiento-cita-sus-convenciones.md) | Cada fila de «Cumplimiento» cita sus convenciones | «Cumplimiento» de cada página, `plataformas/README.md` y `verificar.py` |
 | [0339](0339-lo-que-se-revisa-de-un-repositorio-se-registra-en-el.md) | Lo que se revisa de un repositorio se registra en él | `README.md`, `repositorio.md`, `scripts/revisar.py` y `verificar.py` |
 | [0340](0340-un-navegador-pregunta-por-cada-archivo-de-la-web-salvo-los-que-llevan-un-hash.md) | Un navegador pregunta por cada archivo de la web, salvo los que llevan un hash en su nombre | «Caddy» de `despliegue.md`, el `Caddyfile` y `deploy.py` |
+| [0341](0341-los-jobs-que-esperan-van-por-llegada-y-se-pueden-adelantar.md) | Los jobs que esperan van por llegada, y una corrida se puede adelantar | `runner.md`, `runner.py` y `runner.ps1` |

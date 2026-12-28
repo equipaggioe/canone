@@ -7,6 +7,7 @@ runner.md: install or remove the runners of GitHub Actions of a Windows PC, one 
     .\runner.ps1 list
     .\runner.ps1 status
     .\runner.ps1 mode [-Manual]
+    .\runner.ps1 first -Runs <run>,...
 
 It runs in a console of an administrator. tokens has one line per repository, in the same order:
 its registration token for install, its removal token for remove. GitHub gives them for an hour.
@@ -44,12 +45,18 @@ status prints how the PC is set, one fact per line: `jobs <n>`, the jobs it runs
 `runner <repository> <state>` for each runner, with the state of its service in lowercase:
 running, stopped. Without install, it prints `jobs 0`.
 
+first puts the jobs of those runs of GitHub, by their id, ahead of the others that wait for a slot,
+in the order given and before those of an earlier first. The rest keep their turn, by arrival. A
+run whose jobs did not arrive yet goes ahead when they do. It prints `waits <run>` for each job
+that waits, the next one first.
+
 From canone: plataformas/runner.md.
 #>
 param(
-    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "prepare", "remove", "list", "status", "mode")] [string] $Action,
+    [Parameter(Mandatory, Position = 0)] [ValidateSet("install", "prepare", "remove", "list", "status", "mode", "first")] [string] $Action,
     [string] $Owner,
     [string[]] $Repositories = @(),
+    [string[]] $Runs = @(),
     [int] $Jobs = 1,
     [string] $Memory = "90%",
     [switch] $Manual,
@@ -61,6 +68,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 # With -File, a list arrives as one text: a,b is two repositories either way.
 $Repositories = @($Repositories -split "," | Where-Object { $_ })
+$Runs = @($Runs -split "," | Where-Object { $_ })
 
 # runner.md, «Runner»: the version that registers; it updates itself after. Not 2.339.0: its
 # package for Windows brings the stub of ServiceController, and config.cmd registers the runner
@@ -82,6 +90,8 @@ $cleanup = Join-Path $root "cleanup.ps1"
 $started = Join-Path $root "job-started.ps1"
 $holder = Join-Path $root "slot.ps1"
 $slots = Join-Path $root "_slots"
+# The runs that go ahead. Out of _slots, where a job can write.
+$firstFile = Join-Path $root "first"
 # The hook of each job, in the job: it leaves a holder that takes a slot, and waits until it has
 # one. The holder is created by WMI, out of the processes of the job and without
 # RUNNER_TRACKING_ID: the runner ends what a job leaves, and that would free the slot before the
@@ -101,7 +111,7 @@ Add-Type -Path (Join-Path $PSScriptRoot "memory.cs")
 [RunnerMemory]::Hold($worker, {memory})
 $taken = Join-Path $PSScriptRoot "_slots\taken-$worker"
 Remove-Item -LiteralPath $taken -ErrorAction Ignore
-$command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\slot.ps1`" $jobs $worker"
+$command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\slot.ps1`" $jobs $worker $([long] $env:GITHUB_RUN_ID)"
 $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $command }
 if ($created.ReturnValue -ne 0) { throw "Win32_Process.Create ended with $($created.ReturnValue)." }
 $told = $false
@@ -116,18 +126,47 @@ while (-not (Test-Path -LiteralPath $taken)) {
 Get-Content -LiteralPath $taken
 '@
 # The holder: it opens a slot only for itself and keeps it open until the Runner.Worker of the job
-# ends, finished or killed; Windows closes the file if the holder dies.
+# ends, finished or killed; Windows closes the file if the holder dies. While it waits it leaves a
+# file with its run, and only the next one takes a slot: first the runs of the file `first`, in its
+# order, and then by arrival. With -Queue it prints the runs that wait, the next one first.
 $holderScript = @'
-param([int] $Jobs, [int] $Worker)
+param([int] $Jobs, [int] $Worker, [long] $Run, [switch] $Queue)
 $slots = Join-Path $PSScriptRoot "_slots"
+function Get-Queue {
+    $first = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot "first") -ErrorAction Ignore)
+    $waiting = foreach ($file in Get-ChildItem -Path $slots -Filter "waiting-*") {
+        $id = [int] ($file.Name -replace "^waiting-", "")
+        $start, $of = "$(Get-Content -LiteralPath $file.FullName -ErrorAction Ignore)" -split " "
+        $process = Get-Process -Id $id -ErrorAction Ignore
+        if (-not $process -or "$($process.StartTime.Ticks)" -ne $start) {
+            Remove-Item -LiteralPath $file.FullName -ErrorAction Ignore
+            continue
+        }
+        $rank = [array]::IndexOf($first, $of)
+        if ($rank -lt 0) { $rank = $first.Count }
+        [pscustomobject] @{ Rank = $rank; Start = [long] $start; Id = $id; Run = $of }
+    }
+    $waiting | Sort-Object Rank, Start, Id
+}
+if ($Queue) {
+    Get-Queue | ForEach-Object { $_.Run }
+    return
+}
 $taken = Join-Path $slots "taken-$Worker"
 $job = Get-Process -Id $Worker -ErrorAction Ignore
+# Whole from the start: another job may read it at any time.
+$mine = Join-Path $slots "waiting-$PID"
+$draft = Join-Path $slots "draft-$PID"
+Set-Content -LiteralPath $draft -Value "$((Get-Process -Id $PID).StartTime.Ticks) $Run"
+Move-Item -LiteralPath $draft -Destination $mine -Force
 while ($job -and -not $job.HasExited) {
-    for ($slot = 1; $slot -le $Jobs; $slot++) {
+    $turn = @(Get-Queue)[0].Id -eq $PID
+    for ($slot = 1; $turn -and $slot -le $Jobs; $slot++) {
         try {
             $lock = [System.IO.File]::Open((Join-Path $slots $slot), "OpenOrCreate", "ReadWrite", "None")
         }
         catch { continue }
+        Remove-Item -LiteralPath $mine -ErrorAction Ignore
         Set-Content -LiteralPath $taken -Value "The job takes the slot $slot of $Jobs of the PC."
         $job.WaitForExit()
         $lock.Dispose()
@@ -136,6 +175,7 @@ while ($job -and -not $job.HasExited) {
     }
     Start-Sleep -Seconds 5
 }
+Remove-Item -LiteralPath $mine -ErrorAction Ignore
 '@
 # runner.md, «Memoria»: a job object with a name, which the hook of each job opens, or creates if
 # none of the PC is alive. Its cap counts the memory that its processes commit, together: one that
@@ -309,6 +349,19 @@ function Remove-Here([string] $Repository) {
 
 if ($Action -eq "list") {
     Get-Here
+    exit 0
+}
+if ($Action -eq "first") {
+    if (-not $Runs -or ($Runs -notmatch "^\d+$")) { throw "first needs the ids of the runs, which are numbers." }
+    if (-not (Test-Path $holder) -or -not (Select-String -LiteralPath $holder -Pattern "function Get-Queue" -Quiet)) {
+        throw "The PC does not order its jobs: run prepare with this runner.ps1."
+    }
+    # The runs that ended stay in the file until a hundred newer ones take their place.
+    $before = @(Get-Content -LiteralPath $firstFile -ErrorAction Ignore)
+    $order = @($Runs + $before | Select-Object -Unique | Select-Object -First 100)
+    Set-Content -LiteralPath "$firstFile.new" -Value $order -Encoding ASCII
+    Move-Item -LiteralPath "$firstFile.new" -Destination $firstFile -Force
+    & $holder -Queue | ForEach-Object { Write-Output "waits $_" }
     exit 0
 }
 if ($Action -eq "status") {

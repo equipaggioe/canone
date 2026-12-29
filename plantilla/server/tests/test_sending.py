@@ -18,7 +18,7 @@ from app.config import settings
 from app.enums import MessageStatus, Role
 from app.models.account.account import Account
 from app.schemas.messages import ReceivedEmail
-from app.services import deliveries, notices, received_mail, transport
+from app.services import notices, received_mail, sending, transport
 
 EXPIRES = datetime(2030, 1, 1, tzinfo=UTC)
 
@@ -81,7 +81,7 @@ async def test_a_sent_sms_is_queued_with_the_id_equipaggio_gets(
     client: AsyncClient, sent: list[httpx.Request]
 ) -> None:
     """The id of the message is the one of the PUT to Equipaggio."""
-    message_id = await deliveries.sms("+56221234567", "Hola", EXPIRES)
+    message_id = await sending.sms("+56221234567", "Hola", EXPIRES)
     assert sent[-1].url.path == f"/api/sms/{message_id}"
     assert await status(client, message_id) == {
         "id": str(message_id),
@@ -119,7 +119,7 @@ async def test_a_message_equipaggio_refuses_is_a_503_and_keeps_nothing(
 ) -> None:
     """The log says why, and no status stays behind."""
     with pytest.raises(errors.AppError) as raised:
-        await deliveries.sms("+56221234567", "Hola", EXPIRES)
+        await sending.sms("+56221234567", "Hola", EXPIRES)
     assert raised.value.problem == errors.MESSAGE_NOT_SENT
     assert "A message did not reach Equipaggio" in caplog.text
     assert await store.client.keys("message:*") == []
@@ -143,7 +143,7 @@ async def test_webhook_keeps_how_the_message_ended(
     client: AsyncClient, signer: Ed25519PrivateKey
 ) -> None:
     """A sent, a failed with its error, and a late sent ignored."""
-    message_id = await deliveries.sms("+56221234567", "Hola", EXPIRES)
+    message_id = await sending.sms("+56221234567", "Hola", EXPIRES)
     assert (await tell(client, signer, event(message_id, "sent"))).status_code == 204
     assert (await status(client, message_id))["status"] == "sent"
     failed = event(message_id, "failed", "RESULT_ERROR_NO_SERVICE")
@@ -162,11 +162,11 @@ async def test_repeated_webhook_does_not_repeat_its_effect(
     client: AsyncClient, signer: Ed25519PrivateKey
 ) -> None:
     """The same webhook-id answers 204 and changes nothing."""
-    message_id = await deliveries.sms("+56221234567", "Hola", EXPIRES)
+    message_id = await sending.sms("+56221234567", "Hola", EXPIRES)
     webhook_id = str(uuid4())
     delivered = event(message_id, "delivered")
     assert (await tell(client, signer, delivered, webhook_id=webhook_id)).status_code == 204
-    await deliveries.keep(message_id, deliveries.Delivery(MessageStatus.SENT, None))
+    await sending.keep(message_id, sending.Delivery(MessageStatus.SENT, None))
     assert (await tell(client, signer, delivered, webhook_id=webhook_id)).status_code == 204
     assert (await status(client, message_id))["status"] == "sent"
 
@@ -176,7 +176,7 @@ async def test_webhook_without_a_right_signature_or_in_time_is_a_401(
     client: AsyncClient, signer: Ed25519PrivateKey
 ) -> None:
     """Another key, a body changed or a timestamp 6 minutes away."""
-    message_id = await deliveries.sms("+56221234567", "Hola", EXPIRES)
+    message_id = await sending.sms("+56221234567", "Hola", EXPIRES)
     body = event(message_id, "delivered")
     other = Ed25519PrivateKey.generate()
     assert (await tell(client, other, body)).status_code == 401

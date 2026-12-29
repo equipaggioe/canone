@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from app.dependencies import public
 from app.schemas.messages import MessageView, ReceivedEvent, WebhookEvent, WebhookKind
-from app.services import deliveries, received_mail, transport, webhooks
+from app.services import received_mail, sending, transport, webhooks
 
 router = APIRouter(tags=["messages"])
 
@@ -20,7 +20,7 @@ RECEIVED = "email.received"
 
 async def monitor(message_id: UUID, response: Response) -> MessageView:
     """Answer a sent message and where to follow it (RFC 9110, 202)."""
-    found = await deliveries.find(message_id)
+    found = await sending.find(message_id)
     if found is None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
     response.headers["Location"] = f"/api/messages/{message_id}"
@@ -30,7 +30,7 @@ async def monitor(message_id: UUID, response: Response) -> MessageView:
 @router.get("/messages/{message_id}", dependencies=[Depends(public)])
 async def status(message_id: UUID) -> MessageView:
     """Show how a message is, or answer 404 once it is gone."""
-    found = await deliveries.find(message_id)
+    found = await sending.find(message_id)
     if found is None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
     return MessageView(id=message_id, status=found.status, error=found.error)
@@ -56,7 +56,7 @@ async def webhook(request: Request) -> None:
             await received_mail.received(email, await transport.received_email(email.id))
         else:
             event = WebhookEvent.model_validate_json(body)
-            await deliveries.record(event.data.id, event.data.status, event.data.error)
+            await sending.record(event.data.id, event.data.status, event.data.error)
     except ValidationError as error:
         raise RequestValidationError(error.errors()) from error
     await webhooks.remember(webhook_id)

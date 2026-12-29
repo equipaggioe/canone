@@ -7,7 +7,7 @@ Tema pendiente: **sin decidir**. Salió de revisar `fastapi.md` contra posta el 
 [fastapi.md](../plataformas/fastapi.md#correo-y-sms) pide que el servidor marque como inválida la dirección
 de un correo rebotado y que la app se lo diga al usuario. La plantilla no lo hace:
 
-- `services/deliveries.py` guarda `bounced` en el estado del mensaje, que dura un día en Valkey y no dice
+- `services/sending.py` guarda `bounced` en el estado del mensaje, que dura un día en Valkey y no dice
   de qué dirección era. Nada lo lee para avisar al titular.
 - Equipaggio no manda más correos a una dirección que rebotó: responde 409 de tipo `email-suppressed`
   (`services/email.py` de equipaggio).

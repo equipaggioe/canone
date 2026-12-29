@@ -34,7 +34,7 @@ from app.models.contact.contact_message import ContactMessage
 from app.models.contact.contact_notice import ContactNotice, NoticeChannel
 from app.models.contact.contact_request import ContactRequest
 from app.schemas.page import decode_token, encode_token
-from app.services import deliveries, transport
+from app.services import sending, transport
 from app.translations import BASE, catalog
 
 if TYPE_CHECKING:
@@ -229,7 +229,7 @@ async def reply(session: AsyncSession, request_id: UUID, body: str) -> ContactMe
         reply_to=address.address,
         in_reply_to=thread,
     )
-    await deliveries.queue(email_id, send)
+    await sending.queue(email_id, send)
     now = datetime.now(UTC)
     row = ContactMessage(
         id=email_id, request_id=request.id, incoming=False, body=body, created_at=now
@@ -332,10 +332,10 @@ async def notify(session: AsyncSession, account: Account, now: datetime) -> bool
     t = catalog(account.language).gettext
     text = t(NOTICE).format(count=count, domain=settings.domain, panel=PANEL)
     if chosen == NoticeChannel.SMS and account.phone is not None:
-        await deliveries.sms(account.phone, text, now + NOTICE_EVERY)
+        await sending.sms(account.phone, text, now + NOTICE_EVERY)
     elif chosen == NoticeChannel.EMAIL and account.email is not None:
         subject = t(SUBJECT).format(domain=settings.domain)
-        await deliveries.email(account.email, subject, text, f"<p>{escape(text)}</p>")
+        await sending.email(account.email, subject, text, f"<p>{escape(text)}</p>")
     else:
         return False
     if row is None:

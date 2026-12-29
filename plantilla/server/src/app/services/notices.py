@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.account.account import Account
-from app.services import deliveries, push
+from app.services import push, sending
 from app.services.fcm import Content
 from app.translations import catalog
 
@@ -175,7 +175,7 @@ async def notify(
     addresses = {account.email, account.phone, previous} - {None}
     for address in sorted(address for address in addresses if address is not None):
         if address.startswith("+"):
-            await deliveries.sms(address, text, expires)
+            await sending.sms(address, text, expires)
         else:
-            await deliveries.email(address, written.title, text, f"<p>{escape(text)}</p>")
+            await sending.email(address, written.title, text, f"<p>{escape(text)}</p>")
     await push.later(session, account.id, partial(content, notice=notice, name=name))

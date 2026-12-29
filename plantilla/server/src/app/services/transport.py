@@ -1,7 +1,7 @@
 """How the email and the SMS leave, and email comes: by Equipaggio.
 
 fastapi.md, «Correo y SMS»: each repository declares here how they go
-out; deliveries.py sends them and keeps their status by their id. An
+out; sending.py sends them and keeps their status by their id. An
 address of Equipaggio the server registers receives email, and the
 webhook passes each one to received_mail.py.
 """

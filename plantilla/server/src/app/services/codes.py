@@ -12,7 +12,7 @@ from fastapi import HTTPException
 
 from app import store
 from app.config import settings
-from app.services import deliveries, limits
+from app.services import limits, sending
 from app.services.limits import Rule
 from app.services.sessions import Client
 from app.translations import catalog
@@ -128,7 +128,7 @@ async def send_email(email: str, code: str, language: str) -> UUID:
     """Send a code by email within the request; return its message."""
     t = catalog(language).gettext
     text = t("Your code is {code}. It lasts 10 minutes.").format(code=code)
-    return await deliveries.email(email, t("Your code"), text, f"<p>{escape(text)}</p>")
+    return await sending.email(email, t("Your code"), text, f"<p>{escape(text)}</p>")
 
 
 def sms_text(code: str, language: str, host: str, piece: str) -> str:
@@ -153,5 +153,5 @@ async def send_sms(phone: str, text: str) -> UUID:
     A review phone gets none: its number is fictional.
     """
     if phone in settings.review_codes:
-        return await deliveries.review()
-    return await deliveries.sms(phone, text, datetime.now(UTC) + LIFETIME)
+        return await sending.review()
+    return await sending.sms(phone, text, datetime.now(UTC) + LIFETIME)

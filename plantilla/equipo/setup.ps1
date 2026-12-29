@@ -217,7 +217,7 @@ function Start-Installer([string] $Program, [string[]] $Arguments) {
     elseif ($process.ExitCode -ne 0) { throw "$Program ended with $($process.ExitCode)" }
 }
 
-function Start-Msi([string] $File, [string[]] $Arguments) {
+function Start-Msi([string] $File, [string[]] $Arguments = @()) {
     Start-Installer "msiexec.exe" (@("/i", "`"$File`"", "/qn", "/norestart") + $Arguments)
 }
 

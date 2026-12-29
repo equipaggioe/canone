@@ -289,7 +289,7 @@ function Install-Flutter([string] $Folder) {
         }
         Remove-Item -Recurse -Force -LiteralPath $Flutter
     }
-    New-Item -ItemType Directory -Force -Path (Split-Path $Flutter) | Out-Null
+    # It creates the folder. New-Item cannot create the parent when it is the root of a disk.
     & robocopy.exe (Join-Path $content "flutter") $Flutter /E /MOVE /NFL /NDL /NJH /NJS /NP | Out-Null
     # Up to 7, robocopy copied everything.
     if ($LASTEXITCODE -gt 7) { throw "robocopy ended with $LASTEXITCODE" }

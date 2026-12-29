@@ -3,7 +3,11 @@ despliegue.md, «Respaldos»: the receiver asks the server of a product for its 
 keeps it in Repos. Then it forgets what passed its retention and checks its copy, with the
 password of the repository in PasswordFile: the server only adds.
 
-    .\backup.ps1 -Product <app> -Server <host> -Repos <folder> -PasswordFile <file>
+    .\backup.ps1 -Product <app> -Server <host> -Repos <folder> -PasswordFile <file> `
+        [-Key <private key>] [-Port <port>]
+
+Without -Key, ssh takes its own keys; -Port is the one of its sshd, 22 without it. It asks
+nothing: a server that is not in known_hosts, or a key with a passphrase and no agent, fails.
 
 rest-server 0.15.0, from its release on GitHub, restic 0.18.0 and ssh are on the PATH. From
 canone: plataformas/despliegue.md.
@@ -12,7 +16,9 @@ param(
     [Parameter(Mandatory)] [string] $Product,
     [Parameter(Mandatory)] [string] $Server,
     [Parameter(Mandatory)] [string] $Repos,
-    [Parameter(Mandatory)] [string] $PasswordFile
+    [Parameter(Mandatory)] [string] $PasswordFile,
+    [string] $Key,
+    [int] $Port = 22
 )
 $ErrorActionPreference = "Stop"
 $version = "0.15.0"
@@ -21,6 +27,13 @@ if ((& restic version) -notmatch "^restic 0\.18\.0 ") {
 }
 if ((& rest-server --version) -notmatch " rest-server $([regex]::Escape($version)) ") {
     throw "rest-server is not $version"
+}
+$options = @("-T", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-p", $Port)
+# Only that key: sshd counts each one of the agent as an attempt.
+if ($Key) { $options += "-o", "IdentitiesOnly=yes", "-i", $Key }
+# Whatever else listens there would take the backup instead.
+if (Get-NetTCPConnection -LocalPort 8001 -State Listen -ErrorAction Ignore) {
+    throw "another program listens on port 8001"
 }
 # The server adds backups, but cannot delete or rewrite them.
 $rest = Start-Process rest-server -NoNewWindow -PassThru -ArgumentList @(
@@ -36,7 +49,7 @@ try {
     }
     $client.Close()
     # Without the tunnel, ssh ends instead of asking for the backup.
-    ssh -T -o ExitOnForwardFailure=yes -R 127.0.0.1:8001:127.0.0.1:8001 "$Product-receiver@$Server"
+    ssh @options -R 127.0.0.1:8001:127.0.0.1:8001 "$Product-receiver@$Server"
     $code = $LASTEXITCODE
 }
 finally {

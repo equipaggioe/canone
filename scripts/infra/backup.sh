@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs a backup on a Debian 13 that install.py set up, asked by a receiver in another namespace
 # with plantilla/receiver/backup.sh: without the tunnel nothing starts, the receiver keeps the dump,
-# the files and the dump of the statistics and the server cannot delete them, the key of the receiver opens no shell nor
+# the files and the dump of the statistics and the server cannot delete them, install.py adds the
+# key of each receiver once, one with its own key and port enters too, that key opens no shell nor
 # another tunnel, a backup cut in the middle does not stop the next, a backup cut by its time limit
 # fails, what restic restores goes back on the database install.py creates, the receiver forgets
 # a backup older than a year, and its check fails without a pack of its copy. The receiver logs
@@ -39,8 +40,12 @@ for name in a b s1 s2; do ssh-keygen -q -t ed25519 -N '' -f "$work/$name"; done
 key() { cat "$work/$1.pub"; }
 # An account that already administers: install.py only adds its keys, and asks no password.
 id operador > /dev/null 2>&1 || useradd --create-home --groups sudo operador
-python3 "$canone/plantilla/infra/install.py" demo demo.example 64mb --admin operador \
-    --key "$(key a)" --key "$(key b)" --signer "$(key s1)" --signer "$(key s2)" --owner owner
+setup() {
+    python3 "$canone/plantilla/infra/install.py" demo demo.example 64mb --admin operador \
+        --key "$(key a)" --key "$(key b)" --signer "$(key s1)" --signer "$(key s2)" --owner owner "$@"
+}
+setup
+test -f /etc/demo/receivers && test ! -s /etc/demo/receivers
 echo "restic_password=$password" | python3 "$canone/plantilla/infra/credentials.py" demo
 
 step "The receiver, at 192.0.2.1, with its key in /etc/demo/receivers"
@@ -52,9 +57,16 @@ ip link set to-receiver up
 ip -n receiver addr add 192.0.2.1/24 dev receiver
 ip -n receiver link set receiver up
 useradd --create-home receptora
-runuser -u receptora -- sh -c 'mkdir -m 700 ~/.ssh && ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519'
-cat ~receptora/.ssh/id_ed25519.pub >> /etc/demo/receivers
-echo "192.0.2.2 $(cat /etc/ssh/ssh_host_ed25519_key.pub)" > ~receptora/.ssh/known_hosts
+runuser -u receptora -- sh -c 'mkdir -m 700 ~/.ssh && cd ~/.ssh &&
+    ssh-keygen -q -t ed25519 -N "" -f id_ed25519 && ssh-keygen -q -t ed25519 -N "" -f backups'
+default=$(cat ~receptora/.ssh/id_ed25519.pub)
+own=$(cat ~receptora/.ssh/backups.pub)
+setup --receiver "$default"
+# Another run adds the second one, and none twice.
+setup --receiver "$default" --receiver "$own"
+test "$(cat /etc/demo/receivers)" = "$(printf '%s\n%s' "$default" "$own")"
+host=$(cat /etc/ssh/ssh_host_ed25519_key.pub)
+printf '192.0.2.2 %s\n[192.0.2.2]:3338 %s\n' "$host" "$host" > ~receptora/.ssh/known_hosts
 chown receptora: ~receptora/.ssh/known_hosts
 install -d -o receptora "$repo"
 printf %s "$password" > "$work/password"
@@ -83,15 +95,24 @@ test "$(backups)" = 1
 first=$(stat -c %Y /var/lib/demo/last-backup)
 one=$(latest)
 
-step "A second backup adds a snapshot and moves last-backup"
+step "A second backup, with a key of its own and the port a provider forwards, moves last-backup"
+nft add table ip provider
+nft add chain ip provider prerouting '{ type nat hook prerouting priority dstnat; }'
+nft add rule ip provider prerouting ip saddr 192.0.2.1 tcp dport 3338 redirect to :22
 sleep 1
-receptora sh "$canone/plantilla/receiver/backup.sh" demo 192.0.2.2 "$repo" "$work/password" > /dev/null
+# Without the keys ssh takes by itself, only the one given enters.
+mv ~receptora/.ssh/id_ed25519 ~receptora/.ssh/away
+fails receptora sh "$canone/plantilla/receiver/backup.sh" demo 192.0.2.2 "$repo" "$work/password"
+receptora sh "$canone/plantilla/receiver/backup.sh" demo 192.0.2.2 "$repo" "$work/password" \
+    ~receptora/.ssh/backups 3338 > /dev/null
+mv ~receptora/.ssh/away ~receptora/.ssh/id_ed25519
+nft delete table ip provider
 test "$(latest)" != "$one"
 two=$(latest)
 test "$(stat -c %Y /var/lib/demo/last-backup)" -gt "$first"
 
 step "With the flags of backup.sh, rest-server lets restic add but not delete"
-flags=$(sed -n 's/^"$server" \(.*\) &$/\1/p' "$canone/plantilla/receiver/backup.sh" | sed "s#\"\$3\"#$repo#")
+flags=$(sed -n 's/^"$server" \(.*\) &$/\1/p' "$canone/plantilla/receiver/backup.sh" | sed "s#\"\$repos\"#$repo#")
 test -n "$flags"
 # setpriv execs rest-server, so kill reaches it, and the repository stays the one of receptora.
 # shellcheck disable=SC2086

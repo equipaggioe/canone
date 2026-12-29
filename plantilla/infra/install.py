@@ -5,7 +5,7 @@ r"""Install the users, database, units, Valkey, Caddy, firewall, journal, coturn
         [--extension <name>] \
         [--turn [--turn-ip <public ipv4>]] [--mail <host> [--mail-domain <domain>]] [--central] \
         [--logs <host:port> --logs-key <key of equipaggio> --logs-ip <address in the tunnel>] \
-        [--proxy <address>] [--development]
+        [--proxy <address>] [--receiver <key>] [--development]
 
 The first time it runs as root, and creates the account that administers the machine with its
 keys and the password it asks for. Afterwards ssh only takes keys and root does not log in, so it
@@ -23,6 +23,9 @@ program that applies the [Peer] the app writes, and the timer that closes each d
 
 --proxy takes, on a machine behind the NAT of its provider, the PROXY header of the TCP proxy that
 reaches it from that address, one --proxy for each; without it, Caddy takes none (nat.md).
+
+--receiver adds the key of a receiver of the backups, which only asks for one; it is not the key of
+an account.
 
 --development marks a machine whose database database.py may empty; without it, the mark goes.
 
@@ -220,6 +223,9 @@ def parse() -> argparse.Namespace:
         help="the address the TCP proxy of the provider reaches the machine from, like 10.0.0.57",
     )
     parser.add_argument(
+        "--receiver", action="append", default=[], help="the public key of a receiver"
+    )
+    parser.add_argument(
         "--development", action="store_true", help="database.py may empty the database"
     )
     return parser.parse_args()
@@ -309,6 +315,16 @@ def add_signers(app: str, keys: list[str]) -> None:
         raise SystemExit("A new machine needs two --signer: yours and one kept elsewhere.")
     lines = [f'deploy namespaces="deploy" {key}' for key in keys]
     lines = present + [line for line in lines if line not in present]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+
+
+def add_receivers(app: str, keys: list[str]) -> None:
+    """Add the keys of the receivers, which only ask for the backup."""
+    # despliegue.md, «Respaldos»: a file of root, there also with no receiver.
+    target = Path(RECEIVERS.replace("PRODUCTO", app))
+    present = target.read_text(encoding="utf-8").splitlines() if target.is_file() else []
+    lines = present + [key for key in dict.fromkeys(keys) if key not in present]
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
 
@@ -580,7 +596,7 @@ def main() -> None:
     check_logs(arguments)
     check_central(arguments)
     admin = find_admin(arguments)
-    check_keys(arguments.key + arguments.signer)
+    check_keys(arguments.key + arguments.signer + arguments.receiver)
     create_admin(admin, arguments.key)
     app = arguments.app
     add_signers(app, arguments.signer)
@@ -632,10 +648,7 @@ def main() -> None:
         for name, target in LOGS.items():
             write(HERE / name, Path(target.replace("PRODUCTO", app)), values)
         Path(LOGS["logs.conf"]).chmod(0o600)
-    # despliegue.md, «Respaldos»: whoever deploys adds the key of each receiver.
-    receivers = Path(RECEIVERS.replace("PRODUCTO", app))
-    receivers.parent.mkdir(parents=True, exist_ok=True)
-    receivers.touch(exist_ok=True)
+    add_receivers(app, arguments.receiver)
     development = Path(DEVELOPMENT.replace("PRODUCTO", app))
     if arguments.development:
         development.touch()

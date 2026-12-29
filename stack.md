@@ -311,6 +311,16 @@ Página: [runner.md](plataformas/runner.md).
 | Git for Windows, en un runner Windows | 2.56.1.2 | [Windows](plataformas/runner.md#windows) |
 | Python, en un runner Windows, en lugar del de [Python](#python) | 3.13.17, la última 3.13 con instalador para Windows | [Windows](plataformas/runner.md#windows) |
 
+## Equipo
+
+Página: [equipo.md](plataformas/equipo.md). Lo demás que instala su programa está en su bloque: Git para Windows, Python y las herramientas de Android son los de [Runner](#runner).
+
+| Se usa | Versión | Para |
+| :--- | :--- | :--- |
+| GitHub CLI | 2.108.0 | [Proyecto](plataformas/equipo.md#proyecto) |
+| PostgreSQL en Windows, el instalador de EDB | 17.12-4 | [Proyecto](plataformas/equipo.md#proyecto) |
+| PostGIS en Windows, el instalador de OSGeo | 3.7.0-2, porque OSGeo solo publica la última | [Proyecto](plataformas/equipo.md#proyecto) |
+
 ## CI
 
 Página: [repositorio.md](repositorio.md#ci). Los contenedores corresponden a Debian 13.

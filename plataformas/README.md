@@ -41,6 +41,7 @@ El resto de este documento dice cómo se escribe y cómo se revisa una página.
 | [nat.md](nat.md) | Una máquina sin IPv4 propia, detrás del NAT del proveedor | `despliegue.md` |
 | [runner.md](runner.md) | Una máquina propia que corre los jobs de GitHub Actions | — |
 | [pruebas.md](pruebas.md) | La máquina donde se prueba en Linux | — |
+| [equipo.md](equipo.md) | La PC de quien desarrolla | — |
 
 ### Alcance
 

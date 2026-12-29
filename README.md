@@ -31,6 +31,7 @@ Canone distingue entre convenciones generales y convenciones específicas de cad
 | Instalar o cambiar la máquina de una aplicación | [despliegue.md](plataformas/despliegue.md) |
 | Instalar o cambiar un runner propio | [runner.md](plataformas/runner.md) |
 | Preparar o cambiar la máquina de pruebas | [pruebas.md](plataformas/pruebas.md) |
+| Preparar o cambiar el equipo de quien desarrolla | [equipo.md](plataformas/equipo.md) |
 | Revisar un repositorio contra Canone | [Revisión de un repositorio](#revisión-de-un-repositorio), y la página que se revisa |
 | Trabajar en Canone | [principios.md](principios.md), salvo lo que dice que es de una aplicación, este README, [plataformas/README.md](plataformas/README.md), [fuentes/README.md](fuentes/README.md), [plantilla/README.md](plantilla/README.md), [adr/README.md](adr/README.md) y [pendientes/](pendientes/) |
 
@@ -104,7 +105,7 @@ El repositorio organiza sus convenciones, fuentes, decisiones, plantillas y herr
 | [scripts/infra/](scripts/infra/) | Las pruebas de los programas de `plantilla/infra/`, de `plantilla/receiver/` y de `plantilla/scripts/java.py`. |
 | [scripts/revisar.py](scripts/revisar.py) | Registra en un repositorio lo que una persona o una IA revisó, y dice qué falta. [scripts/revisiones.py](scripts/revisiones.py) lee y guarda ese registro. |
 | [scripts/verificar.py](scripts/verificar.py) | Comprueba que los repositorios cumplan las convenciones verificables, y las páginas, la plantilla, los workflows y las comprobaciones de Canone. |
-| [.github/workflows/](.github/workflows/) | El CI de Canone: `fuentes.yml` corre `verificar.py --canone`; `infra.yml`, las pruebas de `scripts/infra/` y las del servidor de la plantilla, y `comprobaciones.yml`, las de `comprobaciones/`. |
+| [.github/workflows/](.github/workflows/) | El CI de Canone: `fuentes.yml` corre `verificar.py --canone`; `infra.yml`, las pruebas de `scripts/infra/` y las del servidor de la plantilla, y `comprobaciones.yml`, las de `comprobaciones/`, y `equipo.yml`, `setup.ps1` del equipo en un Windows. |
 
 ## Verificación
 

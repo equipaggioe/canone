@@ -1,0 +1,35 @@
+name: Equipo
+
+on:
+  push:
+    branches: [main]
+    paths: ["plantilla/equipo/**", ".github/workflows/equipo.yml"]
+  pull_request:
+    paths: ["plantilla/equipo/**", ".github/workflows/equipo.yml"]
+
+jobs:
+  # plataformas/equipo.md: setup.ps1 installs every tool on a Windows that has other versions of some.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        # The one that every Windows has.
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - run: .\plantilla\equipo\setup.ps1 status
+      # WSL needs a restart, which a runner cannot do.
+      - run: >-
+          .\plantilla\equipo\setup.ps1 install
+          -Tools git,gh,python,node,java,postgres,postgis,ssh,uv,pnpm,android,flutter,restic,rest-server
+          -Android D:\Android -Flutter D:\flutter
+      - run: |
+          $lines = .\plantilla\equipo\setup.ps1 status
+          $lines
+          $wrong = @($lines | Where-Object { $_ -notmatch "^wsl\t" -and $_ -notmatch "\tok\t" })
+          if ($wrong) { throw "Not ok: $($wrong -join '; ')" }
+      - run: |
+          $lines = .\plantilla\equipo\setup.ps1 install -Tools git,node,java,uv,android,flutter | Out-String
+          $lines
+          if ($lines -match "installing") { throw "It installed again." }

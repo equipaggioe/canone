@@ -1318,6 +1318,35 @@ PROGRAMAS = [
     ),
     ("plantilla/pruebas/setup.sh", r"platforms/android-([\d.]+)", ANDROID["API de Android en compileSdk"]),
     ("plantilla/pruebas/setup.sh", r"postgresql-(\d+)-postgis", STACK["PostgreSQL"]["PostgreSQL"]),
+    # equipo.md: cada herramienta, en la versión que dice y en la que baja.
+    ("plantilla/equipo/setup.ps1", r'^    git\s+= "([\d.]+)"', STACK["Runner"]["Git for Windows"]),
+    ("plantilla/equipo/setup.ps1", r"Git-([\d.]+)-64-bit\.exe", STACK["Runner"]["Git for Windows"]),
+    ("plantilla/equipo/setup.ps1", r'^    gh\s+= "([\d.]+)"', STACK["Equipo"]["GitHub CLI"]),
+    ("plantilla/equipo/setup.ps1", r"gh_([\d.]+)_windows", STACK["Equipo"]["GitHub CLI"]),
+    ("plantilla/equipo/setup.ps1", r'^    python\s+= "([\d.]+)"', STACK["Python"]["Python"]),
+    ("plantilla/equipo/setup.ps1", r"python-([\d.]+)-amd64\.exe", STACK["Runner"]["Python"]),
+    ("plantilla/equipo/setup.ps1", r'^    node\s+= "([\d.]+)"', SVELTEKIT["Node"]),
+    ("plantilla/equipo/setup.ps1", r"node-v([\d.]+)-x64\.msi", SVELTEKIT["Node"]),
+    ("plantilla/equipo/setup.ps1", r'^    java\s+= "([\d.]+)"', ANDROID["JDK"]),
+    ("plantilla/equipo/setup.ps1", r"hotspot_([\d.]+)_\d+\.msi", ANDROID["JDK"]),
+    ("plantilla/equipo/setup.ps1", r'^    postgres\s+= "(\d+)"', STACK["PostgreSQL"]["PostgreSQL"]),
+    ("plantilla/equipo/setup.ps1", r"postgresql-([\d.]+-\d+)-windows", STACK["Equipo"]["PostgreSQL en Windows"]),
+    ("plantilla/equipo/setup.ps1", r"setup-([\d.]+-\d+)\.exe", STACK["Equipo"]["PostGIS en Windows"]),
+    ("plantilla/equipo/setup.ps1", r'^    uv\s+= "([\d.]+)"', UV),
+    ("plantilla/equipo/setup.ps1", r"uv/releases/download/([\d.]+)/", UV),
+    ("plantilla/equipo/setup.ps1", r'^    pnpm\s+= "([\d.]+)"', SVELTEKIT["pnpm"]),
+    (
+        "plantilla/equipo/setup.ps1",
+        r"commandlinetools-win-(\d+)_latest",
+        STACK["Runner"]["Herramientas de línea de comandos de Android"],
+    ),
+    ("plantilla/equipo/setup.ps1", r"platforms/android-([\d.]+)", ANDROID["API de Android en compileSdk"]),
+    ("plantilla/equipo/setup.ps1", r'^    flutter\s+= "([\d.]+)"', STACK["Flutter"]["Flutter"]),
+    ("plantilla/equipo/setup.ps1", r"flutter_windows_([\d.]+)-stable", STACK["Flutter"]["Flutter"]),
+    ("plantilla/equipo/setup.ps1", r'^    "restic"\s+= "([\d.]+)"', DESPLIEGUE["restic"]),
+    ("plantilla/equipo/setup.ps1", r"restic_([\d.]+)_windows", DESPLIEGUE["restic"]),
+    ("plantilla/equipo/setup.ps1", r'^    "rest-server"\s+= "([\d.]+)"', DESPLIEGUE["rest-server"]),
+    ("plantilla/equipo/setup.ps1", r"rest-server_([\d.]+)_windows", DESPLIEGUE["rest-server"]),
 ]
 METASPACE = "-XX:MaxMetaspaceSize=2g"
 
@@ -2494,13 +2523,13 @@ REVISADO = {
 }
 GENERALES = ("principios.md", "repositorio.md", "documentacion.md", "stack.md")
 # Las de una máquina: no son de ningún repositorio.
-DE_MAQUINA = {"nat.md", "runner.md", "pruebas.md"}
+DE_MAQUINA = {"nat.md", "runner.md", "pruebas.md", "equipo.md"}
 # stack.md: la página de la que es cada bloque. Los que no están valen para todos.
 BLOQUES = {
     "Python": "python.md", "FastAPI": "fastapi.md", "Autenticación": "autenticacion.md",
     "PostgreSQL": "postgres.md", "Despliegue": "despliegue.md", "Java": "java.md",
     "SvelteKit": "sveltekit.md", "Flutter": "flutter.md", "Android": "android.md", "Flet": "flet.md",
-    "Qt": "qt.md", "Runner": "runner.md",
+    "Qt": "qt.md", "Runner": "runner.md", "Equipo": "equipo.md",
 }
 
 

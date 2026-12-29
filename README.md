@@ -62,7 +62,17 @@ Los valores que cambian entre despliegues, sean secretos o no, no se incorporan 
 
 Por ejemplo, `install.py` recibe valores como el dominio y la memoria mediante argumentos, mientras que las credenciales se suministran mediante `credentials.py`.
 
-Canone define cómo se reciben esos valores, pero no dónde los almacena quien despliega.
+Canone define cómo se reciben esos valores y en qué forma se guardan, pero no en qué archivo ni con qué programa.
+
+Un valor que es un archivo se guarda por su contenido, nunca por su ruta:
+
+- Los valores de un repositorio, también los que son archivos, se guardan juntos en un solo lugar.
+- Un archivo JSON, como la cuenta de servicio de Firebase, va en una línea.
+- Cualquier otro archivo, como un `.jks`, un `.p12`, un `.pem` o un `.zip`, va en base64, en una línea.
+- Si hay uno por pieza, el valor es un solo objeto JSON con una entrada por pieza, como `sms_hashes`.
+- No queda una copia suelta del archivo. Si un programa necesita el archivo, quien lo corre lo escribe para esa corrida y lo borra al terminar.
+- El certificado TLS de un dominio no se guarda: lo pide y lo renueva Caddy.
+- Una llave SSH no es un valor del repositorio: queda en `~/.ssh`, y se guarda su nombre.
 
 ## Instrumentos
 

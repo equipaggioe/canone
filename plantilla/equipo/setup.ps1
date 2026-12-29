@@ -202,7 +202,8 @@ function Get-Verified([string] $Tool, [string] $Folder) {
 
 function Expand-Verified([string] $Tool, [string] $Folder) {
     $file = Get-Verified $Tool $Folder
-    $target = Join-Path $Folder "content"
+    # Its own folder: the files of the tool before may still be there.
+    $target = Join-Path $Folder $Tool
     New-Item -ItemType Directory -Force -Path $target | Out-Null
     & $tar -xf $file -C $target
     if ($LASTEXITCODE -ne 0) { throw "tar ended with $LASTEXITCODE on $file" }

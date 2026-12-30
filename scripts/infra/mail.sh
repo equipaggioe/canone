@@ -70,7 +70,7 @@ test "$(postconf -h relay_domains)" = "$host, $domain"
 test "$(stat -c '%a %U %G' "$program")" = '750 root demo'
 test -n "$(secret)"
 systemd-creds decrypt --name=app_mail_secret /etc/credstore.encrypted/demo/mail_secret - |
-    grep -qxF "$(secret)"
+    grep -qxF -- "$(secret)"
 systemctl is-active --quiet postfix.service
 test -e /etc/nftables.d/mail.nft
 

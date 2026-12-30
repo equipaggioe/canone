@@ -135,8 +135,10 @@ let
   equipo = pkgs.writeShellApplication {
     name = "canone-equipo";
     runtimeInputs = with pkgs; [
+      bash
       coreutils
       curl
+      findutils
       gawk
       git
       gnugrep
@@ -253,8 +255,11 @@ let
         rm -rf "$flutter"
         mv "$work/flutter" "$flutter"
         rm -rf "$work"
-        # Its first run downloads Dart and writes its version.
-        "$flutter/bin/flutter" --version
+        # Its first run downloads what it lacks. One that does not run is not left as installed.
+        if ! "$flutter/bin/flutter" --version; then
+          rm -rf "$flutter"
+          exit 1
+        fi
       }
 
       case ''${1-} in

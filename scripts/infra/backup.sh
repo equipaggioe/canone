@@ -4,8 +4,8 @@
 # the files and the dump of the statistics and the server cannot delete them, install.py adds the
 # key of each receiver once, one with its own key and port enters too, that key opens no shell nor
 # another tunnel, a backup cut in the middle does not stop the next, a backup cut by its time limit
-# fails, what restic restores goes back on the database install.py creates, the receiver forgets
-# a backup older than a year, and its check fails without a pack of its copy. The receiver logs
+# fails, the database.py of a machine without a version restores the tar the receiver takes out of a
+# backup, the receiver forgets a backup older than a year, and its check fails without a pack of its copy. The receiver logs
 # in as the account receptora, with the rest-server 0.15.0 of its release, and the server is 192.0.2.2.
 #
 #     sh backup.sh <canone>
@@ -163,17 +163,19 @@ grep -qxF 'backup: timeout' "$work/error"
 rm "$limit"
 systemctl daemon-reload
 
-step "What restic restores goes back on the database install.py creates"
-RESTIC_PASSWORD=$password restic --no-cache --repo "$repo/demo" restore latest --target "$work/restore" > /dev/null
+step "database.py restores the tar the receiver takes out of a backup, on the database install.py creates"
+receptora env RESTIC_PASSWORD_FILE="$work/password" restic --no-cache --repo "$repo/demo" dump --archive tar \
+    --target "/home/receptora/backup.tar" latest /
 runuser -u postgres -- dropdb demo
 python3 -c "import sys; sys.path.insert(0, '$canone/plantilla/infra'); import install; install.create_database('demo', [])"
-chmod 755 "$work/restore" "$work/restore/var" "$work/restore/var/lib" "$work/restore/var/lib/demo-dump"
-runuser -u demo_owner -- pg_restore --single-transaction --dbname=demo "$work/restore/var/lib/demo-dump/demo.dump"
-runuser -u demo_owner -- psql -X -v ON_ERROR_STOP=1 --dbname=demo -c ANALYZE
+rm -r /var/lib/demo/files
+runuser -u postgres -- psql -Xq --dbname=demo_stats -c "UPDATE sites SET cname = 'other'"
+python3 /usr/local/sbin/demo-database restore /home/receptora/backup.tar
 test "$(runuser -u demo_owner -- psql -XAt --dbname=demo -c "SELECT name FROM place")" = "first-$$"
-test "$(cat "$work/restore/var/lib/demo/files/one")" = "file-$$"
+test "$(cat /var/lib/demo/files/one)" = "file-$$"
+test "$(stat -c %U:%G /var/lib/demo/files/one)" = demo:demo
 # despliegue.md, «Estadísticas»: with the landing, the dump of its statistics too.
-test -s "$work/restore/var/lib/demo-stats-dump/demo_stats.dump"
+test -z "$(runuser -u postgres -- psql -XAt --dbname=demo_stats -c "SELECT 1 FROM sites WHERE cname = 'other'")"
 
 step "The receiver forgets a backup older than a year"
 receptora env RESTIC_PASSWORD_FILE="$work/password" restic --no-cache --repo "$repo/demo" backup --quiet --host old --time "2020-01-01 00:00:00" /etc/hostname

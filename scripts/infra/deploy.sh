@@ -19,7 +19,9 @@
 # version. The account that administers reads as <app>_read, also over a tunnel to the socket, and
 # changes nothing. Each deployment runs the seeders after the migrations without duplicating a row,
 # a seeder that fails undoes the migrations and leaves the previous version, and the example data
-# loads only on a machine in development. uv finds every package in UV_CACHE_DIR, filled before the
+# loads only on a machine in development. database.py restore puts back the database, the files and the
+# statistics of a backup, with the migrations of the active version over an older one, and a backup it
+# cannot restore, or whose migrations the active version does not know, changes nothing. uv finds every package in UV_CACHE_DIR, filled before the
 # machine lost its network.
 #
 #     sh deploy.sh <canone>
@@ -599,6 +601,15 @@ deploy v1.1.5
 test "$(current)" = v1.1.5
 test "$(cat /srv/demo/downloads/desktop-linux.bin)" = "desktop-linux.bin v1.1.5"
 
+# backup <tar>: what the receiver takes out of a backup, as restic dump writes it.
+backup() {
+    systemctl start demo-dump.service demo-stats-dump.service
+    tar -cf "$1" -C / var/lib/demo-dump var/lib/demo/files var/lib/demo-stats-dump
+}
+echo older > /var/lib/demo/files/older
+backup "$work/older.tar"
+rm /var/lib/demo/files/older
+
 step "A kept version with other migrations does not go live again"
 release v1.1.6 s1 migrating
 deploy v1.1.6
@@ -714,3 +725,90 @@ test "$(events mock_data)" = 1
 # As the server, with its folder of files: the example data can write files like the app.
 test "$(systemctl show --property=User --value "demo-mock@$(current).service")" = demo
 systemctl show --property=StateDirectory --value "demo-mock@$(current).service" | grep -qx 'demo/files'
+
+step "restore puts back the database, the files and the statistics of a backup"
+sql() { runuser -u postgres -- psql -XAt -v ON_ERROR_STOP=1 --dbname="${2:-demo}" -c "$1"; }
+as_owner() { runuser -u demo_owner -- psql -Xq -v ON_ERROR_STOP=1 --dbname=demo -c "$1"; }
+invocation() { systemctl show --property=InvocationID --value demo.service; }
+timers() { systemctl list-units --plain --no-legend --state=active 'demo-*.timer' | cut -d' ' -f1 | sort; }
+# Nothing of a restore stays: its databases, its files and its folder.
+clean() {
+    test "$(sql "SELECT count(*) FROM pg_database WHERE datname LIKE 'demo%'")" = 2
+    test -z "$(find /var/lib/demo -maxdepth 1 -name 'restore-*' -o -maxdepth 1 -name files-previous)"
+}
+# An extension that a migration would create is of the owner, unlike those of install.py.
+as_owner "CREATE EXTENSION citext"
+as_owner "CREATE TABLE place (name citext)"
+as_owner "INSERT INTO place VALUES ('kept')"
+mkdir /var/lib/demo/files/album
+echo kept > /var/lib/demo/files/album/photo
+backup "$work/backup.tar"
+as_owner "UPDATE place SET name = 'later'"
+rm -r /var/lib/demo/files/album
+echo later > /var/lib/demo/files/later
+active=$(timers)
+test -n "$active"
+sleep 10
+database restore "$work/backup.tar"
+healthy
+clean
+test "$(sql "SELECT name FROM place WHERE name = 'KEPT'")" = kept
+test "$(cat /var/lib/demo/files/album/photo)" = kept
+test "$(stat -c %U:%G /var/lib/demo/files/album/photo)" = demo:demo
+test ! -e /var/lib/demo/files/later
+test "$(timers)" = "$active"
+owner_of() { sql "SELECT rolname FROM pg_extension e JOIN pg_roles r ON r.oid = e.extowner WHERE extname = '$1'"; }
+test "$(owner_of citext)" = demo_owner
+test "$(owner_of pgcrypto)" = postgres
+read_as operador "SELECT count(*) FROM place" > /dev/null
+fails read_as operador "SELECT count(*) FROM event_log"
+# The import still enters with the key of its unit.
+test "$(sql "SELECT token FROM api_tokens WHERE name = 'import'" demo_stats)" = \
+    "$(systemd-creds decrypt --name=api_key /etc/credstore.encrypted/demo-stats/api_key -)"
+
+step "What is not a whole backup of demo changes nothing, and the server does not stop"
+before=$(invocation)
+fails database restore "$work/missing.tar"
+tar -cf "$work/other.tar" -C / etc/hostname
+fails database restore "$work/other.tar"
+grep -qF 'is not a backup of demo' "$work/error"
+head -c 20000 "$work/backup.tar" > "$work/cut.tar"
+fails database restore "$work/cut.tar"
+mkdir -p "$work/bad/var/lib/demo-dump"
+echo "not a dump" > "$work/bad/var/lib/demo-dump/demo.dump"
+tar -cf "$work/bad.tar" -C "$work/bad" var
+fails database restore "$work/bad.tar"
+test "$(invocation)" = "$before"
+test "$(sql "SELECT name FROM place")" = kept
+# What a restore that was cut leaves is the live data of before.
+mkdir /var/lib/demo/files-previous
+fails database restore "$work/backup.tar"
+grep -qF 'a restore was cut' "$work/error"
+rmdir /var/lib/demo/files-previous
+clean
+
+step "A backup with migrations that the active version does not know leaves what there was"
+as_owner "UPDATE alembic_version SET version_num = 'ffffffffffff'"
+as_owner "UPDATE place SET name = 'future'"
+backup "$work/newer.tar"
+as_owner "UPDATE alembic_version SET version_num = 'eeeeeeeeeeee'"
+as_owner "UPDATE place SET name = 'kept'"
+echo now > /var/lib/demo/files/now
+sleep 10
+fails database restore "$work/newer.tar"
+grep -qF 'the machine keeps what it had' "$work/error"
+healthy
+clean
+test "$(sql "SELECT name FROM place")" = kept
+test "$(cat /var/lib/demo/files/now)" = now
+test "$(timers)" = "$active"
+
+step "A backup of an older version takes the migrations of the active one"
+sleep 10
+database restore "$work/older.tar"
+healthy
+clean
+test "$(sql "SELECT version_num FROM alembic_version")" = eeeeeeeeeeee
+test -z "$(sql "SELECT to_regclass('place')")"
+test "$(cat /var/lib/demo/files/older)" = older
+test ! -e /var/lib/demo/files/now

@@ -351,3 +351,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0345](0345-la-entrega-de-correos-y-sms-esta-en-sending-py.md) | La entrega de correos y SMS está en `sending.py` | Con cuentas |
 | [0346](0346-el-equipo-de-quien-desarrolla-se-prepara-con-un-programa.md) | El equipo de quien desarrolla se prepara con un programa de Canone | `equipo.md` y `setup.ps1` |
 | [0347](0347-la-receptora-entra-con-una-llave-propia-que-agrega-install-py.md) | La receptora entra con una llave propia, que agrega `install.py` | Con `server/` |
+| [0348](0348-database-py-restaura-un-respaldo-junto-a-lo-que-esta-en-uso.md) | `database.py` restaura un respaldo junto a lo que está en uso | Con `server/` |

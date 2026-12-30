@@ -82,8 +82,10 @@ test "$(wc -l < "$work/status")" -eq 14
 test "$(cut -f 2 "$work/status" | sort -u)" = ok
 
 step "Again, it downloads nothing"
+downloads() { inside journalctl --no-pager --output cat --unit canone-equipo | grep -c '^Downloading https:'; }
+before=$(downloads)
 inside systemctl restart canone-equipo.service
-test "$(inside journalctl --no-pager --output cat --unit canone-equipo | grep -c '^Downloading')" -eq 2
+test "$(downloads)" -eq "$before"
 
 step "PostgreSQL"
 developer "PGPASSWORD=postgres psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5499 -U postgres \

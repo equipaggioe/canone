@@ -318,6 +318,7 @@ Página: [equipo.md](plataformas/equipo.md). Lo demás que instala su programa e
 | Se usa | Versión | Para |
 | :--- | :--- | :--- |
 | GitHub CLI | 2.108.0 | [Proyecto](plataformas/equipo.md#proyecto) |
+| NixOS, en un equipo con Linux | 26.11 | [NixOS](plataformas/equipo.md#nixos) |
 | PostgreSQL en Windows, el instalador de EDB | 17.12-4 | [Proyecto](plataformas/equipo.md#proyecto) |
 | PostGIS en Windows, el instalador de OSGeo | 3.7.0-2, porque OSGeo solo publica la última | [Proyecto](plataformas/equipo.md#proyecto) |
 

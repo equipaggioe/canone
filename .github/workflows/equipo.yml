@@ -3,9 +3,9 @@ name: Equipo
 on:
   push:
     branches: [main]
-    paths: ["plantilla/equipo/**", ".github/workflows/equipo.yml"]
+    paths: ["plantilla/equipo/**", "scripts/infra/equipo.sh", ".github/workflows/equipo.yml"]
   pull_request:
-    paths: ["plantilla/equipo/**", ".github/workflows/equipo.yml"]
+    paths: ["plantilla/equipo/**", "scripts/infra/equipo.sh", ".github/workflows/equipo.yml"]
 
 jobs:
   # plataformas/equipo.md: setup.ps1 installs every tool on a Windows that has other versions of some.
@@ -33,3 +33,12 @@ jobs:
           $lines = .\plantilla\equipo\setup.ps1 install -Tools git,node,java,uv,android,flutter | Out-String
           $lines
           if ($lines -match "installing") { throw "It installed again." }
+
+  # plataformas/equipo.md, «NixOS»: a NixOS that imports setup.nix has every tool, and they work.
+  nixos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends systemd-container
+      - run: sudo sh scripts/infra/equipo.sh "$PWD" /mnt

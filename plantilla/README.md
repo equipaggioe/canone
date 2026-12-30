@@ -18,7 +18,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `receiver/` | La receptora de los respaldos | De la receptora: `backup.ps1` en Windows y `backup.sh` en Linux | [despliegue.md](../plataformas/despliegue.md#respaldos) |
 | `runner/` | Un runner propio | Del runner: `runner.py` en Linux y `runner.ps1` en Windows | [runner.md](../plataformas/runner.md) |
 | `pruebas/` | La máquina de pruebas | De pruebas: `setup.sh` | [pruebas.md](../plataformas/pruebas.md) |
-| `equipo/` | La PC de quien desarrolla | Del equipo: `setup.ps1` en Windows | [equipo.md](../plataformas/equipo.md) |
+| `equipo/` | La PC de quien desarrolla | Del equipo: `setup.ps1` en Windows, y `setup.nix`, que importa la configuración de un NixOS | [equipo.md](../plataformas/equipo.md) |
 | `scripts/play.py` | `scripts/` | Canónico, con una app de `mobile/` | [despliegue.md](../plataformas/despliegue.md) |
 | `scripts/apple.py` | `scripts/` | Canónico, con una versión de iOS o de macOS | [despliegue.md](../plataformas/despliegue.md) |
 | `scripts/java.py` | `scripts/` | Canónico, con una pieza en Java | [java.md](../plataformas/java.md) |

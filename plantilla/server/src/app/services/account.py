@@ -14,14 +14,23 @@ from app.enums import Address, Credential, EventLevel, Method
 from app.errors import INVALID_CODE, AppError
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
+from app.models.account.division import Division
 from app.models.account.passkey import Passkey
 from app.models.account.password import Password
 from app.models.account.phone import Phone
 from app.models.account.recovery import Recovery
 from app.models.account.recovery_address import RecoveryAddress
 from app.models.account.recovery_code import RecoveryCode
+from app.models.account.tenant import Tenant
 from app.models.event.event_log import EventLog
-from app.schemas.account import AccountView, FailureView, PasskeyLink, PasswordView, PhoneView
+from app.schemas.account import (
+    AccountView,
+    FailureView,
+    PasskeyLink,
+    PasswordView,
+    PhoneView,
+    PlaceView,
+)
 from app.services import (
     attestation,
     authenticators,
@@ -32,6 +41,7 @@ from app.services import (
     limits,
     notices,
     recovery,
+    roles,
     rows,
     scope,
     sessions,
@@ -89,11 +99,16 @@ async def view(session: AsyncSession, account: Account) -> AccountView:
             number=account.phone, changed_at=row.changed_at, disabled_at=row.disabled_at
         )
     password = await session.get(Password, account.id)
+    tenant = await session.get(Tenant, account.tenant_id) if account.tenant_id else None
+    division = await session.get(Division, account.division_id) if account.division_id else None
     return AccountView(
         id=account.id,
+        tenant=PlaceView.model_validate(tenant) if tenant else None,
+        division=PlaceView.model_validate(division) if division else None,
         email=account.email,
         phone=phone,
         role=account.role,
+        permissions=sorted(await roles.of(session, account)),
         created_at=account.created_at,
         password=PasswordView.model_validate(password) if password else None,
     )

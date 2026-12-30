@@ -16,6 +16,7 @@ from app.main import api_router
 from app.models.account.account import Account
 from app.models.account.held_address import HeldAddress
 from app.models.account.phone import Phone
+from app.models.account.role_permission import RolePermission
 from app.models.account.tenant import Tenant
 from app.services import account as account_service
 from app.services import cleanup, scope, sessions
@@ -28,15 +29,15 @@ CLIENT = Client("127.0.0.1", "test")
 
 
 @pytest.fixture(autouse=True)
-def holding(monkeypatch: pytest.MonkeyPatch) -> None:
+async def holding(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     """Hold the addresses, and let the role user approve.
 
     The role stands for one of the product that approves.
     """
     monkeypatch.setattr(methods, "HOLD_ADDRESSES", True)
     monkeypatch.setattr(methods, "USER_METHODS", methods.METHODS)
-    permissions = {Role.USER: frozenset({Permission.APPROVE})}
-    monkeypatch.setattr(methods, "PERMISSIONS", permissions)
+    session.add(RolePermission(role=Role.USER, permission=Permission.APPROVE))
+    await session.flush()
 
 
 @pytest.fixture
@@ -147,7 +148,7 @@ async def test_an_address_freed_registers_again(
 
 @pytest.mark.usefixtures("sent")
 async def test_only_whoever_approves_in_the_tenant_frees(
-    holder: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    holder: AsyncClient, session: AsyncSession
 ) -> None:
     """One of another tenant is a 404; without approve, a 403."""
     shop, other = await tenant(session, "Tacos Juan"), await tenant(session, "Farmacia Sol")
@@ -160,8 +161,9 @@ async def test_only_whoever_approves_in_the_tenant_frees(
     assert (
         await holder.get("/api/held-addresses", params=search, headers=stranger)
     ).status_code == 404
-    permissions = {Role.USER: frozenset({Permission.RECOVER})}
-    monkeypatch.setattr(methods, "PERMISSIONS", permissions)
+    await session.execute(sa.delete(RolePermission))
+    session.add(RolePermission(role=Role.USER, permission=Permission.RECOVER))
+    await session.flush()
     assert (await holder.delete(path, headers=stranger)).status_code == 403
     assert (
         await holder.get("/api/held-addresses", params=search, headers=stranger)

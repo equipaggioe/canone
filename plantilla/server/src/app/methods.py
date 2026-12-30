@@ -3,11 +3,9 @@
 autenticacion.md: each repository chooses them, any of them.
 """
 
-from enum import StrEnum
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.enums import Method, Role
+from app.enums import Method, Permission, Role
 from app.models.account.account import Account
 from app.schemas.base import InputSchema
 
@@ -21,11 +19,19 @@ USER_METHODS: frozenset[Method] = METHODS
 # else only the first superadmin, and a superadmin creates the rest.
 OPEN_REGISTRATION = True
 
-# autenticacion.md, «Cuentas» and «Tenants»: the permissions of each
-# role but the superadmin, who has them all, among Permission and the
-# product's own. A role grants, and reaches, only the roles whose
-# permissions it has.
-PERMISSIONS: dict[Role, frozenset[StrEnum]] = {Role.USER: frozenset()}
+# autenticacion.md, «Roles y permisos»: the permissions each role but
+# the superadmin, who has them all, starts with. A seeder writes them
+# once in role_permission; from then on a superadmin changes them.
+PERMISSIONS: dict[Role, frozenset[Permission]] = {Role.USER: frozenset()}
+
+# autenticacion.md, «Divisiones»: the roles of a division of a tenant;
+# the rest are of the whole tenant.
+DIVISION_ROLES: frozenset[Role] = frozenset()
+
+# autenticacion.md, «Divisiones»: the permissions that hold within a
+# division. Any other reaches the whole tenant, and no role of a
+# division takes it.
+DIVISION_PERMISSIONS: frozenset[Permission] = frozenset({Permission.APPROVE, Permission.RECOVER})
 
 # autenticacion.md, «Tenants»: the roles that join a tenant by its link
 # and sign in without an approval, as its customers. They have no

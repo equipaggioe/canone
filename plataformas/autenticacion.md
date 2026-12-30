@@ -106,7 +106,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `blocklist.txt`, `route
 Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo [V7 *Session Management*](../fuentes/owasp/ASVS_V7_Session_Management.md) de ASVS 5.0.
 
 - El correo y el teléfono identifican la cuenta: cada uno pertenece a una sola, y el registro responde 409 si la cuenta ya existe. En un producto con tenants, a una sola de cada tenant ([Tenants](#tenants)).
-- La cuenta tiene un rol en `role`, uno de `Role` de `enums.py`, que el repositorio completa con los suyos: lleva siempre `superadmin`, que define Canone, y `user`, sin permisos, el de la cuenta que se registra sola o espera su aprobación. Los permisos de cada rol que no es `superadmin` van en `PERMISSIONS` de `methods.py`. Un rol que no está en `Role` responde 422.
+- La cuenta tiene un rol en `role`, uno de `Role` de `enums.py`, que el repositorio completa con los suyos: lleva siempre `superadmin`, que define Canone, y `user`, sin permisos, el de la cuenta que se registra sola o espera su aprobación. Qué puede hacer cada rol está en [Roles y permisos](#roles-y-permisos). Un rol que no está en `Role` responde 422.
 - El servidor pasa el correo a minúsculas al recibirlo, y así lo guarda, lo compara y le envía.
 - Una cuenta no tiene nombre de usuario.
 - Una IP que recibe 10 respuestas 409 del registro en 15 minutos queda bloqueada 30 minutos.
@@ -129,7 +129,7 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - El titular borra su cuenta por `DELETE /api/account`. La app le advierte antes qué pierde y le pide confirmar, y si algo suyo sigue en curso, le recomienda esperar: borrarla es decisión suya, y el servidor no la condiciona.
 - Si la historia del producto nombra la cuenta, su fila queda vacía en lugar de borrarse: sin correo, sin teléfono, sin autenticadores y con `erased_at`. Nadie la lista, la habilita ni entra con ella. Lo decide `erasing`, que responde si la fila queda y quita los datos del titular que guarda el producto ([ADR-0326](../adr/0326-la-direccion-de-una-cuenta-borrada-queda-retenida-hasta-que-la-liberan.md)).
 - El repositorio declara en `HOLD_ADDRESSES` de `methods.py` si retiene el correo y el teléfono de una cuenta borrada. Con `True`, `held_address` guarda su SHA-256, con su tenant y su fecha, y registrarse, darse de alta o cambiar una cuenta a esa dirección responde 409 de tipo `address-held`, que manda a escribir al administrador. Rechazar una cuenta que esperaba su aprobación no retiene nada.
-- Quien tiene `approve`, en su tenant, o un superadministrador, busca la dirección en `GET /api/held-addresses` con `email` o `phone`, que responde cuándo se borró la cuenta, y la libera por `DELETE /api/held-addresses/{id}`, después de volver a autenticarse. La dirección liberada se registra en una cuenta nueva, sin los datos de la anterior, y si esa cuenta también se borra, queda retenida otra vez.
+- Quien tiene `approve` en todo su tenant, o un superadministrador, busca la dirección en `GET /api/held-addresses` con `email` o `phone`, que responde cuándo se borró la cuenta, y la libera por `DELETE /api/held-addresses/{id}`, después de volver a autenticarse. La dirección liberada se registra en una cuenta nueva, sin los datos de la anterior, y si esa cuenta también se borra, queda retenida otra vez.
 - Lo que el producto tiene que hacer al borrar o deshabilitar una cuenta, y que la base no borra en cascada, lo declara el repositorio en `erasing` y `disabling` de `services/cleanup.py`. `account.erase`, el camino de los dos borrados, llama a `erasing` antes de borrar o vaciar la fila, y `accounts.disable` llama a `disabling` antes de deshabilitarla, los dos en la transacción de la petición y antes del aviso: si fallan, la cuenta queda como estaba y nadie recibe el aviso. La plantilla los trae sin nada que hacer ([ADR-0288](../adr/0288-el-producto-completa-lo-que-pasa-al-borrar-o-deshabilitar-una-cuenta.md)).
 - Una cuenta deshabilitada tiene `disabled_at` y conserva su correo y su teléfono. Pierde sus passkeys, su contraseña, su código guardado, los fallos de sus caminos de recuperación, su recuperación pendiente y sus sesiones.
 - Pedir o presentar el código por SMS o el de recuperación de una cuenta deshabilitada responde 403 de tipo `account-disabled`. El canje de un código de autorización responde `invalid_grant`, y una sesión suya no vale.
@@ -173,6 +173,25 @@ Qué métodos puede ofrecer cada pieza en su plataforma:
 | Una app de Flutter o de Flet en Linux, o de Qt | Sí, por el navegador del sistema | Sí | Sí |
 
 Plantilla: de [plantilla/server/](../plantilla/server/), `methods.py`, `models/account/throttled.py`, `schemas/account.py`, `routers/account.py`, `services/authenticators.py`, `services/registration.py`, `services/account.py`, `services/cleanup.py`, `services/codes.py`, `services/limits.py`, `services/messages.py`, `services/transport.py`, `services/notices.py`, `tests/test_registration.py`, `tests/test_account.py`, `tests/test_messages.py`, `tests/test_transport.py` y `tests/test_methods.py`; `held_address.py` de `models/account/`, y `held_addresses.py` de `schemas/`, `routers/` y `services/`, con `tests/test_held_addresses.py`; y los de [Push](fastapi.md#push): `push.py`, `models/account/push_fid.py`, `models/account/push_subscription.py`, `schemas/fcm.py`, `schemas/web_push.py`, `routers/fcm.py`, `routers/web_push.py`, `services/push.py`, `services/fcm.py`, `services/web_push.py` y `tests/test_push.py`.
+
+## Divisiones
+
+Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp/Multi_Tenant_Security.md) de OWASP.
+
+Una división es una parte de un tenant con gente propia, que no ve lo de las demás, como una empresa de un grupo o una sucursal que se maneja sola. Un producto cuyos tenants no se dividen deja vacío lo de esta sección.
+
+- La tabla `division` existe en todo servidor con cuentas y lleva `id`, `tenant_id`, `name`, `disabled_at`, `created_at` y `updated_at`. Lo demás de una división va en la tabla del producto de lo que es, con la misma clave primaria ([ADR-0349](../adr/0349-un-tenant-se-divide-y-los-permisos-de-cada-rol-se-guardan-en-la-base.md)).
+- Una cuenta es de una división, en `account.division_id`, o de todo su tenant, con ese campo nulo. La clave foránea es compuesta, `(division_id, tenant_id)`: la división es del tenant de la cuenta.
+- El repositorio declara en `DIVISION_ROLES` de `methods.py` los roles de una división; los demás son de todo el tenant. Dar un rol de división a una cuenta sin ella, o uno de todo el tenant a una cuenta de una división, responde 409.
+- Un rol de división en una cuenta sin división no tiene ningún permiso: nunca pasa a alcanzar todo el tenant.
+- El repositorio declara en `DIVISION_PERMISSIONS` de `methods.py` los permisos que valen dentro de una división. Los demás alcanzan a todo el tenant, y un rol de división no los tiene aunque `role_permission` lo diga.
+- El enlace de una división es el de su tenant con `divisionId`. `GET /api/auth/join/{tenantId}` responde también el nombre de la división, y `POST /api/auth/join/code` y `POST /api/auth/join` llevan los dos ids. La cuenta queda en la división del enlace. El código vale solo con el enlace que lo pidió, y una división deshabilitada, de otro tenant o que no existe responde 404.
+- Una cuenta de una división con `approve` o `recover` ve y maneja solo las de su división. Una de otra, o de todo el tenant, responde 404, y pedir otra en `GET /api/accounts` responde 403. Quien es de todo el tenant maneja las de todas, y las filtra con `divisionId`.
+- Una petición del producto toma la división de la cuenta que verificó, nunca de lo que manda el cliente, que solo puede reducir lo que ve ([Multi-Tenant, *1. Tenant Identification & Context Management*](../fuentes/owasp/Multi_Tenant_Security.md)). El servicio limita a ella lo que lee, lo que cambia y también lo que crea, y lo de otra división responde 404. Lo que es de todo el tenant, una cuenta de una división lo lee y no lo escribe.
+- El límite de la división va en el código del servidor, y el de la base sigue siendo el tenant ([postgres.md](postgres.md#aislamiento-por-tenant)).
+- El producto pone las rutas que crean y cambian una división, y la deshabilita y la habilita con `disable` y `enable` de `services/divisions.py`. Una cuenta de una división deshabilitada no entra, con 403 de tipo `division-disabled`, y deshabilitarla cierra las sesiones de sus cuentas.
+
+Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/division.py`, `services/divisions.py`, `DIVISION_ROLES` y `DIVISION_PERMISSIONS` de `methods.py` y `tests/test_divisions.py`.
 
 ## Passkeys
 
@@ -252,6 +271,23 @@ Vale si el producto usa la passkey o la contraseña.
 - Cada fallo de un código cuenta entre los fallos consecutivos de su camino ([NIST SP 800-63B-4 §4.2.1.1](../fuentes/nist/sp800-63b-4.txt) y [§4.2.1.2](../fuentes/nist/sp800-63b-4.txt)).
 
 Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/recovery.py`, `models/account/recovery_address.py`, `models/account/recovery_code.py`, `routers/recovery.py`, `services/recovery.py` y `tests/test_recovery.py`.
+
+## Roles y permisos
+
+Estándar: el [*Authorization Cheat Sheet*](../fuentes/owasp/Authorization.md) de OWASP.
+
+- Los roles y los permisos son `Role` y `Permission` de `enums.py`, que el repositorio completa con los suyos. Una ruta del producto pide un permiso, con `permitted` de `dependencies.py`, y nunca un rol ([Authorization Cheat Sheet, *Prefer Attribute and Relationship Based Access Control over RBAC*](../fuentes/owasp/Authorization.md)).
+- Qué permisos tiene cada rol se guarda en `role_permission`, una fila por par, igual para todos los tenants ([ADR-0349](../adr/0349-un-tenant-se-divide-y-los-permisos-de-cada-rol-se-guardan-en-la-base.md)). El superadministrador los tiene todos, sin filas.
+- El repositorio declara en `PERMISSIONS` de `methods.py` con qué permisos empieza cada rol. El seeder `role_permissions.py` los escribe una sola vez, con la tabla vacía. Un rol o un permiso que llega en una versión posterior empieza sin asignar.
+- Un superadministrador da un permiso a un rol por `PUT /api/roles/{role}/permissions/{permission}` y lo quita por `DELETE`, después de volver a autenticarse. Vale desde la petición siguiente de cada cuenta de ese rol, y queda en `event_log` como `privilege_permissions_changed`.
+- `superadmin`, `user` y un rol abierto no reciben permisos, y un rol de división recibe solo los de `DIVISION_PERMISSIONS` ([Divisiones](#divisiones)): darles otro responde 409.
+- Canone define dos permisos: `approve`, aprobar el alta de una cuenta de su tenant, y `recover`, recuperar o cambiar el correo o el teléfono de otra cuenta de su tenant. El superadministrador los tiene en todos los tenants.
+- Un rol da solo roles cuyos permisos tiene, y alcanza a una cuenta cuyo rol no tiene un permiso que él no tenga. Con los mismos permisos, da su propio rol.
+- Dos roles se comparan por sus permisos, nunca por una jerarquía: si a cada uno le falta un permiso del otro, ninguno da ni alcanza al otro, aunque estén al mismo nivel, y los da quien tiene los de los dos.
+- `GET /api/roles` responde los roles que da la cuenta que llama, todos para un superadministrador, cada uno con sus permisos, los que se le pueden dar y si es de una división.
+- `GET /api/account` responde los permisos de la cuenta. Un cliente muestra u oculta por ellos, y nunca por el rol.
+
+Plantilla: de [plantilla/server/](../plantilla/server/), `Role` y `Permission` de `enums.py`, `PERMISSIONS` de `methods.py`, `models/account/role_permission.py`, `seeders/role_permissions.py`, `schemas/roles.py`, `routers/roles.py`, `services/roles.py`, `permitted` de `dependencies.py` y `tests/test_roles.py`.
 
 ## Sesión
 
@@ -344,14 +380,14 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - Al entrar con contraseña o con el código por SMS, el servidor busca la dirección en todos los tenants. Si la credencial coincide en una cuenta, abre su sesión; si coincide en varias, responde 409 de tipo `tenant-required`, sin sesión, con los tenants en `tenants`, cada uno con su `id` y su `name`, y el cliente repite la petición con `tenantId`. La lista nombra solo los tenants donde coincidió la credencial, y esa respuesta no gasta el código. Una cuenta deshabilitada, o cuyo autenticador está deshabilitado o espera, no cuenta.
 - La passkey ya identifica su cuenta: entrar con ella no lleva lista. Cada cuenta tiene sus passkeys, y el `user.name` de sus opciones lleva el nombre del tenant, para elegir entre las de dos cuentas.
 - La recuperación es de una cuenta: con una dirección que está en varios tenants, presentar el código sin `tenantId` responde el mismo 409, como al entrar, y el código queda para la petición que lo nombra.
-- `account` y `account_session` llevan RLS, como toda tabla con `tenant_id` ([postgres.md](postgres.md#aislamiento-por-tenant)). También las de los autenticadores, la recuperación y los push (`passkey`, `password`, `phone`, `recovery`, `recovery_address`, `recovery_code`, `push_fid` y `push_subscription`), y `held_address`: cada fila de un autenticador, una recuperación o un push lleva el `tenant_id` de su cuenta o de su sesión, y una clave foránea compuesta, `(account_id, tenant_id)` o `(session_id, tenant_id)`, no lo deja diferir.
+- `account` y `account_session` llevan RLS, como toda tabla con `tenant_id` ([postgres.md](postgres.md#aislamiento-por-tenant)). También `division` y las de los autenticadores, la recuperación y los push (`passkey`, `password`, `phone`, `recovery`, `recovery_address`, `recovery_code`, `push_fid` y `push_subscription`), y `held_address`: cada fila de un autenticador, una recuperación o un push lleva el `tenant_id` de su cuenta o de su sesión, y una clave foránea compuesta, `(account_id, tenant_id)` o `(session_id, tenant_id)`, no lo deja diferir.
 - Cada petición empieza sin tenant. Al reconocer la sesión, la transacción toma el tenant de su cuenta, y el superadministrador, `app.scope = 'platform'`. Una cuenta sin tenant ve solo las filas sin tenant.
-- Sin un superadministrador verificado, cruzan los tenants solo dos búsquedas: la de una cuenta antes de saber su tenant, por lo que presenta quien entra (su dirección exacta, el ID de su passkey, o el hash de un token o de un código del servidor), y las que comprueban que ninguna otra cuenta tiene una dirección o una passkey, y que la dirección no está retenida. Terminada la búsqueda, la transacción vuelve al alcance que tenía.
+- Sin un superadministrador verificado, cruzan los tenants solo tres búsquedas: la de una cuenta antes de saber su tenant, por lo que presenta quien entra (su dirección exacta, el ID de su passkey, o el hash de un token o de un código del servidor), la de la división que nombra un enlace, por su id y el de su tenant, y las que comprueban que ninguna otra cuenta tiene una dirección o una passkey, y que la dirección no está retenida. Terminada la búsqueda, la transacción vuelve al alcance que tenía.
 - Una petición sin sesión comprueba la credencial en el tenant de la cuenta que encontró; con varias cuentas, el fallo de cada una va en su tenant.
 - El superadministrador ve los tenants en `GET /api/tenants`, del más viejo al más nuevo, crea un tenant o cambia su nombre por `PUT /api/tenants/{id}`, lo deshabilita por `POST /api/tenants/{id}/disable` y lo vuelve a habilitar por `POST /api/tenants/{id}/enable`, después de volver a autenticarse.
 - Una cuenta de un tenant deshabilitado no entra, con 403 de tipo `tenant-disabled`, y deshabilitar el tenant cierra las sesiones de sus cuentas.
 - Una cuenta de un tenant no se da de alta con el registro abierto ni la crea un superadministrador por `PUT /api/accounts/{id}`: se da de alta con el enlace de su tenant, y la aprueba una cuenta del tenant con `approve`, o un superadministrador, que le da el rol al aprobarla ([ADR-0320](../adr/0320-un-producto-con-tenants-tiene-una-cuenta-por-tenant-y-la-plantilla-trae-la-tabla-tenant.md)). Un rol abierto no espera aprobación.
-- El repositorio declara en `OPEN_ROLES` de `methods.py` los roles abiertos, los de quien usa el tenant sin trabajar en él, como el cliente de una tienda. Quien pide uno al darse de alta con el enlace nace aprobado, con ese rol, y entra en el momento. Un rol abierto no tiene permisos en `PERMISSIONS` ([ADR-0325](../adr/0325-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md)).
+- El repositorio declara en `OPEN_ROLES` de `methods.py` los roles abiertos, los de quien usa el tenant sin trabajar en él, como el cliente de una tienda. Quien pide uno al darse de alta con el enlace nace aprobado, con ese rol, y entra en el momento. Un rol abierto no tiene permisos ([ADR-0325](../adr/0325-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md)).
 - El alta con un rol abierto es `POST /api/auth/join/cookie` en la web y `POST /api/auth/join/token` en una app: reciben lo mismo que `POST /api/auth/join`, y el rol en `role`, y responden con la sesión, como el registro. Otro rol responde 422 y no gasta el código. Sin roles abiertos, el servidor no las monta.
 - Una persona que se da de alta con el enlace verifica su correo o su teléfono con un código, como en [Cuentas](#cuentas), antes de que la aprueben, y escribe sus datos si el producto los pide. `POST /api/auth/join` los recibe en `data`, con los campos de `JoinData` de `methods.py`, y `joined` de `methods.py` los guarda en la tabla del repositorio, en la misma transacción que crea la cuenta y en su tenant: quien aprueba sabe a quién aprueba.
 - La cuenta que se da de alta por `POST /api/auth/join` nace con `approved_at` nulo y el rol `user`, y no entra hasta que la aprueban: entrar responde 403 de tipo `approval-pending`. Las demás cuentas nacen aprobadas.
@@ -360,14 +396,12 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - Una cuenta de un tenant con `approve` cambia el rol de otra cuenta aprobada de su tenant, la deshabilita, la habilita y la borra, por las mismas rutas que el superadministrador: solo de quien alcanza su rol, a un rol que da, y después de volver a autenticarse.
 - Una cuenta de un tenant con `approve` o `recover` ve en `GET /api/accounts` solo las de su tenant, y pedir otro responde 403. Una de otro tenant responde 404 en cada ruta, como una que no existe.
 - Hacer superadministrador una cuenta de un tenant responde 409: el superadministrador no tiene tenant.
-- El enlace es uno por tenant, sirve para cualquiera y no vence: lo que filtra al personal es la aprobación. Lleva solo el tenant.
+- El enlace es uno por tenant, y uno por cada [división](#divisiones), sirve para cualquiera y no vence: lo que filtra al personal es la aprobación. Lleva solo el tenant y la división.
 - El primer administrador de un tenant nuevo se da de alta con el mismo enlace, y lo aprueba un superadministrador.
-- Canone define dos permisos, en `Permission` de `enums.py`, que el repositorio da a sus roles en `PERMISSIONS`: `approve`, aprobar el alta de una cuenta de su tenant, y `recover`, recuperar o cambiar el correo o el teléfono de otra cuenta de su tenant. El superadministrador los tiene en todos los tenants.
-- Un rol da solo roles cuyos permisos tiene, y alcanza a una cuenta cuyo rol no tiene un permiso que él no tenga.
 - Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant por `PUT /api/accounts/{id}/email` o `/phone`, que es recuperarla, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
 - `reset-passkeys` nombra una dirección de varios tenants con el id de su tenant delante: `python -m app.tasks reset-passkeys <tenant>/<correo o teléfono>`.
 
-Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `Permission` de `enums.py`, `PERMISSIONS`, `OPEN_ROLES`, `JoinData` y `joined` de `methods.py`, `services/scope.py`, `tests/test_tenants.py` y, en `tests/conftest.py`, `JOIN_DATA`, con lo que `test_tenants.py` escribe en los campos de `JoinData`.
+Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `OPEN_ROLES`, `JoinData` y `joined` de `methods.py`, `services/scope.py`, `tests/test_tenants.py` y, en `tests/conftest.py`, `JOIN_DATA`, con lo que `test_tenants.py` escribe en los campos de `JoinData`.
 
 ## Token de acceso
 
@@ -591,11 +625,8 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Tenants | «La passkey ya» | El `user.name` de la passkey lleva el nombre del tenant | `test_the_passkey_names_the_tenant_of_its_account` |
 | Tenants | «La cuenta que se da» | Quien se da de alta con el enlace espera sin sesión, entrar responde `approval-pending`, y quien aprueba le da el rol | `test_one_who_joins_by_the_link_waits_for_the_approval` |
 | Tenants | «El repositorio», «El alta con un rol» | Quien pide un rol abierto entra con un solo código, aprobado y con ese rol, y otro rol responde 422 sin gastar el código | `test_an_open_role_joins_without_an_approval` |
-| Tenants | «El repositorio» | Un rol abierto no tiene permisos | `test_an_open_role_has_no_permission` |
 | Tenants | «El enlace lleva a la pieza» | El enlace de un tenant deshabilitado, o de ninguno, responde 404 | `test_a_disabled_tenant_takes_no_one` |
-| Tenants | «Un rol da solo roles» | Un rol da y alcanza solo roles cuyos permisos tiene, y nadie da el superadministrador | `test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has`, `test_whoever_approves_gives_no_role_it_does_not_give` |
 | Tenants | «Una cuenta de un tenant con `approve` cambia» | Quien tiene `approve` cambia el rol, deshabilita, habilita y borra las cuentas que alcanza | `test_whoever_approves_manages_the_accounts_it_reaches` |
-| Tenants | «Un rol da solo roles» | Quien tiene `approve` da solo un rol cuyos permisos tiene | `test_whoever_approves_gives_only_a_role_it_gives` |
 | Tenants | «Quien aprueba» | Aprobar y rechazar avisan al titular, con el nombre del tenant | `test_approving_and_rejecting_tell_the_holder` |
 | Tenants | «Una persona que se da» | `POST /api/auth/join` pide `data` y `joined` la recibe con la cuenta, en su tenant | `test_the_product_keeps_what_one_who_joins_writes` |
 | Tenants | «Cada petición» | Un tenant lee y escribe solo sus filas, una cuenta sin tenant solo las sin tenant, y sin alcance la consulta falla | `test_a_tenant_reads_and_writes_only_its_rows` |
@@ -604,6 +635,25 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Tenants | «`account` y `account_session`», «Una cuenta de un tenant con `approve` o `recover`» | La política limita al tenant aunque la ruta olvide filtrarlo | `test_the_policy_holds_without_the_filter_of_the_code` |
 | Tenants | «Una cuenta de un tenant con `recover`», «Una cuenta de un tenant con `approve` o `recover`» | Quien recupera cambia la dirección solo en su tenant, y una de otro responde 404 | `test_whoever_recovers_gives_an_address_only_in_its_tenant` |
 | Tenants | «Una cuenta de un tenant con `approve` o `recover`» | Una cuenta de un tenant ve solo las cuentas de su tenant | `test_the_account_of_a_tenant_lists_only_its_tenant` |
-| Tenants | «Canone define» | Una cuenta sin `approve` ni `recover` no maneja cuentas | `test_an_account_without_permissions_manages_no_account` |
 | Tenants | «Hacer superadministrador» | Una cuenta de un tenant no es superadministrador | `test_the_superadmin_is_no_role_of_a_tenant` |
 | Tenants | «Una cuenta de un tenant no se da» | El superadministrador aprueba en cualquier tenant | `test_the_superadmin_approves_in_any_tenant` |
+| Roles y permisos | «Un rol da solo roles» | Un rol da y alcanza solo roles cuyos permisos tiene, y nadie da el superadministrador | `test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has`, `test_whoever_approves_gives_no_role_it_does_not_give` |
+| Roles y permisos | «Un rol da solo roles» | Quien tiene `approve` da solo un rol cuyos permisos tiene | `test_whoever_approves_gives_only_a_role_it_gives` |
+| Roles y permisos | «Canone define» | Una cuenta sin `approve` ni `recover` no maneja cuentas | `test_an_account_without_permissions_manages_no_account` |
+| Roles y permisos | «Dos roles se comparan» | Si a cada rol le falta un permiso del otro, ninguno da ni alcanza al otro, y los da quien tiene los de los dos | `test_two_roles_with_different_permissions_do_not_give_each_other` |
+| Roles y permisos | «El repositorio declara en `PERMISSIONS`» | El seeder escribe los permisos iniciales una sola vez, y otro despliegue deja lo que se cambió | `test_the_first_permissions_are_written_only_once` |
+| Roles y permisos | «El repositorio declara en `PERMISSIONS`», «`superadmin`, `user`» | Un rol empieza solo con permisos que se le pueden dar | `test_a_role_starts_only_with_what_it_may_be_given` |
+| Roles y permisos | «Un superadministrador da», «`GET /api/account`» | Un permiso dado o quitado vale desde la petición siguiente, y cada cambio deja su evento | `test_a_superadmin_changes_the_permissions_of_a_role` |
+| Roles y permisos | «Un superadministrador da», «`GET /api/roles`» | Solo un superadministrador cambia los permisos; quien aprueba ve los roles que da | `test_only_a_superadmin_changes_the_permissions` |
+| Roles y permisos | «`superadmin`, `user`» | El superadministrador, `user` y un rol abierto no reciben permisos | `test_a_role_takes_only_the_permissions_it_may_have` |
+| Roles y permisos | «`GET /api/roles`» | Los roles se paginan | `test_the_roles_are_paged` |
+| Roles y permisos | «Los roles y los permisos» | Una ruta que pide un permiso responde 403 a quien no lo tiene | `test_a_route_asks_for_a_permission` |
+| Divisiones | «Una cuenta es de una división» | La división de una cuenta es de su tenant, y una cuenta sin tenant no tiene división | `test_a_division_is_of_the_tenant_of_its_accounts` |
+| Divisiones | «El enlace de una división» | La cuenta queda en la división del enlace, su código no vale con otro, y la ve quien aprueba en ella | `test_the_link_of_a_division_leaves_the_account_in_it` |
+| Divisiones | «El enlace de una división» | El enlace de una división deshabilitada, de otro tenant o que no existe responde 404 | `test_a_link_takes_no_division_of_another_tenant_nor_a_disabled_one` |
+| Divisiones | «Una cuenta de una división con `approve`» | Quien es de una división ve y maneja solo a la gente de ella | `test_whoever_is_of_a_division_manages_only_its_people` |
+| Divisiones | «Una cuenta de una división con `approve`» | Quien es de todo el tenant maneja a la gente de todas las divisiones, y la filtra por una | `test_whoever_is_of_the_whole_tenant_manages_its_divisions` |
+| Divisiones | «El repositorio declara en `DIVISION_ROLES`» | Un rol de división va solo con una cuenta de una división, y uno de todo el tenant, solo con una sin ella | `test_a_role_goes_only_with_its_own_kind_of_account`, `test_a_role_fits_by_its_division` y `test_an_open_role_joins_only_by_a_link_of_its_kind` |
+| Divisiones | «Un rol de división en una cuenta», «El repositorio declara en `DIVISION_PERMISSIONS`» | Un rol de división no tiene permisos sin una división, ni uno que alcance todo el tenant | `test_the_role_of_a_division_never_reaches_the_whole_tenant` |
+| Divisiones | «El producto pone las rutas» | Deshabilitar una división cierra las sesiones de sus cuentas, que no entran, y una sesión suya no vale ni se refresca | `test_disabling_a_division_closes_its_sessions` y `test_a_session_of_a_disabled_division_is_worth_nothing` |
+| Cuentas | «Quien tiene `approve`» | Quien es de una división no libera una dirección retenida | `test_whoever_is_of_a_division_frees_no_held_address` |

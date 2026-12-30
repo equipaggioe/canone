@@ -3,9 +3,8 @@
 import json
 import re
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
@@ -27,9 +26,10 @@ from app.models.account.account_session import AccountSession
 from app.models.account.password import Password
 from app.models.account.phone import Phone
 from app.models.account.push_fid import PushFid
+from app.models.account.role_permission import RolePermission
 from app.models.account.tenant import Tenant
 from app.services import account as account_service
-from app.services import accounts, passwords, recovery, scope, sessions, tenants
+from app.services import accounts, passwords, recovery, scope, sessions
 from app.services.sessions import Client
 from tests.conftest import JOIN_DATA
 
@@ -55,14 +55,15 @@ def every_method(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def managers(monkeypatch: pytest.MonkeyPatch) -> None:
+async def managers(session: AsyncSession) -> None:
     """Give the role user both permissions of a tenant.
 
     The template declares no role of its own: the role user stands for
     one that approves and recovers.
     """
-    permissions = {Role.USER: frozenset({Permission.APPROVE, Permission.RECOVER})}
-    monkeypatch.setattr(methods, "PERMISSIONS", permissions)
+    for permission in (Permission.APPROVE, Permission.RECOVER):
+        session.add(RolePermission(role=Role.USER, permission=permission))
+    await session.flush()
 
 
 async def tenant(session: AsyncSession, name: str) -> Tenant:
@@ -344,7 +345,7 @@ async def test_one_who_joins_by_the_link_waits_for_the_approval(
     """The account waits, and the approval gives it its role."""
     shop = await tenant(session, "Tacos Juan")
     named = await client.get(f"/api/auth/join/{shop.id}")
-    assert named.json() == {"name": "Tacos Juan"}
+    assert named.json() == {"name": "Tacos Juan", "division": None}
     joining = {"email": "luis@example.com", "tenantId": str(shop.id)}
     asked = await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
     assert asked.status_code == HTTPStatus.ACCEPTED
@@ -430,51 +431,6 @@ async def test_a_disabled_tenant_takes_no_one(client: AsyncClient, session: Asyn
         assert asked.status_code == HTTPStatus.NOT_FOUND
 
 
-class Staff(StrEnum):
-    """Roles of a product, to weigh the permissions of each."""
-
-    ADMIN = "admin"
-    CLERK = "clerk"
-    HR = "hr"
-
-
-# A product declares them in Role; these stand for them.
-ADMIN, CLERK, HR = (cast(Role, role) for role in (Staff.ADMIN, Staff.CLERK, Staff.HR))
-
-
-def test_a_role_gives_and_reaches_only_roles_whose_permissions_it_has(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Nobody gives the superadmin, who gives any other."""
-    permissions = {
-        Role.USER: frozenset(),
-        ADMIN: frozenset({Permission.APPROVE, Permission.RECOVER}),
-        HR: frozenset({Permission.APPROVE}),
-        CLERK: frozenset(),
-    }
-    monkeypatch.setattr(methods, "PERMISSIONS", permissions)
-    shop = uuid4()
-
-    def one(role: Role, tenant_id: UUID | None = shop) -> Account:
-        return Account(id=uuid4(), tenant_id=tenant_id, role=role)
-
-    owner, admin, hr = one(Role.SUPERADMIN, None), one(ADMIN), one(HR)
-    assert tenants.grants(hr, CLERK)
-    assert tenants.grants(hr, HR)
-    assert not tenants.grants(hr, ADMIN)
-    assert tenants.grants(admin, HR)
-    assert tenants.grants(owner, ADMIN)
-    assert not tenants.grants(owner, Role.SUPERADMIN)
-    assert tenants.reaches(hr, one(CLERK))
-    assert not tenants.reaches(hr, one(ADMIN))
-    assert not tenants.reaches(hr, one(CLERK, uuid4()))
-    assert not tenants.reaches(hr, hr)
-    assert tenants.reaches(owner, one(ADMIN))
-    assert tenants.holds(hr, Permission.APPROVE)
-    assert not tenants.holds(hr, Permission.RECOVER)
-    assert tenants.holds(owner, Permission.RECOVER)
-
-
 async def test_whoever_approves_gives_no_role_it_does_not_give(
     client: AsyncClient, session: AsyncSession, managers: None
 ) -> None:
@@ -503,25 +459,6 @@ async def test_whoever_approves_manages_the_accounts_it_reaches(
     assert (await client.post(f"{path}/enable", headers=headers)).status_code == 204
     assert (await client.delete(path, headers=headers)).status_code == 204
     assert await session.get(Account, clerk.id, populate_existing=True) is None
-
-
-async def test_whoever_approves_gives_only_a_role_it_gives(
-    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A role with a permission the caller has not is a 403."""
-    permissions = {
-        Role.USER: frozenset(),
-        ADMIN: frozenset({Permission.APPROVE, Permission.RECOVER}),
-        HR: frozenset({Permission.APPROVE}),
-    }
-    monkeypatch.setattr(methods, "PERMISSIONS", permissions)
-    shop = await tenant(session, "Tacos Juan")
-    clerk = await member(session, shop, email="luis@example.com")
-    hr = Account(id=uuid4(), tenant_id=shop.id, role=HR)
-    principal = sessions.Principal(account=hr, session=AccountSession(id=uuid4()))
-    with pytest.raises(HTTPException) as refused:
-        await accounts.set_role(session, principal, clerk, ADMIN, CLIENT)
-    assert refused.value.status_code == HTTPStatus.FORBIDDEN
 
 
 async def test_approving_and_rejecting_tell_the_holder(

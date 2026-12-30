@@ -107,6 +107,12 @@ TENANT_DISABLED = ProblemType(
     HTTPStatus.FORBIDDEN,
     "Write to the administrator of the product, who disabled the tenant.",
 )
+DIVISION_DISABLED = ProblemType(
+    "division-disabled",
+    "Division disabled",
+    HTTPStatus.FORBIDDEN,
+    "Write to the administrator of the tenant, who disabled the division.",
+)
 APPROVAL_PENDING = ProblemType(
     "approval-pending",
     "Approval pending",
@@ -139,6 +145,7 @@ TYPES = {
         RECOVERY_DISABLED,
         TENANT_REQUIRED,
         TENANT_DISABLED,
+        DIVISION_DISABLED,
         APPROVAL_PENDING,
         ADDRESS_HELD,
         MESSAGE_NOT_SENT,

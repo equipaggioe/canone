@@ -40,9 +40,11 @@ class Role(StrEnum):
 
 
 class Permission(StrEnum):
-    """What a role of a tenant may do to the accounts of its tenant.
+    """What a role may do: the permissions of this product.
 
-    autenticacion.md, «Tenants». The product declares its own apart.
+    approve and recover are to the accounts of its tenant
+    (autenticacion.md, «Tenants»). The product adds its own, and what
+    each role starts with goes in methods.PERMISSIONS.
     """
 
     APPROVE = "approve"

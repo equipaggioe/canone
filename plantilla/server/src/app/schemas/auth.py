@@ -287,9 +287,10 @@ class RecoveryProof(Identifier):
 
 
 class JoinCode(Identifier):
-    """The address of one who joins a tenant by its link."""
+    """The address of one who joins a tenant or a division by a link."""
 
     tenant_id: UUID
+    division_id: UUID | None = None
 
 
 class Join(JoinCode):
@@ -330,9 +331,10 @@ class OpenJoin(Join):
 
 
 class JoinTenant(Schema):
-    """The tenant a link names, to tell whoever joins."""
+    """The tenant a link names, and its division if it is of one."""
 
     name: str
+    division: str | None
 
 
 class PasswordRecovery(RecoveryProof):

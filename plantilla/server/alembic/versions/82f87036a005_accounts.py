@@ -1,4 +1,4 @@
-"""The tenants, the accounts, their authenticators, their recovery and their sessions.
+"""The tenants, their divisions, the accounts, their permissions, their authenticators, their recovery and their sessions.
 
 Revision ID: 82f87036a005
 Revises: d34c1b992b0b
@@ -38,9 +38,31 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_tenant")),
     )
     op.create_table(
+        "division",
+        sa.Column("id", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column("name", sa.TEXT(), nullable=False),
+        sa.Column("created_at", postgresql.TIMESTAMP(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("updated_at", postgresql.TIMESTAMP(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("disabled_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_division_tenant_id_tenant"), ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_division")),
+        sa.UniqueConstraint("id", "tenant_id", name=op.f("uq_division_id")),
+    )
+    op.create_index(op.f("ix_division_tenant_id"), "division", ["tenant_id"])
+    op.create_table(
+        "role_permission",
+        sa.Column("role", sa.TEXT(), nullable=False),
+        sa.Column("permission", sa.TEXT(), nullable=False),
+        sa.CheckConstraint("role IN ('superadmin', 'user')", name=op.f("ck_role_permission_role")),
+        sa.CheckConstraint("permission IN ('approve', 'recover')", name=op.f("ck_role_permission_permission")),
+        sa.PrimaryKeyConstraint("role", "permission", name=op.f("pk_role_permission")),
+    )
+    op.create_table(
         "account",
         sa.Column("id", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False),
         sa.Column("tenant_id", sa.Uuid(), nullable=True),
+        sa.Column("division_id", sa.Uuid(), nullable=True),
         sa.Column("email", sa.TEXT(), nullable=True),
         sa.Column("phone", sa.TEXT(), nullable=True),
         sa.Column("user_handle", sa.LargeBinary(), nullable=False),
@@ -52,11 +74,14 @@ def upgrade() -> None:
         sa.Column("erased_at", postgresql.TIMESTAMP(timezone=True), nullable=True),
         sa.CheckConstraint("email IS NOT NULL OR phone IS NOT NULL OR erased_at IS NOT NULL", name=op.f("ck_account_identified")),
         sa.CheckConstraint("role IN ('superadmin', 'user')", name=op.f("ck_account_role")),
+        sa.CheckConstraint("division_id IS NULL OR tenant_id IS NOT NULL", name=op.f("ck_account_division")),
+        sa.ForeignKeyConstraint(["division_id", "tenant_id"], ["division.id", "division.tenant_id"], name="fk_account_division_tenant", ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenant.id"], name=op.f("fk_account_tenant_id_tenant"), ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_account")),
         sa.UniqueConstraint("id", "tenant_id", name=op.f("uq_account_id")),
     )
     op.create_index(op.f("ix_account_tenant_id"), "account", ["tenant_id"])
+    op.create_index("ix_account_division_tenant", "account", ["division_id", "tenant_id"])
     # A tenant_id of null is one more value: the accounts without a
     # tenant share no address.
     op.create_index("uq_account_email", "account", ["email", "tenant_id"], unique=True, postgresql_nulls_not_distinct=True, postgresql_where=sa.text("email IS NOT NULL"))
@@ -258,10 +283,11 @@ def upgrade() -> None:
     )
     op.create_index("ix_push_subscription_session_tenant", "push_subscription", ["session_id", "tenant_id"])
     op.create_index(op.f("ix_push_subscription_tenant_id"), "push_subscription", ["tenant_id"])
-    for table in ("account", "account_session", "held_address", "passkey", "password", "phone", "push_fid", "push_subscription", "recovery", "recovery_address", "recovery_code"):
+    for table in ("account", "account_session", "division", "held_address", "passkey", "password", "phone", "push_fid", "push_subscription", "recovery", "recovery_address", "recovery_code"):
         op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
         op.execute(f"CREATE POLICY tenant ON {table} USING ({TENANT})")
-    op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON tenant, account, account_session, held_address, passkey, password, phone, push_fid, push_subscription, recovery, recovery_address, recovery_code TO {ROLE}")
+    op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON tenant, division, account, account_session, held_address, passkey, password, phone, push_fid, push_subscription, recovery, recovery_address, recovery_code TO {ROLE}")
+    op.execute(f"GRANT SELECT, INSERT, DELETE ON role_permission TO {ROLE}")
 
 
 def downgrade() -> None:
@@ -282,6 +308,9 @@ def downgrade() -> None:
     op.drop_table("held_address")
     op.drop_index("uq_account_phone", table_name="account")
     op.drop_index("uq_account_email", table_name="account")
+    op.drop_index("ix_account_division_tenant", table_name="account")
     op.drop_index(op.f("ix_account_tenant_id"), table_name="account")
     op.drop_table("account")
+    op.drop_table("role_permission")
+    op.drop_table("division")
     op.drop_table("tenant")

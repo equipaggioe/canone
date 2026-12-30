@@ -18,13 +18,16 @@ from app.enums import EventLevel, SessionKind, TokenErrorCode
 from app.errors import (
     ACCOUNT_DISABLED,
     APPROVAL_PENDING,
+    DIVISION_DISABLED,
     TENANT_DISABLED,
     AppError,
     KeptError,
+    ProblemType,
     TokenRefusal,
 )
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
+from app.models.account.division import Division
 from app.models.account.tenant import Tenant
 from app.models.event.event_log import EventLog
 from app.services import channel, cleanup, events, scope
@@ -138,25 +141,31 @@ def check_enabled(account: Account) -> None:
         raise AppError(ACCOUNT_DISABLED)
 
 
-async def tenant_disabled(session: AsyncSession, account: Account) -> bool:
-    """Tell whether the tenant of the account is disabled."""
+async def shut(session: AsyncSession, account: Account) -> ProblemType | None:
+    """Return why its tenant or its division lets no one in, if so."""
     if account.tenant_id is None:
-        return False
-    tenant = await session.get_one(Tenant, account.tenant_id)
-    return tenant.disabled_at is not None
+        return None
+    if (await session.get_one(Tenant, account.tenant_id)).disabled_at is not None:
+        return TENANT_DISABLED
+    if account.division_id is None:
+        return None
+    if (await session.get_one(Division, account.division_id)).disabled_at is not None:
+        return DIVISION_DISABLED
+    return None
 
 
 async def admit(session: AsyncSession, account: Account) -> None:
     """Answer 403 to an account that opens no session.
 
     A disabled one, one that waits for its approval, and one of a
-    disabled tenant.
+    disabled tenant or division.
     """
     check_enabled(account)
     if account.approved_at is None:
         raise AppError(APPROVAL_PENDING)
-    if await tenant_disabled(session, account):
-        raise AppError(TENANT_DISABLED)
+    closed = await shut(session, account)
+    if closed is not None:
+        raise AppError(closed)
 
 
 async def open_web(
@@ -275,11 +284,12 @@ async def resolve(
     )
     async with scope.crossing(session):
         found = (await session.execute(query)).one_or_none()
+        closed = await shut(session, found[1]) if found is not None else None
     if found is None:
         return None
     row, account = found
     # A login that raced with the disabling may have left one.
-    if account.disabled_at is not None or await tenant_disabled(session, account):
+    if account.disabled_at is not None or closed is not None:
         return None
     now = datetime.now(UTC)
     if row.token_expires_at is not None and row.token_expires_at <= now:
@@ -321,7 +331,7 @@ async def refresh(session: AsyncSession, token: str, client: Client) -> Issued:
         raise refused
     assert account is not None
     await scope.of(session, account)
-    if account.disabled_at is not None or await tenant_disabled(session, account):
+    if account.disabled_at is not None or await shut(session, account) is not None:
         raise refused
     presented = digest(secret)
     if hmac.compare_digest(presented, row.secret_digest):

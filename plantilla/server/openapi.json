@@ -784,7 +784,7 @@
           "accounts"
         ],
         "summary": "Page",
-        "description": "Page the accounts, oldest first, by an exact email or phone.\n\nThe account of a tenant pages only those of its tenant.",
+        "description": "Page the accounts, oldest first, by an exact email or phone.\n\nThe account of a tenant pages only those of its tenant, and that of\na division, only those of its division.",
         "operationId": "accountsPage",
         "security": [
           {
@@ -864,6 +864,23 @@
                 }
               ],
               "title": "Tenantid"
+            }
+          },
+          {
+            "name": "divisionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Divisionid"
             }
           },
           {
@@ -1923,7 +1940,7 @@
           "auth"
         ],
         "summary": "Joinable",
-        "description": "Name the tenant of a link, to whoever joins it.",
+        "description": "Name the tenant of a link, and its division if it is of one.",
         "operationId": "authJoinable",
         "parameters": [
           {
@@ -1934,6 +1951,23 @@
               "type": "string",
               "format": "uuid",
               "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "divisionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Divisionid"
             }
           },
           {
@@ -3369,6 +3403,259 @@
         "description": "Keep how a message ended, or take an email that came.\n\nAn email.received fetches its message and passes it to\nreceived_mail.py; if that fails, the answer is not a 2xx and\nEquipaggio tries again.",
         "operationId": "messagesWebhook",
         "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/roles": {
+      "get": {
+        "tags": [
+          "roles"
+        ],
+        "summary": "Page",
+        "description": "Page the roles the caller gives: all, for a superadmin.",
+        "operationId": "rolesPage",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 50,
+              "title": "Pagesize"
+            }
+          },
+          {
+            "name": "pageToken",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Pagetoken"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RoleView_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/roles/{role}/permissions/{permission}": {
+      "put": {
+        "tags": [
+          "roles"
+        ],
+        "summary": "Give",
+        "description": "Give a permission to a role, in every tenant.",
+        "operationId": "rolesGive",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          {
+            "name": "permission",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "roles"
+        ],
+        "summary": "Take",
+        "description": "Take a permission from a role, in every tenant.",
+        "operationId": "rolesTake",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          {
+            "name": "permission",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
           {
             "name": "user-agent",
             "in": "header",
@@ -6299,6 +6586,18 @@
             ],
             "title": "Tenantid"
           },
+          "divisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divisionid"
+          },
           "email": {
             "anyOf": [
               {
@@ -6359,6 +6658,7 @@
         "required": [
           "id",
           "tenantId",
+          "divisionId",
           "email",
           "phone",
           "role",
@@ -6375,6 +6675,26 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "email": {
             "anyOf": [
@@ -6400,6 +6720,13 @@
           "role": {
             "$ref": "#/components/schemas/Role"
           },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -6420,14 +6747,17 @@
         "type": "object",
         "required": [
           "id",
+          "tenant",
+          "division",
           "email",
           "phone",
           "role",
+          "permissions",
           "createdAt",
           "password"
         ],
         "title": "AccountView",
-        "description": "The account of the session, and its authenticators."
+        "description": "The account of the session, and its authenticators.\n\npermissions are what its role may do now: a client shows by them,\nand never by the role, which a superadmin changes."
       },
       "Address": {
         "type": "string",
@@ -7154,6 +7484,18 @@
             "format": "uuid",
             "title": "Tenantid"
           },
+          "divisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divisionid"
+          },
           "code": {
             "type": "string",
             "pattern": "^[0-9]{6}$",
@@ -7236,6 +7578,18 @@
             "type": "string",
             "format": "uuid",
             "title": "Tenantid"
+          },
+          "divisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divisionid"
           }
         },
         "additionalProperties": false,
@@ -7244,7 +7598,7 @@
           "tenantId"
         ],
         "title": "JoinCode",
-        "description": "The address of one who joins a tenant by its link."
+        "description": "The address of one who joins a tenant or a division by a link."
       },
       "JoinData": {
         "properties": {},
@@ -7258,15 +7612,27 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "division": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Division"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "name"
+          "name",
+          "division"
         ],
         "title": "JoinTenant",
-        "description": "The tenant a link names, to tell whoever joins."
+        "description": "The tenant a link names, and its division if it is of one."
       },
       "LoggedEvent": {
         "properties": {
@@ -7552,6 +7918,28 @@
           "nextPageToken"
         ],
         "title": "Page[PasskeyView]"
+      },
+      "Page_RoleView_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoleView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextPageToken": {
+            "type": "string",
+            "title": "Nextpagetoken"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextPageToken"
+        ],
+        "title": "Page[RoleView]"
       },
       "Page_SessionView_": {
         "properties": {
@@ -8156,6 +8544,15 @@
         "title": "PasswordView",
         "description": "The password of the account: when it changed, and if disabled."
       },
+      "Permission": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "recover"
+        ],
+        "title": "Permission",
+        "description": "What a role may do: the permissions of this product.\n\napprove and recover are to the accounts of its tenant\n(autenticacion.md, «Tenants»). The product adds its own, and what\neach role starts with goes in methods.PERMISSIONS."
+      },
       "PhoneChange": {
         "properties": {
           "phone": {
@@ -8243,6 +8640,27 @@
         ],
         "title": "PhoneView",
         "description": "The phone of the account, as the authenticator of its code."
+      },
+      "PlaceView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PlaceView",
+        "description": "The tenant or the division of the account."
       },
       "PushKey": {
         "properties": {
@@ -8475,6 +8893,41 @@
         ],
         "title": "RoleSet",
         "description": "The role a superadmin gives another account."
+      },
+      "RoleView": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "division": {
+            "type": "boolean",
+            "title": "Division"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "assignable": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Assignable"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "division",
+          "permissions",
+          "assignable"
+        ],
+        "title": "RoleView",
+        "description": "A role the caller gives, with its permissions.\n\ndivision tells the role of a division from one of the whole tenant.\nassignable are the permissions a superadmin may give it."
       },
       "SessionKind": {
         "type": "string",

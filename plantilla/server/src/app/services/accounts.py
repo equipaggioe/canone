@@ -30,6 +30,7 @@ from app.services import (
     held_addresses,
     notices,
     recovery,
+    roles,
     sessions,
     sms,
     tenants,
@@ -91,16 +92,29 @@ def tenant_of(principal: Principal, tenant_id: UUID | None) -> UUID | None:
     return actor.tenant_id
 
 
+def division_of(principal: Principal, division_id: UUID | None) -> UUID | None:
+    """Return the division whose accounts a caller lists, if any.
+
+    Whoever is of a division lists only it: asking for another is a 403.
+    """
+    own = principal.account.division_id
+    if own is not None and division_id not in {None, own}:
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The account lists only its division")
+    return own or division_id
+
+
 async def listing(
     session: AsyncSession,
     filters: AccountFilter,
-    tenant_id: UUID | None,
+    within: tuple[UUID | None, UUID | None],
     after: tuple[datetime, UUID] | None,
 ) -> list[Account]:
     """Return a page of the accounts, oldest first, by address.
 
-    Of the tenant, if one came, and only those that wait if asked.
+    Within a tenant and a division, if one came, and only those that
+    wait if asked.
     """
+    tenant_id, division_id = within
     query = sa.select(Account).where(Account.erased_at.is_(None))
     if filters.email is not None:
         query = query.where(Account.email == filters.email)
@@ -108,6 +122,8 @@ async def listing(
         query = query.where(Account.phone == filters.phone)
     if tenant_id is not None:
         query = query.where(Account.tenant_id == tenant_id)
+    if division_id is not None:
+        query = query.where(Account.division_id == division_id)
     if filters.pending:
         query = query.where(Account.approved_at.is_(None))
     if after is not None:
@@ -136,19 +152,31 @@ async def managed(
 
     The superadmin acts on any. The account of a tenant needs the
     permission, and acts only on one of its tenant that its role
-    reaches: one of another tenant is a 404, as one that does not exist.
+    reaches: one of another tenant, or of another division for whoever
+    is of one, is a 404, as one that does not exist.
     """
     actor = principal.account
-    if not tenants.holds(actor, permission):
+    if permission not in await roles.of(session, actor):
         raise HTTPException(HTTPStatus.FORBIDDEN, f"The role has no {permission}")
     if actor.role == Role.SUPERADMIN:
         return await other(session, principal, account_id)
     found = await session.get(Account, account_id, with_for_update=True)
     if found is None or found.tenant_id != actor.tenant_id or found.erased_at is not None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
-    if not tenants.reaches(actor, found):
+    if actor.division_id not in {None, found.division_id}:
+        raise HTTPException(HTTPStatus.NOT_FOUND)
+    if not await roles.reaches(session, actor, found):
         raise HTTPException(HTTPStatus.FORBIDDEN, "The role does not reach the account")
     return found
+
+
+def check_fits(target: Account, role: Role) -> None:
+    """Answer 409 to a role of a division for whoever is of none.
+
+    And to one of the whole tenant for whoever is of a division.
+    """
+    if not roles.fits(role, target.division_id):
+        raise HTTPException(HTTPStatus.CONFLICT, "The role is not of the division of the account")
 
 
 async def approve(
@@ -160,8 +188,9 @@ async def approve(
     """
     if target.approved_at is not None:
         raise HTTPException(HTTPStatus.CONFLICT, "The account is approved")
-    if not tenants.grants(principal.account, role):
+    if not await roles.grants(session, principal.account, role):
         raise HTTPException(HTTPStatus.FORBIDDEN, "The caller does not give the role")
+    check_fits(target, role)
     previous, target.role = target.role, role
     target.approved_at = datetime.now(UTC)
     row = changed("authz_change", EventLevel.WARN, principal, client, target)
@@ -193,6 +222,8 @@ async def create(
         if (found.email, found.phone, found.role) != (body.email, body.phone, body.role):
             raise HTTPException(HTTPStatus.CONFLICT, "Another account has the ID")
         return found, False
+    if not roles.fits(body.role, None):
+        raise HTTPException(HTTPStatus.CONFLICT, "The role is of a division")
     kind = Address.EMAIL if body.email is not None else Address.PHONE
     column = Account.email if kind == Address.EMAIL else Account.phone
     await account.check_free(session, None, column == body.address)
@@ -219,15 +250,16 @@ async def set_role(
     """Give another account a role; it rules from its next request.
 
     The same role changes nothing. The account of a tenant gives only a
-    role it gives (tenants.grants).
+    role it gives (roles.gives).
     """
     if target.role == role:
         return
     if target.tenant_id is not None and role == Role.SUPERADMIN:
         raise HTTPException(HTTPStatus.CONFLICT, "The superadmin has no tenant")
     actor = principal.account
-    if actor.role != Role.SUPERADMIN and not tenants.grants(actor, role):
+    if actor.role != Role.SUPERADMIN and not await roles.grants(session, actor, role):
         raise HTTPException(HTTPStatus.FORBIDDEN, "The caller does not give the role")
+    check_fits(target, role)
     previous, target.role = target.role, role
     row = changed("authz_change", EventLevel.WARN, principal, client, target)
     row.details = {"from": previous.value, "to": role.value}
@@ -337,17 +369,22 @@ async def close_all(session: AsyncSession, principal: Principal, client: Client)
     admin_event(session, principal, client, "session_logout", ("account_session", None))
 
 
-def check_approves(principal: Principal) -> None:
-    """Require the permission of approving, which frees an address."""
-    if not tenants.holds(principal.account, Permission.APPROVE):
+async def check_approves(session: AsyncSession, principal: Principal) -> None:
+    """Require the permission of approving, which frees an address.
+
+    In the whole tenant: a held address does not say its division.
+    """
+    if Permission.APPROVE not in await roles.of(session, principal.account):
         raise HTTPException(HTTPStatus.FORBIDDEN, f"The role has no {Permission.APPROVE}")
+    if principal.account.division_id is not None:
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The account is of a division")
 
 
 async def find_held(
     session: AsyncSession, principal: Principal, search: HeldSearch
 ) -> HeldAddress:
     """Return the held address of the tenant of the caller, or 404."""
-    check_approves(principal)
+    await check_approves(session, principal)
     tenant_id = tenant_of(principal, search.tenant_id)
     found = await session.scalar(held_addresses.matching(tenant_id, search.address))
     if found is None:
@@ -362,7 +399,7 @@ async def free_held(
 
     One of another tenant is a 404, as one that does not exist.
     """
-    check_approves(principal)
+    await check_approves(session, principal)
     found = await session.get(HeldAddress, address_id, with_for_update=True)
     actor = principal.account
     if found is None or (actor.role != Role.SUPERADMIN and found.tenant_id != actor.tenant_id):

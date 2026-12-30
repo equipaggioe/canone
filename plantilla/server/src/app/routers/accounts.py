@@ -42,13 +42,16 @@ async def page(
 ) -> Page[AccountSummary]:
     """Page the accounts, oldest first, by an exact email or phone.
 
-    The account of a tenant pages only those of its tenant.
+    The account of a tenant pages only those of its tenant, and that of
+    a division, only those of its division.
     """
     tenant_id = accounts.tenant_of(principal, params.tenant_id)
+    division_id = accounts.division_of(principal, params.division_id)
     filters = {
         "email": params.email,
         "phone": params.phone,
         "tenant": str(tenant_id) if tenant_id else None,
+        "division": str(division_id) if division_id else None,
         "pending": params.pending,
     }
     after = (
@@ -56,7 +59,7 @@ async def page(
         if params.page_token
         else None
     )
-    rows = await accounts.listing(session, params, tenant_id, after)
+    rows = await accounts.listing(session, params, (tenant_id, division_id), after)
     full = len(rows) == params.page_size
     next_token = encode_token((rows[-1].created_at, rows[-1].id), filters) if full else ""
     return Page(

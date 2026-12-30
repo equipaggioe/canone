@@ -37,6 +37,7 @@ class AccountSummary(Schema):
 
     id: UUID
     tenant_id: UUID | None
+    division_id: UUID | None
     email: str | None
     phone: str | None
     role: Role
@@ -48,13 +49,15 @@ class AccountSummary(Schema):
 class AccountFilter(PageParams):
     """A page of the accounts, by an exact email or phone if given.
 
-    Those of a tenant, and only those that wait for their approval. The
-    account of a tenant sees only its own.
+    Those of a tenant or of a division, and only those that wait for
+    their approval. The account of a tenant sees only its own, and that
+    of a division, only its division.
     """
 
     email: Email | None = None
     phone: Phone | None = None
     tenant_id: UUID | None = None
+    division_id: UUID | None = None
     pending: bool = False
 
 

@@ -225,6 +225,7 @@ Estándar: la [autogeneración](../fuentes/alembic/autogenerate.rst) de Alembic.
 - `seeders/` lleva los datos que tiene que haber en todo entorno, producción incluida: catálogos, roles, listas. `mock_data/` lleva los datos de ejemplo, solo para una máquina en desarrollo.
 - Cada módulo trae funciones `async def seed_<nombre>(session: AsyncSession) -> None`. Corren en el orden de los nombres del módulo y de la función.
 - Un seeder es idempotente: escribe lo que falta y nunca duplica una fila, porque corre en cada despliegue, después de las migraciones.
+- Un seeder que escribe los valores iniciales de algo que después se cambia desde la app los escribe solo con la tabla vacía: un despliegue no deshace lo que alguien cambió.
 - Los datos no van en una migración: juntar el historial en una inicial los borraría.
 - `mock_data/` corre con `python -m app.tasks mock`, que `database.py seed --mock` lanza solo en una máquina en desarrollo ([despliegue.md](despliegue.md#postgresql)).
 
@@ -438,7 +439,7 @@ Contrato: [transversal.md](transversal.md#pagos).
 
 Estándares: el [*Authorization Cheat Sheet*](../fuentes/owasp/Authorization.md) de OWASP y [RFC 9110](../fuentes/rfc/rfc9110.txt).
 
-- Cada ruta declara quién la llama con una dependencia: `public`, o la de su permiso, marcada con `@access` de `dependencies.py`.
+- Cada ruta declara quién la llama con una dependencia: `public`, o la de su permiso, marcada con `@access` de `dependencies.py`. Qué permisos tiene cada rol, en un servidor con cuentas, está en [autenticacion.md](autenticacion.md#roles-y-permisos).
 - Una sola consulta, filtrada por el usuario, decide entre el 404 y el 403 de un recurso, y no confirma que exista uno ajeno.
 - Un recurso que no pertenece al usuario responde 404, como si no existiera; uno que el usuario ve pero sobre el que no puede hacer esa acción responde 403 ([RFC 9110 §15.5.4](../fuentes/rfc/rfc9110.txt) y [§15.5.5](../fuentes/rfc/rfc9110.txt)).
 - Un `PUT` que crea con el uuid del cliente el id de un recurso de otro usuario choca con su clave primaria y responde 404, sin tocar ese recurso: `rows.of_another` distingue ese choque del de una restricción única, que responde 409. Ese 404 y el 201 de un id libre sí distinguen que el id ajeno existe; se acepta, porque un uuid v4 tiene 122 bits al azar y nadie lo adivina.

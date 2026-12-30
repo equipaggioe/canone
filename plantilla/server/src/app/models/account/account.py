@@ -22,6 +22,16 @@ class Account(Base):
     __tablename__ = "account"
     __table_args__ = (
         sa.CheckConstraint("email IS NOT NULL OR phone IS NOT NULL OR erased_at IS NOT NULL", name="identified"),
+        # Without a tenant its key would check nothing.
+        sa.CheckConstraint("division_id IS NULL OR tenant_id IS NOT NULL", name="division"),
+        # The division is of the tenant of the account.
+        sa.ForeignKeyConstraint(
+            ["division_id", "tenant_id"],
+            ["division.id", "division.tenant_id"],
+            ondelete="RESTRICT",
+            name="fk_account_division_tenant",
+        ),
+        sa.Index("ix_account_division_tenant", "division_id", "tenant_id"),
         # What a row of the account points to, with its tenant.
         sa.UniqueConstraint("id", "tenant_id"),
         sa.Index(
@@ -46,6 +56,8 @@ class Account(Base):
     # Null for a superadmin, another account of the platform, and every
     # account of a product without tenants.
     tenant_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("tenant.id", ondelete="RESTRICT"), index=True)
+    # Null for whoever is of the whole tenant.
+    division_id: Mapped[UUID | None]
     # Kept in lowercase, as the server receives it.
     email: Mapped[str | None]
     # A + and digits only.

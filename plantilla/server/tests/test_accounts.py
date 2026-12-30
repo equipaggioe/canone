@@ -234,6 +234,7 @@ async def test_superadmin_finds_the_accounts(
     assert set(first["items"][0]) == {
         "id",
         "tenantId",
+        "divisionId",
         "email",
         "phone",
         "role",

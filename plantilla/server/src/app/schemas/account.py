@@ -3,7 +3,7 @@
 from ipaddress import IPv4Address, IPv6Address
 from uuid import UUID
 
-from app.enums import Address, Credential, Role, SessionKind
+from app.enums import Address, Credential, Permission, Role, SessionKind
 from app.schemas.auth import Code, Email, PasskeyName, PasskeyRegistration, Phone
 from app.schemas.base import InputSchema, Schema, Timestamp
 
@@ -39,13 +39,27 @@ class PhoneView(Schema):
     disabled_at: Timestamp | None
 
 
-class AccountView(Schema):
-    """The account of the session, and its authenticators."""
+class PlaceView(Schema):
+    """The tenant or the division of the account."""
 
     id: UUID
+    name: str
+
+
+class AccountView(Schema):
+    """The account of the session, and its authenticators.
+
+    permissions are what its role may do now: a client shows by them,
+    and never by the role, which a superadmin changes.
+    """
+
+    id: UUID
+    tenant: PlaceView | None
+    division: PlaceView | None
     email: str | None
     phone: PhoneView | None
     role: Role
+    permissions: list[Permission]
     created_at: Timestamp
     password: PasswordView | None
 

@@ -9,6 +9,7 @@ from app import errors, methods
 from app.enums import Method
 from app.main import api_router
 from app.methods import OPEN_REGISTRATION
+from app.services import roles
 from tests.authenticator import Authenticator
 
 
@@ -100,7 +101,7 @@ def test_a_user_has_only_methods_of_the_product() -> None:
     assert methods.USER_METHODS <= methods.METHODS
 
 
-def test_an_open_role_has_no_permission() -> None:
-    """Whoever joins without an approval manages nothing."""
-    for role in methods.OPEN_ROLES:
-        assert methods.PERMISSIONS[role] == frozenset()
+def test_a_role_starts_only_with_what_it_may_be_given() -> None:
+    """An open role with nothing; one of a division, within it."""
+    for role, permissions in methods.PERMISSIONS.items():
+        assert permissions <= roles.assignable(role), role

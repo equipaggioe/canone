@@ -1,4 +1,4 @@
-"""The tenants, the accounts of each, and what a role does in its own.
+"""The tenants, and the accounts of an address in each.
 
 autenticacion.md, «Tenants». A product without tenants has none: each
 account has a tenant_id of null, and none of this applies to it.
@@ -12,8 +12,7 @@ import sqlalchemy as sa
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import methods
-from app.enums import EventLevel, Permission, Role
+from app.enums import EventLevel
 from app.errors import TENANT_REQUIRED, AppError
 from app.models.account.account import Account
 from app.models.account.account_session import AccountSession
@@ -79,43 +78,6 @@ async def name_of(session: AsyncSession, tenant_id: UUID | None) -> str:
     if tenant_id is None:
         return ""
     return (await session.get_one(Tenant, tenant_id)).name
-
-
-def permissions(role: Role) -> frozenset[str]:
-    """Return the permissions of a role that is not the superadmin."""
-    return frozenset(methods.PERMISSIONS.get(role, frozenset()))
-
-
-def holds(account: Account, permission: Permission) -> bool:
-    """Tell whether the account has the permission in its tenant.
-
-    The superadmin has it in every tenant.
-    """
-    return account.role == Role.SUPERADMIN or permission in permissions(account.role)
-
-
-def grants(account: Account, role: Role) -> bool:
-    """Tell whether the account gives the role to one of a tenant.
-
-    A role gives only the roles whose permissions it has; nobody gives
-    the superadmin, who has no tenant.
-    """
-    if role == Role.SUPERADMIN:
-        return False
-    return account.role == Role.SUPERADMIN or permissions(role) <= permissions(account.role)
-
-
-def reaches(actor: Account, target: Account) -> bool:
-    """Tell whether actor acts on target: of its tenant, in its role.
-
-    The superadmin reaches every account but its own.
-    """
-    if actor.id == target.id:
-        return False
-    if actor.role == Role.SUPERADMIN:
-        return True
-    same = target.tenant_id is not None and target.tenant_id == actor.tenant_id
-    return same and grants(actor, target.role)
 
 
 def admin_event(principal: Principal, client: Client, what: str, tenant: Tenant) -> EventLog:

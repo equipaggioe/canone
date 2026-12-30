@@ -22,16 +22,20 @@ from app.errors import (
     AppError,
 )
 from app.models.account.account import Account
+from app.models.account.division import Division
 from app.models.account.password import Password
+from app.models.account.tenant import Tenant
 from app.schemas.auth import Identifier, Join, JoinCode, OpenJoin, Registration
 from app.services import (
     attestation,
     authenticators,
     codes,
+    divisions,
     events,
     held_addresses,
     limits,
     passwords,
+    roles,
     scope,
     sms,
     tenants,
@@ -119,19 +123,29 @@ async def send_code(
 
 
 def joining(body: JoinCode) -> str:
-    """Name the code of one who joins a tenant: tenant and address."""
-    return f"{body.tenant_id}:{body.address}"
+    """Name the code of one who joins: the link and the address."""
+    return f"{body.tenant_id}:{body.division_id}:{body.address}"
+
+
+async def linked(
+    session: AsyncSession, tenant_id: UUID, division_id: UUID | None
+) -> tuple[Tenant, Division | None]:
+    """Return the tenant and the division a link names, or a 404.
+
+    One that does not exist, or is disabled, takes no one.
+    """
+    tenant = await tenants.joinable(session, tenant_id)
+    if division_id is None:
+        return tenant, None
+    return tenant, await divisions.joinable(session, tenant_id, division_id)
 
 
 async def send_join_code(
     session: AsyncSession, body: JoinCode, client: Client, language: str, host: str
 ) -> UUID:
-    """Send the code of one who joins a tenant by its link.
-
-    A tenant that does not exist, or is disabled, is a 404.
-    """
+    """Send the code of one who joins by a link (linked)."""
     await check_open(client)
-    await tenants.joinable(session, body.tenant_id)
+    await linked(session, body.tenant_id, body.division_id)
     await check_new(session, body, client, body.tenant_id)
     return await deliver(JOIN, body, client, (joining(body), language, host))
 
@@ -260,12 +274,20 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
 
     It waits for the approval of the tenant, with the role user: whoever
     approves gives the role. One of OPEN_ROLES is born approved, with
-    it. The passkey is checked first.
+    it. The link of a division leaves it in that division. The passkey
+    is checked first.
     """
     given = body.role if isinstance(body, OpenJoin) else None
     account_role = given or Role.USER
     await check_open(client)
-    tenant = await tenants.joinable(session, body.tenant_id)
+    tenant, _ = await linked(session, body.tenant_id, body.division_id)
+    if not roles.fits(account_role, body.division_id):
+        error = {
+            "loc": ("body", "role"),
+            "msg": "The role is not of this link",
+            "type": "value_error",
+        }
+        raise RequestValidationError([error])
     created = None
     check_offered(body, account_role)
     if body.credential is not None:
@@ -279,6 +301,7 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
     await scope.tenant(session, tenant.id)
     account = Account(
         tenant_id=tenant.id,
+        division_id=body.division_id,
         email=body.email,
         phone=body.phone,
         role=account_role,
@@ -292,6 +315,7 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
         # The ORM takes a null as no value, and writes the default.
         account.approved_at = None
     details = events.changes("account", {"identifier": body.address, "role": account_role})
+    division = str(body.division_id) if body.division_id is not None else None
     session.add(
         events.event(
             "user_created",
@@ -302,7 +326,7 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
             target_id=str(account.id),
             ip_address=client.ip_address,
             user_agent=client.user_agent,
-            details={**details, "tenant": str(tenant.id)},
+            details={**details, "tenant": str(tenant.id), "division": division},
         )
     )
     await equip(session, account, body, (created, client))

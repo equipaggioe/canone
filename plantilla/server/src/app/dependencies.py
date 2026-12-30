@@ -1,7 +1,7 @@
 """Dependencies shared by the routers."""
 
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Annotated
@@ -17,7 +17,7 @@ from app.config import VERSION, settings
 from app.database import SessionFactory
 from app.enums import EventLevel, Permission, Role, SessionKind
 from app.errors import CLIENT_OUTDATED, REAUTHENTICATION_REQUIRED, AppError, KeptError
-from app.services import channel, events, messages, scope, sessions, tenants
+from app.services import channel, events, messages, roles, scope, sessions
 from app.services.sessions import Client, Principal
 
 
@@ -248,17 +248,17 @@ ActingSuperadminDep = Annotated[Principal, Depends(reauthenticated_superadmin)]
 
 
 @access
-async def manager(request: Request, principal: PrincipalDep, caller: ClientDep) -> Principal:
+async def manager(
+    request: Request, session: SessionDep, principal: PrincipalDep, caller: ClientDep
+) -> Principal:
     """Require a superadmin, or one with a permission in its tenant.
 
     autenticacion.md, «Tenants»: each route checks then the permission
     it needs, and that the account reaches the other.
     """
     account = principal.account
-    holds = account.tenant_id is not None and any(
-        tenants.holds(account, permission) for permission in Permission
-    )
-    if account.role != Role.SUPERADMIN and not holds:
+    managing = {Permission.APPROVE, Permission.RECOVER} & await roles.of(session, account)
+    if account.role != Role.SUPERADMIN and (account.tenant_id is None or not managing):
         await refuse(request, principal, caller, "The account manages no accounts")
     return principal
 
@@ -274,3 +274,22 @@ async def reauthenticated_manager(principal: ManagerDep) -> Principal:
 
 # Each change on another account asks a fresh authentication.
 ActingManagerDep = Annotated[Principal, Depends(reauthenticated_manager)]
+
+
+def permitted(permission: Permission) -> Callable[..., Awaitable[Principal]]:
+    """Make the dependency of a route of the product: a permission.
+
+    autenticacion.md, «Roles y permisos»: a route asks for a permission
+    and never for a role. The superadmin has them all.
+    """
+
+    @access
+    async def holder(
+        request: Request, session: SessionDep, principal: PrincipalDep, caller: ClientDep
+    ) -> Principal:
+        """Require the permission; an account without it gets 403."""
+        if permission not in await roles.of(session, principal.account):
+            await refuse(request, principal, caller, f"The role has no {permission}")
+        return principal
+
+    return holder

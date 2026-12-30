@@ -1,11 +1,11 @@
 """Registering, refreshing, signing out, and what methods share."""
 
 from http import HTTPStatus
-from typing import Any
+from typing import Annotated, Any
 from urllib.parse import parse_qsl
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.dependencies import ClientDep, PrincipalDep, SessionDep, public
@@ -25,7 +25,7 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.messages import MessageView
-from app.services import authorization, recovery, registration, sessions, tenants
+from app.services import authorization, recovery, registration, sessions
 from app.services.sessions import Client, Principal
 from app.translations import language
 
@@ -193,9 +193,14 @@ async def register_code(
 
 
 @router.get("/join/{tenant_id}", dependencies=[Depends(public)])
-async def joinable(tenant_id: UUID, session: SessionDep) -> JoinTenant:
-    """Name the tenant of a link, to whoever joins it."""
-    return JoinTenant(name=(await tenants.joinable(session, tenant_id)).name)
+async def joinable(
+    tenant_id: UUID,
+    session: SessionDep,
+    division_id: Annotated[UUID | None, Query(alias="divisionId")] = None,
+) -> JoinTenant:
+    """Name the tenant of a link, and its division if it is of one."""
+    tenant, division = await registration.linked(session, tenant_id, division_id)
+    return JoinTenant(name=tenant.name, division=division.name if division else None)
 
 
 @router.post("/join/code", status_code=HTTPStatus.ACCEPTED, dependencies=[Depends(public)])

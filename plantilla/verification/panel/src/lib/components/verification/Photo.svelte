@@ -51,7 +51,7 @@
 	{:else if open}
 		<img
 			class="w-full rounded-lg"
-			src={`/api/verifications/${id}/photos/${photo.id}`}
+			src={`/api/verifications/${id}/files/${photo.id}`}
 			alt={label}
 			onerror={() => (broken = true)}
 		/>

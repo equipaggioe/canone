@@ -545,7 +545,7 @@ Opcional: lo lleva el servidor con cuentas que comprueba quién es una persona, 
 - `PUT /api/verifications/{id}/submission` la envía, y responde 409 si falta una foto. Lo enviado no cambia. `GET /api/verifications/current` responde a la persona su última verificación, con lo que falta, y la aprobada que vale.
 - Una cuenta manda a lo sumo 60 imágenes por hora.
 - Decide quien tiene el permiso `verify`, sobre la gente de su tenant, o de su división si es de una, y nunca sobre sí mismo. Ve solo lo enviado: `GET /api/verifications`, paginadas, primero la que más espera, con `status` y `accountId` como filtros, y `GET /api/verifications/{id}`, con sus fotos.
-- Cada foto que ve quien decide, por `GET /api/verifications/{id}/photos/{fileId}`, deja `sensitive_read`.
+- Cada foto que ve quien decide, por `GET /api/verifications/{id}/files/{fileId}`, deja `sensitive_read`.
 - `PUT /api/verifications/{id}/decision` lleva el `submittedAt` que se leyó: si la verificación cambió desde entonces, o ya decidió otra persona, responde 409. Aprobar dice cómo se comprobó, por las fotos, en persona o por videollamada; rechazar dice por qué, y devolver, además, qué fotos repetir.
 - La tarea `verifications`, cada día, borra las fotos de las que pasaron `KEPT` desde su último cambio, aprobadas o no. La decisión queda sin sus fotos, la que nunca se decidió se borra entera, y la que espera las conserva.
 - Las verificaciones se borran con la cuenta. Un repositorio cuyo `erasing` deja la fila de la cuenta las borra ahí.

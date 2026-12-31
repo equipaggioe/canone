@@ -62,7 +62,7 @@ async function serve(page: Page): Promise<Api> {
 		// /api/verifications/{id}/{part}/{file}
 		const [, part, file] = new URL(route.request().url()).pathname.split('/').slice(3);
 		if (part === undefined) return route.fulfill({ json: api.detail });
-		if (part === 'photos') {
+		if (part === 'files') {
 			api.read.push(file ?? '');
 			return route.fulfill({ contentType: 'image/png', body: pixel });
 		}
@@ -128,7 +128,7 @@ test('a photo is asked for only when it is opened', async ({ page }) => {
 
 test('a photo that does not open says so', async ({ page }) => {
 	await serve(page);
-	await page.route('**/photos/photo-face', (route) => route.fulfill({ status: 404 }));
+	await page.route('**/files/photo-face', (route) => route.fulfill({ status: 404 }));
 	await page.goto(`${root}/${id}`);
 	await page.getByRole('button', { name: 'Ver la foto Cara' }).click();
 	await expect(page.getByRole('alert')).toContainText('no se pudo abrir');

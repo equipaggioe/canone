@@ -177,7 +177,7 @@ async def get(
     )
 
 
-@router.get("/verifications/{verification_id}/photos/{file_id}", response_class=FileResponse)
+@router.get("/verifications/{verification_id}/files/{file_id}", response_class=FileResponse)
 async def photo(
     verification_id: UUID, file_id: UUID, session: SessionDep, caller: DeciderDep
 ) -> FileResponse:

@@ -280,6 +280,9 @@ async def test_the_approved_one_holds_while_another_waits(
     """A rejection does not take it back; its expiry does."""
     first = await submit(client, ana)
     await decide(client, boss, first, APPROVAL)
+    # Both rows take the now() of the one transaction of the test.
+    old = datetime.now(UTC) - timedelta(days=1)
+    await session.execute(sa.update(Verification).values(created_at=old))
     second = await submit(client, ana)
     await decide(client, boss, second, {"outcome": "rejected", "reason": "Vencida."})
     seen = await current(client, ana)
@@ -322,7 +325,7 @@ async def test_only_whoever_verifies_decides_and_never_on_itself(
     _, person = await open_account()
     _, clerk = await open_account()
     url = await submit(client, person)
-    for path in ("/api/verifications", url, f"{url}/photos/{uuid4()}"):
+    for path in ("/api/verifications", url, f"{url}/files/{uuid4()}"):
         assert (await client.get(path, headers=clerk)).status_code == 403
         assert (await client.get(path)).status_code == 401
     session.add(RolePermission(role=Role.USER, permission=Permission.VERIFY))
@@ -346,12 +349,12 @@ async def test_a_photo_is_given_to_whoever_decides_and_logged(
     """The photo of another verification is a 404."""
     url = await submit(client, ana)
     [first, *_] = (await client.get(url, headers=boss)).json()["photos"]
-    given = await client.get(f"{url}/photos/{first['id']}", headers=boss)
+    given = await client.get(f"{url}/files/{first['id']}", headers=boss)
     assert (given.status_code, given.headers["content-type"]) == (200, "image/png")
     assert given.headers["content-disposition"].startswith("attachment")
     read = sa.select(EventLog.target_id).where(EventLog.action == "sensitive_read")
     assert (await session.scalars(read)).all() == [first["id"]]
-    assert (await client.get(f"{url}/photos/{uuid4()}", headers=boss)).status_code == 404
+    assert (await client.get(f"{url}/files/{uuid4()}", headers=boss)).status_code == 404
 
 
 async def test_a_tenant_and_a_division_decide_only_on_their_people(

@@ -5230,7 +5230,7 @@
         }
       }
     },
-    "/api/verifications/{verification_id}/photos/{file_id}": {
+    "/api/verifications/{verification_id}/files/{file_id}": {
       "get": {
         "tags": [
           "verifications"

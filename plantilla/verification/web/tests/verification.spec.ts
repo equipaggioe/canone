@@ -16,7 +16,7 @@ const at = '2026-12-30T10:00:00Z';
 // permission, and the second argument gives it.
 test.use({
 	launchOptions: {
-		args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
+		args: ['--use-fake-device-for-media-stream=device-count=2', '--use-fake-ui-for-media-stream']
 	}
 });
 
@@ -206,6 +206,30 @@ test('the camera turns off when the person leaves the page', async ({ page }) =>
 	await page.getByRole('link', { name: 'Volver a la lista' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verifica tu identidad');
 	expect(await page.evaluate(() => Reflect.get(window, 'track').readyState)).toBe('ended');
+});
+
+test('a document is taken with the camera that focuses', async ({ page }) => {
+	// A phone with two cameras at its back, which gives first the one with a fixed focus.
+	await page.addInitScript(() => {
+		const facingMode = ['environment'];
+		InputDeviceInfo.prototype.getCapabilities = function () {
+			return this.kind === 'videoinput' ? { facingMode } : {};
+		};
+		let fixed: string | undefined;
+		MediaStreamTrack.prototype.getCapabilities = function () {
+			fixed ??= this.getSettings().deviceId;
+			const focusMode = this.getSettings().deviceId === fixed ? ['manual'] : ['continuous'];
+			return { facingMode, focusMode } as MediaTrackCapabilities;
+		};
+	});
+	await serve(page, verification());
+	await page.goto(`${root}/photos/id_front`);
+	await expect(page.getByRole('button', { name: 'Tomar la foto' })).toBeVisible();
+	const modes = await page.locator('video').evaluate((video: HTMLVideoElement) => {
+		const [track] = (video.srcObject as MediaStream).getVideoTracks();
+		return Reflect.get(track?.getCapabilities() ?? {}, 'focusMode');
+	});
+	expect(modes).toEqual(['continuous']);
 });
 
 for (const [error, text] of [

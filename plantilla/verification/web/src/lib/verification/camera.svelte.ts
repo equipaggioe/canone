@@ -18,6 +18,53 @@ const reasons = new Map<string, CameraStatus>([
 	['AbortError', 'busy']
 ]);
 
+// The largest a camera has, up to 4K: a document is read.
+const size: MediaTrackConstraints = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+
+function stop(stream: MediaStream): void {
+	stream.getTracks().forEach((track) => track.stop());
+}
+
+/** Whether a camera focuses by itself, or its browser does not tell. */
+function focuses(stream: MediaStream): boolean {
+	const modes: unknown = stream
+		.getVideoTracks()
+		.map((track) => Reflect.get(track.getCapabilities(), 'focusMode'))
+		.at(0);
+	return !Array.isArray(modes) || modes.includes('continuous');
+}
+
+/** The other cameras that look away from the person. */
+async function others(stream: MediaStream): Promise<string[]> {
+	const used = stream.getVideoTracks().map((track) => track.getSettings().deviceId);
+	return (await navigator.mediaDevices.enumerateDevices())
+		.filter((device) => device instanceof InputDeviceInfo)
+		.filter((device) => device.getCapabilities().facingMode?.includes('environment'))
+		.map((device) => device.deviceId)
+		.filter((id) => !used.includes(id));
+}
+
+/**
+ * Opens a camera. A phone with several at its back may give the wide one, which has a fixed focus
+ * and blurs a document held near: another one that focuses goes instead (sveltekit.md,
+ * «Verificación»). A phone opens one at a time, so each closes before the next.
+ */
+async function open(facing: Facing): Promise<MediaStream> {
+	const ask = (video: MediaTrackConstraints) =>
+		navigator.mediaDevices.getUserMedia({ audio: false, video: { ...video, ...size } });
+	// A laptop has one camera, and facingMode without exact takes it.
+	const first = await ask({ facingMode: facing });
+	const ids = facing === 'user' || focuses(first) ? [] : await others(first);
+	if (ids.length === 0) return first;
+	stop(first);
+	for (const id of ids) {
+		const other = await ask({ deviceId: { exact: id } });
+		if (focuses(other)) return other;
+		stop(other);
+	}
+	return ask({ facingMode: facing });
+}
+
 /** The camera of the device, in a <video> of the page. */
 export class Camera {
 	status = $state<CameraStatus>('opening');
@@ -68,15 +115,9 @@ export class Camera {
 			return;
 		}
 		try {
-			const stream = await navigator.mediaDevices.getUserMedia({
-				audio: false,
-				// The largest it has, up to 4K: a document is read. A laptop has one camera, and
-				// facingMode without exact takes it.
-				video: { facingMode: facing, width: { ideal: 3840 }, height: { ideal: 2160 } }
-			});
-			const stop = () => stream.getTracks().forEach((track) => track.stop());
-			if (closing.aborted) return stop();
-			closing.addEventListener('abort', stop);
+			const stream = await open(facing);
+			if (closing.aborted) return stop(stream);
+			closing.addEventListener('abort', () => stop(stream));
 			// The camera was unplugged, or the person took the permission back.
 			for (const track of stream.getTracks()) {
 				track.addEventListener('ended', () => (this.status = 'failed'));

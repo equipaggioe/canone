@@ -15,8 +15,9 @@ y «Verificación» de [fastapi.md](../plataformas/fastapi.md#verificación), qu
 La web y el panel están en `plantilla/verification/`, con «Verificación» de
 [sveltekit.md](../plataformas/sveltekit.md#verificación). [verification.sh](../scripts/infra/verification.sh) arma con ellos un
 producto mínimo y lo prueba entero, con la cámara simulada de Chromium: la persona toma sus fotos, el operador pide una
-otra vez y aprueba. Con `serve`, lo deja corriendo y dice en qué dirección, para probarlo a mano. No se probó con una
-cámara real. Faltan Flutter y su app de prueba.
+otra vez y aprueba. Con `serve`, lo deja corriendo y dice en qué dirección, para probarlo a mano. Se probó con Chrome en un
+Galaxy S10e: abre la cámara que enfoca, guarda el documento a 2000 × 1333 px, de unos 500 KB, y manda las tres fotos.
+Faltan una identificación real, un iPhone, Flutter y su app de prueba.
 
 Leído en el código de cada repositorio antes de construirlo:
 
@@ -102,8 +103,8 @@ Ningún producto cambia con esto: cada uno lo adopta cuando su dueño lo decida.
 
 ## Sin verificar
 
-- Que `getUserMedia` dé detalle suficiente para leer una identificación, en Android y en iPhone, y que el teléfono elija la
-  cámara trasera que enfoca de cerca.
+- Que `getUserMedia` dé detalle suficiente para leer una identificación, en Android y en iPhone: en Android está medido el tamaño,
+  y no la lectura. En iPhone, que Safari dé la cámara trasera que enfoca de cerca.
 - Qué tamaño de foto hace falta: la web guarda hasta 2000 px por lado, con calidad 90. Se mide con documentos reales.
 - El job `verification` de `infra.yml`: corre el mismo script que se corrió en la máquina de pruebas, y no corrió todavía en
   GitHub.

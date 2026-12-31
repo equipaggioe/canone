@@ -73,6 +73,7 @@ ss -ltnH | grep -qF 10.77.0.1:19532
 systemctl is-active --quiet demo-peers.path
 test -e /etc/nftables.d/central.nft
 grep -qxF "ReadWritePaths=$peers" /etc/systemd/system/demo.service.d/central.conf
+grep -qxF SocketBindDeny=udp:51820 /etc/systemd/system/coturn.service.d/demo.conf
 
 step "A second run keeps the key"
 run --central > /dev/null
@@ -162,6 +163,7 @@ for path in /etc/wireguard/central.conf /etc/nftables.d/central.nft /usr/local/l
     /usr/local/lib/demo/journal-days /etc/systemd/system/demo-journal-days.timer \
     /etc/systemd/system/systemd-journal-remote.socket.d/demo.conf \
     /etc/systemd/system/systemd-journal-remote.service.d/demo.conf \
+    /etc/systemd/system/coturn.service.d/demo.conf \
     /etc/tmpfiles.d/demo-central.conf /etc/systemd/system/demo-peers.path "$peers"; do
     if [ -e "$path" ]; then echo "$path is still there"; exit 1; fi
 done

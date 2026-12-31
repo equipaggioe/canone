@@ -362,3 +362,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0356](0356-vs-code-recibe-la-carpeta-del-entorno-de-python.md) | VS Code recibe la carpeta del entorno de Python, y no su ejecutable | `equipo.md` |
 | [0358](0358-el-usuario-de-una-credencial-de-turn-lleva-una-parte-al-azar.md) | El usuario de una credencial de TURN lleva una parte al azar | Con llamadas, en el servidor |
 | [0357](0357-cada-pieza-puede-tener-sus-propios-colores.md) | Cada pieza puede tener sus propios colores | «Tema» de `transversal.md` |
+| [0359](0359-coturn-no-toma-el-puerto-del-tunel-del-registro-central.md) | coturn no toma el puerto del túnel del registro central | «Coturn» de `despliegue.md`, `install.py` y `uninstall.py` |

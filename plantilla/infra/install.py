@@ -123,6 +123,7 @@ CENTRAL = {
     "journal-remote.conf": f"{UNITS}/systemd-journal-remote.service.d/PRODUCTO.conf",
     "central-tmpfiles.conf": "/etc/tmpfiles.d/PRODUCTO-central.conf",
     "central-server.conf": f"{UNITS}/PRODUCTO.service.d/central.conf",
+    "central-coturn.conf": f"{UNITS}/coturn.service.d/PRODUCTO.conf",
     "peers": "/usr/local/lib/PRODUCTO/peers",
     "journal-days": "/usr/local/lib/PRODUCTO/journal-days",
 }

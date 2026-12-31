@@ -47,6 +47,7 @@ FILES = (
     f"{UNITS}/systemd-journal-upload.service.d/PRODUCTO.conf",
     f"{UNITS}/systemd-journal-remote.socket.d/PRODUCTO.conf",
     f"{UNITS}/systemd-journal-remote.service.d/PRODUCTO.conf",
+    f"{UNITS}/coturn.service.d/PRODUCTO.conf",
     "/etc/tmpfiles.d/PRODUCTO-central.conf",
     "/etc/sysusers.d/PRODUCTO-stats.conf",
     "/etc/tmpfiles.d/PRODUCTO-stats.conf",

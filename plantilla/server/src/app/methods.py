@@ -3,6 +3,8 @@
 autenticacion.md: each repository chooses them, any of them.
 """
 
+from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.enums import Method, Permission, Role
@@ -79,6 +81,20 @@ class InviteData(InputSchema):
     autenticacion.md, «Invitaciones»: the invitation keeps it until the
     person accepts.
     """
+
+
+async def inviting(
+    session: AsyncSession,
+    within: tuple[UUID | None, UUID | None],
+    role: Role,
+    data: InviteData,
+) -> None:
+    """Refuse what whoever invites wrote, if the product does not take it.
+
+    Before the invitation exists, with its tenant and its division: what
+    a schema cannot tell, as a number that another person has.
+    """
+    del session, within, role, data
 
 
 class AcceptData(InputSchema):

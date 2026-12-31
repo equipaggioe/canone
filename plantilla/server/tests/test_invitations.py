@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import sqlalchemy as sa
+from fastapi import HTTPException
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -372,6 +373,33 @@ async def test_the_product_keeps_what_whoever_invited_wrote(
     new = await invited(session)
     assert new is not None
     assert kept == [(new.id, shop.id, methods.InviteData.model_validate(INVITE_DATA))]
+
+
+async def test_the_product_refuses_what_whoever_invites_wrote(
+    client: AsyncClient,
+    session: AsyncSession,
+    shop: Tenant,
+    sent: list[httpx.Request],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """What methods.inviting refuses leaves no invitation."""
+    asked: list[tuple[tuple[UUID | None, UUID | None], Role]] = []
+
+    async def inviting(
+        _: AsyncSession,
+        within: tuple[UUID | None, UUID | None],
+        role: Role,
+        __: methods.InviteData,
+    ) -> None:
+        asked.append((within, role))
+        raise HTTPException(HTTPStatus.CONFLICT)
+
+    monkeypatch.setattr(methods, "inviting", inviting)
+    refused = await invite(client, await opened(session, shop))
+    assert refused.status_code == HTTPStatus.CONFLICT
+    assert asked == [((shop.id, None), Role.USER)]
+    assert not sent
+    assert await session.scalar(sa.select(Invitation.id)) is None
 
 
 @needs_sms

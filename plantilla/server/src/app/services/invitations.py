@@ -153,6 +153,7 @@ async def create(
         return found, False
     await check_role(session, principal, body.role, (tenant_id, division_id))
     await check_free(session, tenant_id, body.email, body.phone)
+    await methods.inviting(session, (tenant_id, division_id), body.role, body.data)
     token = secrets.token_urlsafe(32)
     # The ID, or the address, may be of one the caller does not see.
     query = (

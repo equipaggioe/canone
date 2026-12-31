@@ -210,11 +210,12 @@ Una invitación da de alta a una persona concreta: quien invita ya la aprobó, y
 - La página del enlace manda el token a `POST /api/auth/invitation`, que responde quién invita, la dirección y el rol. Un enlace que venció, se anuló, se usó, se reemplazó o está bloqueado, o de un tenant o una división deshabilitados, responde 404.
 - La persona acepta por `POST /api/auth/invitation/cookie` en la web o `/token` en una app, con su primer autenticador, como el registro, y queda con la sesión abierta. No escribe un código ni su dirección: el enlace que le llegó la verifica. La cuenta nace aprobada, con el tenant, la división y el rol de la invitación.
 - El repositorio declara en `methods.py` los datos que escribe quien invita, `InviteData`, y lo que escribe la persona al aceptar, `AcceptData`. `matches` compara los dos, para que quien recibió el enlace por error no entre, y `accepted` guarda los primeros en la tabla del repositorio, en la transacción que crea la cuenta. Un producto que no compara nada los deja como en la plantilla.
+- `inviting`, de `methods.py`, rechaza al invitar los datos que el producto no toma, como un número que ya tiene otra persona: no queda invitación ni sale el mensaje.
 - Una respuesta que `matches` no acepta responde 400 de tipo `invitation-mismatch`, y la quinta bloquea la invitación hasta que se manda otra vez.
 - El token es de 256 bits.
 - El token es aleatorio, y deja de valer al usarse ([ASVS 5.0 §6.4.1](../fuentes/owasp/ASVS_V6_Authentication.md)).
 
-Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/invitation.py`, `schemas/invitations.py`, `routers/invitations.py`, `services/invitations.py`, `accept` de `services/registration.py`, `INVITATION_PAGE`, `InviteData`, `AcceptData`, `matches` y `accepted` de `methods.py`, `tests/test_invitations.py` y, en `tests/conftest.py`, `INVITE_DATA` y `ACCEPT_DATA`, con lo que `test_invitations.py` escribe en los campos de las dos.
+Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/invitation.py`, `schemas/invitations.py`, `routers/invitations.py`, `services/invitations.py`, `accept` de `services/registration.py`, `INVITATION_PAGE`, `InviteData`, `inviting`, `AcceptData`, `matches` y `accepted` de `methods.py`, `tests/test_invitations.py` y, en `tests/conftest.py`, `INVITE_DATA` y `ACCEPT_DATA`, con lo que `test_invitations.py` escribe en los campos de las dos.
 
 ## Passkeys
 
@@ -680,6 +681,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Invitaciones | «Invita quien» | Quien es de una división invita solo a ella, y ve y anula solo las suyas | `test_whoever_is_of_a_division_invites_only_to_it` |
 | Invitaciones | «Invita quien», «`PUT /api/invitations/{id}`» | Invita solo quien tiene `approve` y volvió a autenticarse, a su tenant y con un rol que da | `test_only_whoever_approves_invites` |
 | Invitaciones | «El repositorio declara» | `accepted` recibe lo que escribió quien invitó, con la cuenta en su tenant | `test_the_product_keeps_what_whoever_invited_wrote` |
+| Invitaciones | «`inviting`, de `methods.py`» | Lo que el producto rechaza no deja invitación ni manda el mensaje | `test_the_product_refuses_what_whoever_invites_wrote` |
 | Divisiones | «El enlace de una división» | La cuenta queda en la división del enlace, su código no vale con otro, y la ve quien aprueba en ella | `test_the_link_of_a_division_leaves_the_account_in_it` |
 | Divisiones | «El enlace de una división» | El enlace de una división deshabilitada, de otro tenant o que no existe responde 404 | `test_a_link_takes_no_division_of_another_tenant_nor_a_disabled_one` |
 | Divisiones | «Una cuenta de una división con `approve`» | Quien es de una división ve y maneja solo a la gente de ella | `test_whoever_is_of_a_division_manages_only_its_people` |

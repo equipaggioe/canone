@@ -37,5 +37,5 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends systemd-container ntfs-3g "linux-modules-extra-$(uname -r)"
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends systemd-container ntfs-3g
       - run: sudo sh scripts/infra/equipo.sh "$PWD" /mnt

@@ -356,4 +356,5 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0350](0350-un-equipo-con-nixos-importa-las-herramientas-de-canone.md) | Un equipo con NixOS importa las herramientas de Canone | `equipo.md` y `setup.nix` |
 | [0351](0351-una-invitacion-crea-la-cuenta-cuando-la-persona-acepta.md) | Una invitación crea la cuenta cuando la persona acepta | Con cuentas |
 | [0352](0352-setup-ps1-instala-todo-y-suma-vs-code.md) | `setup.ps1` instala todo sin nombrar cada herramienta, y suma VS Code | `equipo.md` y `setup.ps1` |
+| [0353](0353-la-verificacion-de-identidad-es-un-modulo-comun-y-cada-producto-declara-lo-suyo-en-verified-py.md) | La verificación de identidad es un módulo común, y cada producto declara lo suyo en `verified.py` | Con cuentas |
 | [0354](0354-setup-sh-agrega-las-herramientas-a-un-nixos-sin-tocar-su-configuracion.md) | `setup.sh` agrega las herramientas a un NixOS sin tocar su configuración | `equipo.md`, `setup.sh` y `setup.nix` |

@@ -20,6 +20,7 @@ dependencies = [
   "py-vapid==1.9.6",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.3",
+  "python-multipart==0.0.34",
   "pywebpush==2.5.0",
   "sqlalchemy[asyncio]==2.1.9",
   "starlette==1.10.0",
@@ -113,7 +114,8 @@ testpaths = ["tests"]
 known_first_party = ["app"]
 
 [tool.deptry.per_rule_ignores]
-# SQLAlchemy loads asyncpg from the database URL, and the unit of the server runs uvicorn.
-DEP002 = ["asyncpg", "uvicorn"]
+# SQLAlchemy loads asyncpg from the database URL, FastAPI reads the forms with python-multipart,
+# and the unit of the server runs uvicorn.
+DEP002 = ["asyncpg", "python-multipart", "uvicorn"]
 # models/base.py imports geoalchemy2 only where it is installed.
 DEP001 = ["geoalchemy2"]

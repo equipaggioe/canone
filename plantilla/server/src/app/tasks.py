@@ -13,7 +13,17 @@ from opentelemetry import trace
 
 from app import tracing
 from app.database import SessionFactory, engine, migrate, mock
-from app.services import codes, contact, events, files, recovery, scope, sessions, web_push
+from app.services import (
+    codes,
+    contact,
+    events,
+    files,
+    recovery,
+    scope,
+    sessions,
+    verifications,
+    web_push,
+)
 
 logger = logging.getLogger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -32,6 +42,13 @@ async def contact_notices() -> None:
         await contact.hourly(session)
 
 
+async def old_verifications() -> None:
+    """Delete the photos of the verifications past their time."""
+    async with SessionFactory() as session:
+        await scope.platform(session)
+        await verifications.purge(session)
+
+
 TASKS: dict[str, Callable[[], Awaitable[None]]] = {
     "contact": contact_notices,
     "migrate": migrate,
@@ -39,6 +56,7 @@ TASKS: dict[str, Callable[[], Awaitable[None]]] = {
     "purge": purge,
     "recover": recovery.apply_due,
     "sweep": files.sweep,
+    "verifications": old_verifications,
 }
 
 
@@ -57,7 +75,11 @@ async def reset_passkeys(argument: str) -> None:
 # server runs by hand, with the address of an account.
 COMMANDS: dict[str, Callable[[str], Awaitable[None]]] = {"reset-passkeys": reset_passkeys}
 # fastapi.md: the calendar of each other task, as OnCalendar=.
-TIMERS: dict[str, str] = {"contact": "hourly", "recover": "minutely"}
+TIMERS: dict[str, str] = {
+    "contact": "hourly",
+    "recover": "minutely",
+    "verifications": "daily",
+}
 # fastapi.md: each worker, with the seconds between its rounds.
 WORKERS: dict[str, float] = {}
 

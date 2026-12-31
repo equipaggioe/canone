@@ -31,7 +31,9 @@ DIVISION_ROLES: frozenset[Role] = frozenset()
 # autenticacion.md, «Divisiones»: the permissions that hold within a
 # division. Any other reaches the whole tenant, and no role of a
 # division takes it.
-DIVISION_PERMISSIONS: frozenset[Permission] = frozenset({Permission.APPROVE, Permission.RECOVER})
+DIVISION_PERMISSIONS: frozenset[Permission] = frozenset(
+    {Permission.APPROVE, Permission.RECOVER, Permission.VERIFY}
+)
 
 # autenticacion.md, «Tenants»: the roles that join a tenant by its link
 # and sign in without an approval, as its customers, and a division, if

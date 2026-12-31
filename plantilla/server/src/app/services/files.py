@@ -19,6 +19,11 @@ from app.models.base import Base
 
 # Lets an upload that has not committed its row yet finish.
 MARGIN_SECONDS = 3600
+# postgres.md, «Aislamiento por tenant»: the sweep reads the rows of
+# every tenant. Without RLS nothing reads it.
+ACROSS = sa.text(
+    "SELECT set_config('app.tenant_id', 'none', true), set_config('app.scope', 'platform', true)"
+)
 
 
 def folder() -> Path:
@@ -105,6 +110,7 @@ async def known_names(names: list[str]) -> set[str]:
     """Return the names that are the id of a row in some _file table."""
     known: set[str] = set()
     async with SessionFactory() as session:
+        await session.execute(ACROSS)
         for table in file_tables():
             column = table.c.id
             query = sa.select(sa.cast(column, sa.Text())).where(

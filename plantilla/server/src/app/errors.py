@@ -137,6 +137,12 @@ MESSAGE_NOT_SENT = ProblemType(
     HTTPStatus.SERVICE_UNAVAILABLE,
     "Try again in a few minutes: the server could not send the email or the SMS.",
 )
+IMAGE_REJECTED = ProblemType(
+    "image-rejected",
+    "Image rejected",
+    HTTPStatus.UNPROCESSABLE_CONTENT,
+    "Send a JPEG, PNG or WebP image, whole and within the size limit.",
+)
 TYPES = {
     problem.name: problem
     for problem in (
@@ -156,6 +162,7 @@ TYPES = {
         ADDRESS_HELD,
         INVITATION_MISMATCH,
         MESSAGE_NOT_SENT,
+        IMAGE_REJECTED,
     )
 }
 

@@ -43,12 +43,36 @@ class Permission(StrEnum):
     """What a role may do: the permissions of this product.
 
     approve and recover are to the accounts of its tenant
-    (autenticacion.md, «Tenants»). The product adds its own, and what
+    (autenticacion.md, «Tenants»), and verify decides who a person is
+    (fastapi.md, «Verificación»). The product adds its own, and what
     each role starts with goes in methods.PERMISSIONS.
     """
 
     APPROVE = "approve"
     RECOVER = "recover"
+    VERIFY = "verify"
+
+
+class IdentityDocument(StrEnum):
+    """A document that says who a person is, and may be asked for.
+
+    fastapi.md, «Verificación»: the product adds its own.
+    """
+
+    NATIONAL_ID = "national_id"
+    PASSPORT = "passport"
+
+
+class IdentityPhoto(StrEnum):
+    """A photo that a verification may ask for: a side, or the face.
+
+    fastapi.md, «Verificación»: the product adds its own.
+    """
+
+    ID_FRONT = "id_front"
+    ID_BACK = "id_back"
+    PASSPORT = "passport"
+    FACE = "face"
 
 
 class Method(StrEnum):

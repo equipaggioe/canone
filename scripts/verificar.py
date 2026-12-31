@@ -254,6 +254,7 @@ CUENTAS = [
 # Lo demás de plantilla/server/, que cada repositorio completa.
 COMPLETABLES = [
     Path("server/alembic/versions/82f87036a005_accounts.py"),
+    Path("server/alembic/versions/4f1c9d27be60_verification.py"),
     Path("server/alembic/versions/8701682cc865_contact.py"),
     Path("server/alembic/versions/d34c1b992b0b_event_log.py"),
     Path("server/openapi.json"),
@@ -277,6 +278,7 @@ COMPLETABLES = [
     Path("server/src/app/services/health.py"),
     Path("server/src/app/services/received_mail.py"),
     Path("server/src/app/services/transport.py"),
+    Path("server/src/app/services/verified.py"),
     Path("server/src/app/tasks.py"),
     Path("server/tests/conftest.py"),
     Path("server/tests/test_health.py"),
@@ -299,6 +301,22 @@ CONTACTO = [
     Path("server/src/app/services/contact.py"),
     Path("server/tests/test_contact.py"),
 ]
+
+# plataformas/fastapi.md, «Verificación»: los de un servidor que la adopta, el que tiene
+# routers/verifications.py.
+VERIFICACION = [
+    Path("server/src/app/models/stored.py"),
+    Path("server/src/app/models/verification/__init__.py"),
+    Path("server/src/app/models/verification/verification.py"),
+    Path("server/src/app/models/verification/verification_file.py"),
+    Path("server/src/app/routers/verifications.py"),
+    Path("server/src/app/schemas/verifications.py"),
+    Path("server/src/app/services/uploads.py"),
+    Path("server/src/app/services/verifications.py"),
+    Path("server/tests/test_uploads.py"),
+    Path("server/tests/test_verifications.py"),
+]
+VERIFICADOS = Path("server/src/app/services/verified.py")
 
 # plataformas/flet.md, «Código por SMS»: la extensión de Flet que lee el código del SMS.
 SMS = [
@@ -571,6 +589,8 @@ def lugar(canonico: Path, nombre: str) -> tuple[str, str]:
     rel = canonico.relative_to(PLANTILLA)
     if rel in CONTACTO:
         return "fastapi.md", "Contacto"
+    if rel in VERIFICACION:
+        return "fastapi.md", "Verificación"
     if rel in OSCURO:
         return "transversal.md", "Mapas"
     ruta = rel.as_posix()
@@ -671,6 +691,16 @@ def catalogos(repo: Path) -> list[str]:
 
 
 
+def verificados(repo: Path) -> list[str]:
+    """Comprueba que el repositorio haya declarado qué pide y cuánto guarda las fotos (fastapi.md, «Verificación»)."""
+    propio = repo / VERIFICADOS
+    if not propio.is_file():
+        return [Falla("Verificación", f"plataformas/fastapi.md: falta {VERIFICADOS.as_posix()}")]
+    if propio.read_text(encoding="utf-8") == (PLANTILLA / VERIFICADOS).read_text(encoding="utf-8"):
+        return [Falla("Verificación", f"plataformas/fastapi.md: {VERIFICADOS.as_posix()} es el de la plantilla")]
+    return []
+
+
 # stack.md, «Versiones»: una tecnología lleva la misma versión en todas las piezas. Una fila que se
 # repite en otro bloque lleva la misma versión, salvo la que dice «en lugar de».
 def repetidas() -> list[str]:
@@ -696,7 +726,7 @@ def repetidas() -> list[str]:
 
 def sin_clasificar() -> list[str]:
     """Los archivos de plantilla/server/ que ninguna lista nombra: nadie compararía su copia."""
-    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES, *OSCURO, *CONTACTO)}
+    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES, *OSCURO, *CONTACTO, *VERIFICACION)}
     hallados = {rel for rel in listar(PLANTILLA) if rel.startswith("server/") and (PLANTILLA / rel).is_file()}
     return [f"plantilla/README.md: plantilla/{rel} no está en ninguna lista de verificar.py" for rel in sorted(hallados - listados)] + [
         f"plantilla/README.md: verificar.py nombra plantilla/{rel}, que no existe" for rel in sorted(listados - hallados)
@@ -1909,6 +1939,10 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
     if (repo / "server/src/app/routers/contact.py").exists():
         pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in CONTACTO)
 
+    # fastapi.md, «Verificación»: en el servidor que la adopta.
+    if (repo / "server/src/app/routers/verifications.py").exists():
+        pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in VERIFICACION)
+
     # transversal.md, «Mapas»: el estilo oscuro, en el servidor que lo entrega.
     for rel in OSCURO:
         if (repo / rel).exists():
@@ -2031,6 +2065,8 @@ def revisar(repo: Path) -> list[str]:
         fallas.extend(comparar(repo / nombre, canonico, nombre))
     if (repo / "server/src/app/models/account").is_dir():
         fallas.extend(catalogos(repo))
+    if (repo / "server/src/app/routers/verifications.py").exists():
+        fallas.extend(verificados(repo))
 
     fallas.extend(piezas_java(repo))
     if "flutter.md" in paginas:
@@ -2696,6 +2732,7 @@ def pruebas_plantilla() -> dict[str, Path]:
 CONDICIONES = {
     ("autenticacion.md", "Passkeys"): passkey_en_web,
     ("fastapi.md", "Contacto"): lambda repo: (repo / "server/src/app/routers/contact.py").exists(),
+    ("fastapi.md", "Verificación"): lambda repo: (repo / "server/src/app/routers/verifications.py").exists(),
     ("fastapi.md", "Idiomas"): lambda repo: (repo / "server/src/app/models/account").is_dir(),
     ("flutter.md", "Web"): lambda repo: any((pubspec.parent / "web").is_dir() for pubspec in repo.glob("*/pubspec.yaml")),
     ("transversal.md", "Mapas"): lambda repo: any((repo / rel).exists() for rel in OSCURO),
@@ -2765,6 +2802,8 @@ class Revisor:
                     return SIN_COMPROBAR, f"{copia}, con {nombre}, no es el de la plantilla"
             elif archivo.relative_to(PLANTILLA) in CONTACTO:
                 return NO_APLICA, "el repositorio no adoptó el contacto"
+            elif archivo.relative_to(PLANTILLA) in VERIFICACION:
+                return NO_APLICA, "el repositorio no adoptó la verificación"
             elif not self.tiene(nombre):
                 return SIN_COMPROBAR, f"el repositorio no tiene {nombre}"
         return SIGUE, ""

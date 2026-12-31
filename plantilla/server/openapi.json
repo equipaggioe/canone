@@ -4606,6 +4606,800 @@
         }
       }
     },
+    "/api/verification-documents": {
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Documents",
+        "description": "List the documents the product takes from each country.",
+        "operationId": "verificationsDocuments",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CountryDocuments"
+                  },
+                  "title": "Response Verificationsdocuments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/current": {
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Current",
+        "description": "Give the last verification of the person, and the one valid.",
+        "operationId": "verificationsCurrent",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnVerifications"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{verification_id}": {
+      "put": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Put",
+        "description": "Start a verification, or change the document of one not sent.",
+        "operationId": "verificationsPut",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Verification Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnVerification"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The verification, already started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnVerification"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Get",
+        "description": "Give a verification to whoever decides, with its photos.",
+        "operationId": "verificationsGet",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Verification Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{verification_id}/photos/{photo}": {
+      "put": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Add Photo",
+        "description": "Send a photo, in place of the previous one.",
+        "operationId": "verificationsAddPhoto",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Verification Id"
+            }
+          },
+          {
+            "name": "photo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IdentityPhoto"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_verificationsAddPhoto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{verification_id}/submission": {
+      "put": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Submit",
+        "description": "Send the verification to whoever decides.",
+        "operationId": "verificationsSubmit",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Verification Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications": {
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Page",
+        "description": "Page the verifications sent, the one that waits longest first.",
+        "operationId": "verificationsPage",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 50,
+              "title": "Pagesize"
+            }
+          },
+          {
+            "name": "pageToken",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Pagetoken"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VerificationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accountid"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_VerificationSummary_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{verification_id}/photos/{file_id}": {
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Photo",
+        "description": "Give a photo to whoever decides.",
+        "operationId": "verificationsPhoto",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Verification Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{verification_id}/decision": {
+      "put": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Decide",
+        "description": "Approve or reject a verification, or ask for photos again.",
+        "operationId": "verificationsDecide",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Verification Id"
+            }
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/passkey/options": {
       "post": {
         "tags": [
@@ -7422,6 +8216,20 @@
         "title": "AuthenticatorSelection",
         "description": "A discoverable passkey, and UV preferred."
       },
+      "Body_verificationsAddPhoto": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_verificationsAddPhoto"
+      },
       "ContactAddressOut": {
         "properties": {
           "address": {
@@ -7676,6 +8484,29 @@
         "title": "ContactRequestOut",
         "description": "A request in the list: who, when, and who wrote last."
       },
+      "CountryDocuments": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentPhotos"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "country",
+          "documents"
+        ],
+        "title": "CountryDocuments",
+        "description": "The documents the product takes from a country."
+      },
       "Credential": {
         "type": "string",
         "enum": [
@@ -7739,6 +8570,80 @@
         ],
         "title": "CredentialParameters",
         "description": "An algorithm that the server accepts, by its COSE number."
+      },
+      "DecisionPut": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/VerificationOutcome"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submittedat"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerificationMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityPhoto"
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Photos",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "submittedAt"
+        ],
+        "title": "DecisionPut",
+        "description": "The decision, on the verification as whoever decides read it."
+      },
+      "DocumentPhotos": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/IdentityDocument"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityPhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document",
+          "photos"
+        ],
+        "title": "DocumentPhotos",
+        "description": "A document the product takes, and the photos it asks for."
       },
       "EmailChange": {
         "properties": {
@@ -7968,6 +8873,26 @@
         "type": "object",
         "title": "Identifier",
         "description": "Either the email or the phone of an account."
+      },
+      "IdentityDocument": {
+        "type": "string",
+        "enum": [
+          "national_id",
+          "passport"
+        ],
+        "title": "IdentityDocument",
+        "description": "A document that says who a person is, and may be asked for.\n\nfastapi.md, «Verificación»: the product adds its own."
+      },
+      "IdentityPhoto": {
+        "type": "string",
+        "enum": [
+          "id_front",
+          "id_back",
+          "passport",
+          "face"
+        ],
+        "title": "IdentityPhoto",
+        "description": "A photo that a verification may ask for: a side, or the face.\n\nfastapi.md, «Verificación»: the product adds its own."
       },
       "InvitationSummary": {
         "properties": {
@@ -8572,6 +9497,132 @@
         "title": "NoticeChannel",
         "description": "By what the notice goes; without a row, by email."
       },
+      "OwnVerification": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "document": {
+            "$ref": "#/components/schemas/IdentityDocument"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submittedat"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedat"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityPhoto"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "country",
+          "document",
+          "status",
+          "reason",
+          "createdAt",
+          "submittedAt",
+          "decidedAt",
+          "expiresAt",
+          "missing"
+        ],
+        "title": "OwnVerification",
+        "description": "A verification, as its person sees it."
+      },
+      "OwnVerifications": {
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnVerification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnVerification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latest",
+          "approved"
+        ],
+        "title": "OwnVerifications",
+        "description": "The last verification of the person, and the one that holds."
+      },
       "Page_AccountSummary_": {
         "properties": {
           "items": {
@@ -8769,6 +9820,28 @@
           "nextPageToken"
         ],
         "title": "Page[TenantView]"
+      },
+      "Page_VerificationSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextPageToken": {
+            "type": "string",
+            "title": "Nextpagetoken"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextPageToken"
+        ],
+        "title": "Page[VerificationSummary]"
       },
       "PasskeyCreationOptions": {
         "properties": {
@@ -9333,10 +10406,11 @@
         "type": "string",
         "enum": [
           "approve",
-          "recover"
+          "recover",
+          "verify"
         ],
         "title": "Permission",
-        "description": "What a role may do: the permissions of this product.\n\napprove and recover are to the accounts of its tenant\n(autenticacion.md, «Tenants»). The product adds its own, and what\neach role starts with goes in methods.PERMISSIONS."
+        "description": "What a role may do: the permissions of this product.\n\napprove and recover are to the accounts of its tenant\n(autenticacion.md, «Tenants»), and verify decides who a person is\n(fastapi.md, «Verificación»). The product adds its own, and what\neach role starts with goes in methods.PERMISSIONS."
       },
       "PhoneChange": {
         "properties": {
@@ -10052,6 +11126,290 @@
         ],
         "title": "UserEntity",
         "description": "The account of a registration: its handle, no display name."
+      },
+      "VerificationDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Accountid"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "document": {
+            "$ref": "#/components/schemas/IdentityDocument"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submittedat"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedat"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice"
+          },
+          "consentedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Consentedat"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedby"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerificationMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationPhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "accountId",
+          "country",
+          "document",
+          "status",
+          "submittedAt",
+          "decidedAt",
+          "expiresAt",
+          "notice",
+          "consentedAt",
+          "decidedBy",
+          "method",
+          "reason",
+          "photos"
+        ],
+        "title": "VerificationDetail",
+        "description": "A verification with its photos, and how it was decided."
+      },
+      "VerificationMethod": {
+        "type": "string",
+        "enum": [
+          "photos",
+          "in_person",
+          "video_call"
+        ],
+        "title": "VerificationMethod",
+        "description": "How whoever decided checked the person."
+      },
+      "VerificationOutcome": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "rejected",
+          "returned"
+        ],
+        "title": "VerificationOutcome",
+        "description": "What may be decided on a verification."
+      },
+      "VerificationPhoto": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/IdentityPhoto"
+          },
+          "refused": {
+            "type": "boolean",
+            "title": "Refused"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "photo",
+          "refused",
+          "createdAt"
+        ],
+        "title": "VerificationPhoto",
+        "description": "A photo that came, and whether it has to be sent again."
+      },
+      "VerificationPut": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country"
+          },
+          "document": {
+            "$ref": "#/components/schemas/IdentityDocument"
+          },
+          "notice": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Notice"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "country",
+          "document",
+          "notice",
+          "consent"
+        ],
+        "title": "VerificationPut",
+        "description": "The document the person picks, and the consent to its use."
+      },
+      "VerificationStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "submitted",
+          "returned",
+          "approved",
+          "rejected"
+        ],
+        "title": "VerificationStatus",
+        "description": "Where a verification is (fastapi.md, «Verificación»)."
+      },
+      "VerificationSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Accountid"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "document": {
+            "$ref": "#/components/schemas/IdentityDocument"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submittedat"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedat"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "accountId",
+          "country",
+          "document",
+          "status",
+          "submittedAt",
+          "decidedAt",
+          "expiresAt"
+        ],
+        "title": "VerificationSummary",
+        "description": "A verification in the list of whoever decides."
       },
       "FieldError": {
         "description": "One invalid field or parameter, open to new members.",

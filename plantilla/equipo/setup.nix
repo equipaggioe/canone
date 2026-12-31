@@ -145,6 +145,11 @@ let
         ];
       };
 
+  # Without the keys of Debian, it installs packages whose signature nobody checked.
+  debootstrap = pkgs.writeShellScriptBin "debootstrap" ''
+    exec ${lib.getExe pkgs.debootstrap} --keyring=${pkgs.debian-archive-keyring}/share/keyrings/debian-archive-keyring.gpg "$@"
+  '';
+
   equipo = pkgs.writeShellApplication {
     name = "canone-equipo";
     runtimeInputs = with pkgs; [
@@ -340,6 +345,8 @@ in
 
     environment.systemPackages = [
       equipo
+      # A Debian in systemd-nspawn is here what WSL is on Windows: the runner and the tests go in it.
+      debootstrap
       # What flutter runs.
       pkgs.unzip
       pkgs.which

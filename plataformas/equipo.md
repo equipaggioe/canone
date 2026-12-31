@@ -29,6 +29,7 @@ Plantilla: [plantilla/equipo/](../plantilla/equipo/), con `setup.ps1`, para Wind
 - El SDK de Android y Flutter escriben en su propia carpeta, así que son archivos de la cuenta y no del sistema: los baja `canone-equipo.service`, al aplicar la configuración y al arrancar, si no están en la versión de Canone.
 - Git, OpenSSH, VS Code, Python, PostgreSQL y PostGIS son los de NixOS, estos tres en la serie de [stack.md](../stack.md). Lo demás es el archivo que publica cada proyecto, con su SHA-256.
 - `nix-ld` está encendido, con las bibliotecas que piden Qt, Chromium y el emulador: lo que baja un proyecto está compilado para cualquier Linux, y sin él no abre en NixOS.
+- `debootstrap` va siempre, con las llaves de Debian: el runner y la máquina de pruebas van en un Debian de `systemd-nspawn`, que en Windows es una distro de WSL.
 - uv usa el Python que él baja, no el de NixOS: los paquetes de PyPI con partes compiladas no cargan en el de NixOS.
 
 ## Cumplimiento

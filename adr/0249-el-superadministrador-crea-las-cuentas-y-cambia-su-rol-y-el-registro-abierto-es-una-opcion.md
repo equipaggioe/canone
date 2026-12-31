@@ -3,7 +3,8 @@
 - **Estado:** Aceptada el 2026-11-26 por el desarrollador: que el superadministrador cree la cuenta y
   el titular la tome con el código de recuperación, que cambie el rol de otra cuenta, y que el
   registro sin invitación siga posible en otros productos. Los puntos marcados *(propuesta)* se
-  eligieron al construirla, sin preguntar.
+  eligieron al construirla, sin preguntar. Los puntos 1, 2 y 6, y del 7 el aviso `account_created`,
+  los reemplaza el [ADR-0351](0351-una-invitacion-crea-la-cuenta-cuando-la-persona-acepta.md)
 - **Fecha:** 2026-11-26
 - **Alcance:** `autenticacion.md` y `plantilla/server/`
 

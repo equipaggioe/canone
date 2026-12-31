@@ -287,7 +287,8 @@ async def set_address(
     """Give an account an email or a phone that its holder has.
 
     The holder goes on with the code of the recovery: a superadmin
-    takes it only at the address another superadmin set.
+    takes it only at the address another superadmin set. The sessions
+    end: the address before may be of somebody else.
     """
     kind, value = address
     column = Account.email if kind == Address.EMAIL else Account.phone
@@ -307,7 +308,10 @@ async def set_address(
     row.details = events.changes("account", {kind.value: value})
     session.add(row)
     admin_event(session, principal, client, "user_updated", ("account", str(target.id)))
+    # Before its sessions end: their devices hear it too.
     await notices.notify(session, target, notice, previous=previous)
+    closed = AccountSession.account_id == target.id
+    await sessions.close_where(session, closed, client, "address_changed")
 
 
 async def close_sessions(

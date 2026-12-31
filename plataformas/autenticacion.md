@@ -198,7 +198,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/divisio
 
 Estándar: el capítulo [V6 *Authentication*](../fuentes/owasp/ASVS_V6_Authentication.md) de ASVS 5.0.
 
-Una invitación da de alta a una persona concreta: quien invita ya la aprobó, y la cuenta nace cuando ella acepta.
+Una invitación da de alta a una persona concreta: quien invita ya la aprobó, y la cuenta nace cuando ella acepta ([ADR-0351](../adr/0351-una-invitacion-crea-la-cuenta-cuando-la-persona-acepta.md)).
 
 - Invita quien puede aprobar: una cuenta de un tenant con `approve`, a su tenant, o solo a su [división](#divisiones) si es de una, y con un rol que da ([Roles y permisos](#roles-y-permisos)); y un superadministrador, a cualquier tenant o sin tenant. Otro superadministrador se invita sin tenant.
 - `PUT /api/invitations/{id}` crea la invitación, con el correo o el teléfono de la persona, su rol y lo que pide el producto en `data`, después de volver a autenticarse, y manda el enlace. Repetida responde 200 con la misma y no manda nada. Un id de otra invitación, o una dirección que ya tiene una cuenta o una invitación en ese tenant, responden 409.
@@ -380,7 +380,7 @@ Estándares: [NIST SP 800-63B-4](../fuentes/nist/sp800-63b-4.txt) y el capítulo
 - El superadministrador cambia el rol de otra cuenta por `PUT /api/accounts/{id}/role`. El rol nuevo rige desde la petición siguiente, el cambio va al registro de eventos como `authz_change`, con el rol anterior y el nuevo, y la cuenta recibe un aviso. El mismo rol no cambia nada.
 - El superadministrador ve las cuentas en `GET /api/accounts`, de la más vieja a la más nueva, cada una con su correo, su teléfono, su rol, su creación y cuándo se deshabilitó, y la busca con `email` o `phone` exactos.
 - El superadministrador deshabilita otra cuenta por `POST /api/accounts/{id}/disable`, la vuelve a habilitar por `POST /api/accounts/{id}/enable` y la borra por `DELETE /api/accounts/{id}`.
-- El superadministrador le pone a otra cuenta un correo por `PUT /api/accounts/{id}/email`, o un teléfono por `PUT /api/accounts/{id}/phone`, sin código: lo verifica el de [Recuperación](#recuperación).
+- El superadministrador le pone a otra cuenta un correo por `PUT /api/accounts/{id}/email`, o un teléfono por `PUT /api/accounts/{id}/phone`, sin código: lo verifica el de [Recuperación](#recuperación). Cierra las sesiones de esa cuenta: la dirección anterior puede ser de otra persona.
 - El superadministrador cierra las sesiones de otra cuenta por `DELETE /api/accounts/{id}/sessions`, y las de todas menos la que llama, por `DELETE /api/accounts/sessions`.
 - Sobre su propia cuenta, las rutas de `/api/accounts/{id}` y `DELETE /api/account` le responden 403 al superadministrador.
 - Una cuenta sin `role` `superadmin` ni un permiso de [Tenants](#tenants) recibe 403 en `/api/accounts`.
@@ -421,7 +421,7 @@ Estándar: el [*Multi-Tenant Application Security Cheat Sheet*](../fuentes/owasp
 - Hacer superadministrador una cuenta de un tenant responde 409: el superadministrador no tiene tenant.
 - El enlace es uno por tenant, y uno por cada [división](#divisiones), sirve para cualquiera y no vence: lo que filtra al personal es la aprobación. Lleva solo el tenant y la división.
 - Al primer administrador de un tenant nuevo lo invita un superadministrador, o se da de alta con el mismo enlace y lo aprueba un superadministrador.
-- Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant por `PUT /api/accounts/{id}/email` o `/phone`, que es recuperarla, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse y con aviso a la dirección vieja.
+- Una cuenta de un tenant con `recover` cambia el correo o el teléfono de otra cuenta de su tenant por `PUT /api/accounts/{id}/email` o `/phone`, que es recuperarla, como el superadministrador: solo de quien alcanza su rol, después de volver a autenticarse, con aviso a la dirección vieja y cerrando las sesiones de la cuenta.
 - `reset-passkeys` nombra una dirección de varios tenants con el id de su tenant delante: `python -m app.tasks reset-passkeys <tenant>/<correo o teléfono>`.
 
 Plantilla: de [plantilla/server/](../plantilla/server/), `models/account/tenant.py`, `schemas/tenants.py`, `routers/tenants.py`, `services/tenants.py`, `manager` de `dependencies.py`, `OPEN_ROLES`, `JoinData`, `OpenJoinData` y `joined` de `methods.py`, `services/scope.py`, `tests/test_tenants.py` y, en `tests/conftest.py`, `JOIN_DATA` y `OPEN_JOIN_DATA`, con lo que las pruebas escriben en los campos de `JoinData` y de `OpenJoinData`.
@@ -619,7 +619,7 @@ Plantilla: de [plantilla/server/](../plantilla/server/), `handshake` de `depende
 | Cuentas | «Pedir o presentar» | Pedir o presentar el código de recuperación de una cuenta deshabilitada responde 403 de tipo `account-disabled` | `test_disabled_account_recovers_nothing` |
 | Cuentas | «Pedir o presentar» | Pedir o presentar el código por SMS de una cuenta deshabilitada responde 403 de tipo `account-disabled` | `test_disabled_account_gets_no_code_to_sign_in` |
 | Superadministrador | «El superadministrador deshabilita» | El superadministrador borra otra cuenta, con aviso a todas las direcciones | `test_superadmin_deletes_another_account` |
-| Superadministrador | «El superadministrador le» | El superadministrador le pone a otra cuenta un correo o un teléfono sin código, el viejo recibe un aviso, y uno de otra cuenta responde 409 | `test_superadmin_gives_an_address_the_holder_has` |
+| Superadministrador | «El superadministrador le» | El superadministrador le pone a otra cuenta un correo o un teléfono sin código, el viejo recibe un aviso, las sesiones de la cuenta se cierran, y uno de otra cuenta responde 409 | `test_superadmin_gives_an_address_the_holder_has` |
 | Superadministrador | «El superadministrador da de alta» | Un superadministrador invita a otro, que entra con una passkey con el flag UV | `test_a_superadmin_invites_another` |
 | Superadministrador | «El superadministrador cambia» | El superadministrador cambia el rol de otra cuenta: rige desde la petición siguiente, avisa a todas las direcciones y deja `authz_change` con los dos roles; el mismo rol no cambia nada | `test_superadmin_changes_the_role_of_another_account` |
 | Superadministrador | «el superadministrador que recupera» | Un superadministrador recupera a otro: el código vale solo en la dirección que le puso, hasta que entra; con una contraseña responde 403, y con una passkey sin el flag UV, 403 de tipo `user-verification-required` | `test_superadmin_recovers_another_superadmin` |

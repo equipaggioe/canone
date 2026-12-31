@@ -526,7 +526,8 @@ async def test_superadmin_gives_an_address_the_holder_has(
 ) -> None:
     """Without a code; the old address hears, and the new one recovers.
 
-    Repeated it answers the same, and one of another account is a 409.
+    Its sessions end, and only its own. Repeated it answers the same,
+    and one of another account is a 409.
     """
     moment = datetime.now(UTC)
     way = RecoveryAddress(
@@ -536,7 +537,10 @@ async def test_superadmin_gives_an_address_the_holder_has(
     await session.execute(sa.update(Phone).values(failures=100, disabled_at=moment))
     await session.flush()
     path = f"/api/accounts/{account.id}/{address}"
+    theirs = await opened(session, account)
     assert (await client.put(path, json={address: new}, headers=headers)).status_code == 204
+    assert (await client.get("/api/account", headers=theirs)).status_code == 401
+    assert (await client.get("/api/account", headers=headers)).status_code == 200
     await session.refresh(account)
     assert getattr(account, address) == new
     assert to(sent) == {EMAIL, PHONE, new}

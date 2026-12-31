@@ -354,3 +354,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0348](0348-database-py-restaura-un-respaldo-junto-a-lo-que-esta-en-uso.md) | `database.py` restaura un respaldo junto a lo que está en uso | Con `server/` |
 | [0349](0349-un-tenant-se-divide-y-los-permisos-de-cada-rol-se-guardan-en-la-base.md) | Un tenant se divide, y los permisos de cada rol se guardan en la base | Con cuentas |
 | [0350](0350-un-equipo-con-nixos-importa-las-herramientas-de-canone.md) | Un equipo con NixOS importa las herramientas de Canone | `equipo.md` y `setup.nix` |
+| [0351](0351-una-invitacion-crea-la-cuenta-cuando-la-persona-acepta.md) | Una invitación crea la cuenta cuando la persona acepta | Con cuentas |

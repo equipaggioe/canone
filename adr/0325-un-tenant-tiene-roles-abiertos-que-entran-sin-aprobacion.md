@@ -2,7 +2,8 @@
 
 - **Estado:** Aceptada el 2026-12-24 por el desarrollador, en sus puntos 1 y 2. Se eligió al
   construirlo *(propuesta)*: las dos rutas del punto 3, el 422 a un rol que no es abierto y que un rol
-  abierto no tenga permisos
+  abierto no tenga permisos. El punto 4 lo reemplaza el
+  [ADR-0351](0351-una-invitacion-crea-la-cuenta-cuando-la-persona-acepta.md)
 - **Fecha:** 2026-12-24
 - **Alcance:** [`plataformas/autenticacion.md`](../plataformas/autenticacion.md), «Tenants», y
   `plantilla/server/`

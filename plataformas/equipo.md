@@ -9,6 +9,7 @@ La PC de quien desarrolla: las herramientas con las que edita, corre, compila y 
 - El programa cubre todas las herramientas del equipo: Git, GitHub CLI, Python, Node, el JDK, PostgreSQL con PostGIS, OpenSSH, WSL, uv, pnpm, VS Code, el SDK de Android, Flutter, y restic y rest-server, con los que el equipo es la receptora de los respaldos ([despliegue.md](despliegue.md#respaldos)).
 - Cada herramienta queda en la versión de [stack.md](../stack.md), también si había una más nueva: así un equipo compila igual que otro y que el CI. De Python y de PostgreSQL vale cualquier versión de su serie.
 - De VS Code vale cualquier versión, y uno instalado no se toca: se actualiza solo, no compila nada, y su instalador no corre con VS Code abierto. Uno nuevo se instala en la cuenta de quien desarrolla.
+- En el `.vscode/settings.json` de un repositorio, que git no guarda, `python.defaultInterpreterPath` es la carpeta del entorno, `${workspaceFolder}/<pieza>/.venv`, y no su ejecutable, que en Windows está en `Scripts/` y en Linux en `bin/`. Una configuración de `launch.json` no lleva `python`: usa ese mismo entorno.
 - Un PostgreSQL de su serie no se toca, para no arriesgar sus bases. Uno nuevo lleva la contraseña `postgres` para la cuenta `postgres`, como la máquina de pruebas ([pruebas.md](pruebas.md#proyecto)).
 - Un JDK anterior queda instalado, porque otro programa puede usarlo, pero `JAVA_HOME` y el `PATH` llevan al de Canone.
 - El programa fija la dirección y el SHA-256 de cada archivo que baja, y no instala uno que no coincide.

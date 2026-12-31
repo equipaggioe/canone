@@ -359,3 +359,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0353](0353-la-verificacion-de-identidad-es-un-modulo-comun-y-cada-producto-declara-lo-suyo-en-verified-py.md) | La verificación de identidad es un módulo común, y cada producto declara lo suyo en `verified.py` | Con cuentas |
 | [0354](0354-setup-sh-agrega-las-herramientas-a-un-nixos-sin-tocar-su-configuracion.md) | `setup.sh` agrega las herramientas a un NixOS sin tocar su configuración | `equipo.md`, `setup.sh` y `setup.nix` |
 | [0355](0355-en-un-nixos-tambien-se-eligen-las-herramientas.md) | En un NixOS también se eligen las herramientas | `equipo.md`, `setup.sh` y `setup.nix` |
+| [0356](0356-vs-code-recibe-la-carpeta-del-entorno-de-python.md) | VS Code recibe la carpeta del entorno de Python, y no su ejecutable | `equipo.md` |

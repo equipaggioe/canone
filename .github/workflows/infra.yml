@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**",
+      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
   pull_request:
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/runner/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**",
+      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
 
 jobs:
   exposure:
@@ -54,6 +56,31 @@ jobs:
       - run: apt-get update && apt-get install --yes --no-install-recommends curl python3
       - run: python3 plantilla/infra/packages.py
       - run: sh scripts/infra/caddy.sh "$PWD"
+
+  # plataformas/sveltekit.md, «Verificación»: a person and an operator, from the camera to the
+  # decision, on the webs, the server and the Caddyfile of the template.
+  verification:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v7
+      - run: >-
+          apt-get update && apt-get install --yes --no-install-recommends
+          ca-certificates curl git python3 postgresql-17-postgis-3 valkey-server
+      - run: python3 plantilla/infra/packages.py
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version-file: plantilla/server/pyproject.toml
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: plantilla/sveltekit/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.13.1"
+      - run: |
+          version=$(node -p "require('./plantilla/sveltekit/package.json').devDependencies['@playwright/test']")
+          pnpm dlx "playwright@$version" install --with-deps chromium
+      - run: sh scripts/infra/verification.sh "$PWD"
 
   # plataformas/nat.md: the PROXY header of install.py --proxy, in the same Caddy.
   proxy:

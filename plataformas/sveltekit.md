@@ -61,6 +61,7 @@ Estándar: [*Project structure*](../fuentes/sveltekit/project-structure.md) de S
           <idioma>/
             Privacy.svelte  el aviso de privacidad del idioma, en la landing
       state/          las clases con $state, en módulos .svelte.ts
+      verification/   la cámara y la decisión, en la pieza que verifica personas
     routes/
       delete-account/
         +page.svelte  la baja de la cuenta sin la app, en la landing
@@ -286,6 +287,25 @@ Estándar: el [*HTTP Security Response Headers Cheat Sheet*](../fuentes/owasp/HT
 
 - El service worker no guarda en la Cache API ninguna respuesta de `/api/*`: toda respuesta de la API se trata como sensible, y la Cache API no respeta `Cache-Control` ([HTTP Security Response Headers Cheat Sheet, *Cache-Control*](../fuentes/owasp/HTTP_Headers.md)).
 
+## Verificación
+
+Contrato: [fastapi.md](fastapi.md#verificación).
+
+Opcional: lo llevan la web donde una persona verifica su identidad, la que tiene `src/lib/verification/verified.ts`, y el panel donde se decide, el que tiene `src/lib/verification/decision.svelte.ts` ([ADR-0353](../adr/0353-la-verificacion-de-identidad-es-un-modulo-comun-y-cada-producto-declara-lo-suyo-en-verified-py.md)).
+
+- La foto se toma con `getUserMedia` dentro de la página, y no con un campo de archivo, que en una computadora deja elegir una imagen guardada.
+- La cámara es la clase `Camera` de `src/lib/verification/camera.svelte.ts`, con `{@attach camera.show(facing)}` en su `<video>`: la apaga cuando el elemento se va, y dice en `status` por qué no abre.
+- La página dibuja cada `status` con un texto que dice qué hacer. Los que se arreglan llevan un botón que llama a `retry()`.
+- La foto es lo que muestra el recuadro, sin espejo: `take()` recorta el video a la proporción del recuadro, y guarda hasta 2000 px por lado.
+- El repositorio permite `camera` en su archivo `permissions` ([repositorio.md](../repositorio.md#archivos-del-raíz)): sin ella, la `Permissions-Policy` que escribe `deploy.py` la niega, y el navegador rechaza `getUserMedia` antes de preguntarle a la persona.
+- El repositorio completa `src/lib/verification/verified.ts`, con la versión de su aviso de privacidad en `NOTICE` y cómo se toma cada foto en `SHOTS`; `labels.ts`, con el texto de cada documento y de cada foto, y `Person.svelte`, con los datos que la persona dio, que quien decide compara con el documento. El `verified.ts` de la plantilla es un ejemplo: un repositorio no lo deja igual.
+- La persona ve la foto y la acepta antes de mandarla, y las manda todas juntas a revisión.
+- El panel pide una foto solo cuando quien decide la abre, con un `<img>` a su ruta: cada una deja `sensitive_read` en el servidor.
+- El panel arma la decisión con la clase `Decision` de `src/lib/verification/decision.svelte.ts`, que manda de cada resultado solo lo suyo. Ante un 409 vuelve a cargar la verificación, y dice que la decisión no se guardó.
+- Las pantallas usan los roles de [Tema](transversal.md#tema) y los atajos `btn-primary`, `btn-secondary`, `card`, `field`, `choice` y `link-text` de `uno.config.ts`: cada producto cambia su aspecto ahí.
+
+Plantilla: de [plantilla/verification/](../plantilla/verification/), se copian sin editar `camera.svelte.ts`, `photo.ts` y `photo.test.ts` de `web/src/lib/verification/`, y `decision.svelte.ts` y `decision.test.ts` de `panel/src/lib/verification/`. Lo demás es punto de partida: `web/`, con las pantallas de la persona en `/verification`; `panel/`, con la cola y la revisión en `/verifications`, y `both/`, con lo que usan las dos, que una pieza que ya tiene su cliente de la API, su `Task` y sus atajos reemplaza por los suyos. Los `messages/es.json` se suman al de la pieza, `package.json` agrega openapi-fetch, y en las pruebas de `tests/`, `/web` y `/panel` son el `paths.base` de la pieza.
+
 ## WebSocket
 
 Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autenticacion.md#websocket).
@@ -332,4 +352,7 @@ Estándar: [*Static site generation*](../fuentes/sveltekit/adapter-static.md) de
 | CSP | «`script-src` es `'self'`» | `script-src` sin `'strict-dynamic'` | La prueba de Playwright de cada página en CI, que falla con el `securitypolicyviolation` del `import()` bloqueado |
 | Estilos | «`uno.config.ts` fija» | `separators: [':']` en `uno.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | Componentes | «El código usa» | Ni `$:`, `export let`, `$$props`, `$$restProps`, `on:`, `<slot>`, `<svelte:component>` ni `<svelte:self>` | `compilerOptions: { runes: true }` y `svelte-check --fail-on-warnings` en CI |
+| Verificación | «La cámara es la clase», «La foto es lo que muestra», «El panel arma la decisión» | `camera.svelte.ts`, `photo.ts`, `decision.svelte.ts` y sus pruebas, iguales a los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Verificación | «El repositorio permite `camera`», «El repositorio completa» | `camera` en `permissions`, y un `verified.ts` que no es el de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Verificación | «La cámara es la clase», «La página dibuja», «La foto es lo que muestra», «El repositorio permite `camera`», «La persona ve la foto», «El panel pide una foto», «El panel arma la decisión» | Que una persona tome sus fotos, las mande y vea su resultado, y que quien decide las abra, pida otra y apruebe; que la foto guardada sea la del recuadro, sin espejo; que la cámara se apague al salir, y que cada error diga qué hacer | Las webs de la plantilla con su servidor, su base y su Caddy, con la cámara simulada de Chromium, con [scripts/infra/verification.sh](../scripts/infra/verification.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Idiomas | «Cada mensaje» | Ningún acceso dinámico al catálogo de mensajes, como `m[name]()` | `paraglide/no-dynamic-message-access` de ESLint en CI |

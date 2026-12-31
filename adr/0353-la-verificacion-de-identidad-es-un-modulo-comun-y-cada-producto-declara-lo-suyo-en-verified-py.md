@@ -1,10 +1,10 @@
 # ADR-0353 · La verificación de identidad es un módulo común, y cada producto declara lo suyo en `verified.py`
 
 - **Estado:** Aceptada el 2026-12-30 por el usuario, en los puntos 1 a 6. Se eligió al construirlo *(propuesta)*: los
-  puntos 7 a 13
+  puntos 7 a 17
 - **Fecha:** 2026-12-30
-- **Alcance:** [`plataformas/fastapi.md`](../plataformas/fastapi.md), «Verificación»; `plantilla/server/`;
-  `scripts/verificar.py`
+- **Alcance:** [`plataformas/fastapi.md`](../plataformas/fastapi.md), «Verificación»; [`plataformas/sveltekit.md`](../plataformas/sveltekit.md),
+  «Verificación»; `plantilla/server/`; `plantilla/verification/`; `scripts/infra/verification.sh`; `scripts/verificar.py`
 
 ## Contexto
 
@@ -23,9 +23,9 @@ El barrido de `services/files.py` no fijaba un alcance, y fallaba al leer una ta
    aprobación, cuánto guarda las fotos y qué hace con la decisión.
 3. Las fotos y la decisión quedan en el servidor de cada producto, y se respaldan como los demás archivos.
 4. Las fotos de una rechazada o sin terminar llevan el mismo plazo que las de una aprobada.
-5. En la web la foto se toma con `getUserMedia`, y en Flutter, con `camera` y un marco. Está sin construir.
-6. La plantilla trae la pantalla del operador y una básica para la persona, que cada producto adapta. Está sin construir,
-   y cambia lo que el [ADR-0319](0319-la-plantilla-trae-la-api-del-contacto-y-cada-producto-hace-su-formulario-y-su-pantalla.md)
+5. En la web la foto se toma con `getUserMedia`, y en Flutter, con `camera`, las dos con un marco. La de Flutter está sin
+   construir.
+6. La plantilla trae la pantalla del operador y una básica para la persona, que cada producto adapta. Cambia lo que el [ADR-0319](0319-la-plantilla-trae-la-api-del-contacto-y-cada-producto-hace-su-formulario-y-su-pantalla.md)
    descartó para el contacto: aquí la cámara y sus errores son lo difícil.
 7. La decisión y lo que significa en el producto van en la misma transacción: si `decided` falla, no se decidió nada.
 8. Decide quien tiene el permiso `verify`, en su tenant y su división, y nunca sobre sí mismo.
@@ -34,6 +34,14 @@ El barrido de `services/files.py` no fijaba un alcance, y fallaba al leer una ta
 11. Una cuenta manda a lo sumo 60 imágenes por hora: cada una ocupa disco hasta el barrido.
 12. `verificar.py` falla si `verified.py` es igual al de la plantilla: el producto no declaró su plazo ni sus documentos.
 13. El barrido cruza los tenants con el alcance de la plataforma, dentro de `services/files.py`.
+14. En la web son canónicos la cámara, el recorte de la foto y lo que lleva una decisión. Las pantallas, sus textos y el
+    cliente de la API son punto de partida: cada producto ya tiene los suyos.
+15. Los archivos de la web van en `plantilla/verification/`, y no en `plantilla/sveltekit/`, que «Crear esqueleto» de
+    Consola copia entera a toda web nueva.
+16. La foto es lo que muestra el recuadro, sin espejo, de hasta 2000 px por lado: la persona manda lo que vio, y el
+    documento ocupa casi toda la foto.
+17. `scripts/infra/verification.sh` arma un producto mínimo con la plantilla y lo prueba entero en un navegador, y con
+    `serve` lo deja corriendo para probarlo a mano. Es la página mínima de prueba de la web.
 
 ## Consecuencias
 

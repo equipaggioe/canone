@@ -1,17 +1,22 @@
 # Las fotos para verificar la identidad de una persona
 
-Tema pendiente: **el servidor está construido; faltan la web, el panel y Flutter**. Es la fase 1 de
+Tema pendiente: **el servidor, la web y el panel están construidos; falta Flutter, y probar con un teléfono**. Es la fase 1 de
 [verificacion_de_identidad.md](../../equipaggio/docs/planes/verificacion_de_identidad.md) de Equipaggio, que
 decide qué va en Canone, en Equipaggio y en cada producto. Aquí está el detalle de la primera: pedir las fotos,
 guardarlas y que un operador las revise. Sirve a cualquier producto, y no incluye la videollamada ni el análisis
 automático, que son sus fases 2 a 4.
 
-## Estado (verificado 2026-12-30)
+## Estado (verificado 2026-12-31)
 
 El servidor está en `plantilla/server/`, con el
 [ADR-0353](../adr/0353-la-verificacion-de-identidad-es-un-modulo-comun-y-cada-producto-declara-lo-suyo-en-verified-py.md)
 y «Verificación» de [fastapi.md](../plataformas/fastapi.md#verificación), que dice cómo es. Ningún repositorio lo copió.
-Faltan las pantallas, la cámara y la app de prueba.
+
+La web y el panel están en `plantilla/verification/`, con «Verificación» de
+[sveltekit.md](../plataformas/sveltekit.md#verificación). [verification.sh](../scripts/infra/verification.sh) arma con ellos un
+producto mínimo y lo prueba entero, con la cámara simulada de Chromium: la persona toma sus fotos, el operador pide una
+otra vez y aprueba. Con `serve`, lo deja corriendo y dice en qué dirección, para probarlo a mano. No se probó con una
+cámara real. Faltan Flutter y su app de prueba.
 
 Leído en el código de cada repositorio antes de construirlo:
 
@@ -59,14 +64,12 @@ producto: hace lo suyo con el resultado, en la misma transacción
 
 Una foto se pide al servidor solo cuando el operador la abre, y cada lectura queda en `event_log`.
 
-## Archivos
+## Archivos de Flutter
 
 **Canónico:** se copia sin editar. **Punto de partida:** se copia y es del repositorio.
 
 | Dónde | Canónico | Punto de partida |
 | :--- | :--- | :--- |
-| `web/` | La cámara y el estado de la verificación, en `src/lib/verification/` | Las cinco pantallas de la persona |
-| `panel/` | El estado de la cola y de la decisión | La cola y la revisión |
 | App Flutter | El servicio de la cámara, el repositorio y el ViewModel | Los widgets de las cinco pantallas |
 
 Los colores no se tocan: las pantallas usan los roles de «Tema» de [transversal.md](../plataformas/transversal.md#tema),
@@ -92,14 +95,17 @@ El resultado se conserva siempre: quién decidió, cuándo y cómo. Una copia de
 
 | # | Qué | Termina cuando |
 | :--- | :--- | :--- |
-| 1 | Web y panel, con su sección en `sveltekit.md` | Se toma, se envía y se revisa una foto en un navegador |
+| 1 | Probar la web con `verification.sh serve` en un teléfono Android y en un iPhone, con documentos reales | Se lee la identificación en el panel, o se corrige el tamaño de la foto |
 | 2 | Flutter, con su sección en `flutter.md` y `camera` en `stack.md` | Lo mismo en un teléfono Android |
 
 Ningún producto cambia con esto: cada uno lo adopta cuando su dueño lo decida.
 
 ## Sin verificar
 
-- Que `getUserMedia` dé detalle suficiente para leer una identificación, en Android y en iPhone.
-- Qué tamaño de foto hace falta: consegne usa 1600 px de ancho y calidad 75. Se mide con documentos reales.
+- Que `getUserMedia` dé detalle suficiente para leer una identificación, en Android y en iPhone, y que el teléfono elija la
+  cámara trasera que enfoca de cerca.
+- Qué tamaño de foto hace falta: la web guarda hasta 2000 px por lado, con calidad 90. Se mide con documentos reales.
+- El job `verification` de `infra.yml`: corre el mismo script que se corrió en la máquina de pruebas, y no corrió todavía en
+  GitHub.
 - Que `camera` enfoque bien un documento de cerca en teléfonos de gama baja, y que funcione en la PWA.
 - Que un botón baste como consentimiento «expreso y por escrito». Lo dice un abogado.

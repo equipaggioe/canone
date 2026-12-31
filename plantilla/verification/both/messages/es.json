@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"error_title": "No se pudo abrir la página",
+	"error_network": "No hay conexión. Revisa tu red e intenta de nuevo.",
+	"error_bad_request": "La petición no es válida.",
+	"error_validation": "Revisa los datos: alguno no es válido.",
+	"error_signed_out": "Tu sesión se cerró. Inicia sesión de nuevo.",
+	"error_forbidden": "No tienes permiso para hacer esto.",
+	"error_not_found": "No se encontró lo que buscas.",
+	"error_conflict": "Esto cambió mientras lo veías. Revísalo de nuevo.",
+	"error_too_many": "Son demasiados intentos. Espera unos minutos.",
+	"error_server": "Algo falló de nuestro lado. Intenta de nuevo.",
+	"error_image_rejected": "La foto no se pudo leer. Tómala de nuevo.",
+	"error_trace": "Código del error: {traceId}",
+	"verification_national_id": "Identificación oficial",
+	"verification_passport": "Pasaporte",
+	"verification_id_front": "Frente de la identificación",
+	"verification_id_back": "Reverso de la identificación",
+	"verification_passport_page": "Página del pasaporte con tu foto",
+	"verification_face": "Cara"
+}

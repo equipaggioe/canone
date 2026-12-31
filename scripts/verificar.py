@@ -1349,6 +1349,7 @@ PROGRAMAS = [
     ("plantilla/equipo/setup.ps1", r'^    uv\s+= "([\d.]+)"', UV),
     ("plantilla/equipo/setup.ps1", r"uv/releases/download/([\d.]+)/", UV),
     ("plantilla/equipo/setup.ps1", r'^    pnpm\s+= "([\d.]+)"', SVELTEKIT["pnpm"]),
+    ("plantilla/equipo/setup.ps1", r"VSCodeUserSetup-x64-([\d.]+)\.exe", STACK["Equipo"]["VS Code en Windows"]),
     (
         "plantilla/equipo/setup.ps1",
         r"commandlinetools-win-(\d+)_latest",

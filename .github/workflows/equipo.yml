@@ -19,18 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: .\plantilla\equipo\setup.ps1 status
-      # WSL needs a restart, which a runner cannot do.
-      - run: >-
-          .\plantilla\equipo\setup.ps1 install
-          -Tools git,gh,python,node,java,postgres,postgis,ssh,uv,pnpm,android,flutter,restic,rest-server
-          -Android D:\Android -Flutter D:\flutter
+      - run: .\plantilla\equipo\setup.ps1 install -Android D:\Android -Flutter D:\flutter
+      # A WSL that it installs needs a restart, which a runner cannot do.
       - run: |
           $lines = .\plantilla\equipo\setup.ps1 status
           $lines
           $wrong = @($lines | Where-Object { $_ -notmatch "^wsl\t" -and $_ -notmatch "\tok\t" })
           if ($wrong) { throw "Not ok: $($wrong -join '; ')" }
       - run: |
-          $lines = .\plantilla\equipo\setup.ps1 install -Tools git,node,java,uv,android,flutter | Out-String
+          $lines = .\plantilla\equipo\setup.ps1 install | Out-String
           $lines
           if ($lines -match "installing") { throw "It installed again." }
 

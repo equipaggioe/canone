@@ -2,14 +2,14 @@
 equipo.md: install on a Windows PC the tools a developer works with, in the versions of stack.md.
 
     .\setup.ps1 status [-Android <folder>] [-Flutter <folder>]
-    .\setup.ps1 install -Tools <tool>,... [-Android <folder>] [-Flutter <folder>]
+    .\setup.ps1 install [-Tools <tool>,...] [-Android <folder>] [-Flutter <folder>]
 
 status prints one line per tool, with four columns separated by tabs: the tool, its state, the
 version of canone and the one found, or -. The state is ok, missing, or different: another version
 than the one of canone. It changes nothing.
 
-install installs each tool given that is not ok, and leaves the others: it can run again. It stops
-at the first one that fails, and what it installed before stays. It runs in the console of the
+install installs the tools that are not ok, all of them or those of -Tools: it can run again. It
+stops at the first one that fails, and what it installed before stays. It runs in the console of the
 user. git, gh, python, node, java, postgres, postgis, ssh and wsl are of the machine, and Windows
 asks once for the administrator to install them; the rest are of the user.
 
@@ -19,6 +19,8 @@ An older JDK stays installed, but JAVA_HOME and the PATH point to this one. A Po
 series of stack.md is ok in any minor version, and is never touched. A new one takes the password
 postgres for the account postgres. wsl installs WSL without a distribution, and may ask for a
 restart of Windows.
+
+A VS Code that is there is ok in any version, because it updates itself. A new one is of the user.
 
 -Android and -Flutter are their folders. Without them, each is where ANDROID_HOME or FLUTTER_HOME
 says, or in %LOCALAPPDATA%\Android\Sdk and %LOCALAPPDATA%\flutter. install replaces a Flutter of
@@ -49,6 +51,7 @@ $versions = [ordered] @{
     wsl           = "-"
     uv            = "0.13.10"
     pnpm          = "12.23.0"
+    vscode        = "-"
     android       = "23.0"
     flutter       = "3.50.1"
     "restic"      = "0.18.0"
@@ -65,6 +68,7 @@ $urls = @{
     postgres      = "https://get.enterprisedb.com/postgresql/postgresql-17.12-4-windows-x64.exe"
     postgis       = "https://download.osgeo.org/postgis/windows/pg17/postgis-bundle-pg17x64-setup-3.7.0-2.exe"
     uv            = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip"
+    vscode        = "https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/VSCodeUserSetup-x64-1.151.1.exe"
     android       = "https://dl.google.com/android/repository/commandlinetools-win-16111833_latest.zip"
     flutter       = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.1-stable.zip"
     "restic"      = "https://github.com/restic/restic/releases/download/v0.18.0/restic_0.18.0_windows_amd64.zip"
@@ -79,6 +83,7 @@ $hashes = @{
     postgres      = "26f260324a9e78330f8d7b2d5cac2e2aab32c6662cf38a9f11bb78f1e20315e2"
     postgis       = "3a9223edcaac2822f5a525002aa88be518a3f55f18ee544227bd17c64d4de462"
     uv            = "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683"
+    vscode        = "d83d74ea0a886445c3860b73c7d4ca2ee8c346e89540f0419b4e122f9bb8f4da"
     android       = "e5885e2e59038c0778a85fc19f01de7ce7c567c105553f7617b936b1e0e87b2b"
     flutter       = "33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb"
     "restic"      = "c90cfcd577fe3d60d2529021e76bd5637bdcd19d7fa84840a40fcbbf995902de"
@@ -167,6 +172,7 @@ function Get-Found([string] $Tool) {
         }
         "uv" { return Get-Match (Get-Line "uv.exe" "--version") "(\d[\d.]+)" }
         "pnpm" { return Get-Match (Get-Line "pnpm.cmd" "--version") "(\d[\d.]+)" }
+        "vscode" { return Get-Match (Get-Line "code.cmd" "--version") "^(\d[\d.]+)" }
         "android" { return Get-Property (Join-Path $Android "cmdline-tools\latest\source.properties") "Pkg.Revision" }
         "flutter" { return Get-FlutterVersion }
         "restic" { return Get-Match (Get-Line "restic.exe" "version") "(\d[\d.]+)" }
@@ -325,6 +331,8 @@ function Install-Tool([string] $Tool, [string] $Folder) {
             & $env:ComSpec /d /c "npm.cmd install --global --no-fund --no-audit pnpm@$($versions.pnpm) 2>&1"
             if ($LASTEXITCODE -ne 0) { throw "npm ended with $LASTEXITCODE. pnpm needs node." }
         }
+        # Silent, it opens VS Code at the end unless told not to.
+        "vscode" { Start-Installer (Get-Verified $Tool $Folder) @("/VERYSILENT", "/NORESTART", "/SP-", "/SUPPRESSMSGBOXES", "/MERGETASKS=!runcode") }
         "android" { Install-Android $Folder }
         "flutter" { Install-Flutter $Folder }
         { $_ -in "restic", "rest-server" } {
@@ -377,11 +385,12 @@ if ($Action -eq "status") {
     exit 0
 }
 
-# With -File, a list arrives as one text.
-$chosen = @($Tools | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+# With -File, a list arrives as one text. An empty one is a mistake of who calls, and not all.
+$chosen = @($versions.Keys)
+if ($PSBoundParameters.ContainsKey("Tools")) { $chosen = @($Tools | ForEach-Object { $_ -split "," } | Where-Object { $_ }) }
 $unknown = @($chosen | Where-Object { $_ -notin $versions.Keys })
 if ($unknown) { throw "Unknown tools: $($unknown -join ', ')." }
-if (-not $chosen) { throw "install needs -Tools." }
+if (-not $chosen) { throw "-Tools has no tool." }
 $pending = @($versions.Keys | Where-Object { $_ -in $chosen } | Where-Object {
         $state = Get-State $_
         if ($state.State -eq "ok") { Write-Output "${_}: already $($state.Found)" | Out-Host }

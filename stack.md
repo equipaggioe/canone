@@ -321,6 +321,7 @@ Página: [equipo.md](plataformas/equipo.md). Lo demás que instala su programa e
 | NixOS, en un equipo con Linux | 26.11 | [NixOS](plataformas/equipo.md#nixos) |
 | PostgreSQL en Windows, el instalador de EDB | 17.12-4 | [Proyecto](plataformas/equipo.md#proyecto) |
 | PostGIS en Windows, el instalador de OSGeo | 3.7.0-2, porque OSGeo solo publica la última | [Proyecto](plataformas/equipo.md#proyecto) |
+| VS Code en Windows, el instalador | 1.151.1, y después se actualiza solo | [Proyecto](plataformas/equipo.md#proyecto) |
 
 ## CI
 

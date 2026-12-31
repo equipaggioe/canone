@@ -7,7 +7,7 @@
 # the NTFS of Windows, git, pnpm, Consola and an app of Flutter for Android work.
 #
 # It runs as root on a Linux with systemd and the ntfs3 driver, and needs curl, xz, systemd-nspawn
-# and mkfs.ntfs. It takes about 25 GB in the folder it is given, where it also keeps the store of
+# and ntfs-3g. It takes about 25 GB in the folder it is given, where it also keeps the store of
 # Nix, and deletes it at the end.
 #
 #     sh equipo.sh <canone> <folder>
@@ -44,8 +44,8 @@ trap cleanup EXIT
 mount --bind "$work/nix" /nix
 truncate --size 12G "$work/ntfs.img"
 mkfs.ntfs --force --quick --quiet "$work/ntfs.img"
-# dev and users, in the NixOS.
-mount -t ntfs3 -o loop,uid=1000,gid=100 "$work/ntfs.img" "$work/data"
+# ntfs-3g leaves the files as Windows does, without an owner of Linux.
+ntfs-3g "$work/ntfs.img" "$work/data"
 mkdir -p "$work/data/Git/canone/plantilla" "$work/data/Git/nixos"
 cp -R "$canone/plantilla/equipo" "$work/data/Git/canone/plantilla/"
 cat > "$work/data/Git/nixos/flake.nix" <<'EOF'
@@ -82,6 +82,9 @@ cat > "$work/data/Git/nixos/configuration.nix" <<'EOF'
   system.stateVersion = "26.11";
 }
 EOF
+umount "$work/data"
+# Those files are of dev and users, in the NixOS.
+mount -t ntfs3 -o loop,uid=1000,gid=100 "$work/ntfs.img" "$work/data"
 curl --fail --location --silent --show-error --output "$work/nix.tar.xz" "https://releases.nixos.org/nix/nix-2.36.1/$nix.tar.xz"
 echo "$nix_sha256  $work/nix.tar.xz" | sha256sum --check --quiet
 tar -xJf "$work/nix.tar.xz" -C "$work"

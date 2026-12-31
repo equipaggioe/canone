@@ -303,6 +303,11 @@ async def test_whoever_is_of_a_division_invites_only_to_it(
     assert (mine["tenantId"], mine["divisionId"]) == (str(shop.id), str(north.id))
     seen = (await client.get("/api/invitations", headers=clerk)).json()["items"]
     assert [row["id"] for row in seen] == [mine["id"]]
+    # Both rows take the now() of the one transaction of the test.
+    old = datetime.now(UTC) - timedelta(days=1)
+    await session.execute(
+        sa.update(Invitation).where(Invitation.id == UUID(theirs["id"])).values(created_at=old)
+    )
     all_of_them = (await client.get("/api/invitations", headers=boss)).json()["items"]
     assert [row["id"] for row in all_of_them] == [theirs["id"], mine["id"]]
     hidden = await client.delete(f"/api/invitations/{theirs['id']}", headers=clerk)

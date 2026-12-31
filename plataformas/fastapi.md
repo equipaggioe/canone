@@ -385,7 +385,8 @@ Contrato: [transversal.md](transversal.md#llamadas-de-voz-y-video).
 
 - Una credencial de TURN dura 1 hora. coturn la revisa solo al abrir el relay, así que vencer no corta una llamada en curso. [coturn 4.6.1](https://raw.githubusercontent.com/coturn/coturn/4.6.1/src/server/ns_turn_server.c)
 - La llamada que suena vive en Valkey, con su oferta y un TTL de 60 segundos. Una llamada sin respuesta en ese plazo queda perdida.
-- El usuario de una credencial de TURN es solo su vencimiento, sin la cuenta: coturn lo recibe sin cifrar ([RFC 8656 §21.1.6](../fuentes/rfc/rfc8656.txt)).
+- El usuario de una credencial de TURN es `<vencimiento>:<azar>`, con 128 bits al azar distintos en cada una: coturn cuenta sus asignaciones por usuario, y los dos lados de una llamada no las comparten. [Comprobado](../comprobaciones/despliegue.md)
+- El usuario no lleva la cuenta: coturn lo recibe sin cifrar ([RFC 8656 §21.1.6](../fuentes/rfc/rfc8656.txt)).
 
 ## Mapas
 

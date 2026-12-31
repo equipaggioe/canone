@@ -68,6 +68,8 @@ cat > "$work/data/Git/nixos/configuration.nix" <<'EOF'
   };
   security.sudo.wheelNeedsPassword = false;
   boot.isContainer = true;
+  # systemd-nspawn does not give Nix what its sandbox needs.
+  nix.settings.sandbox = false;
   networking.hostName = "escritorio";
   # The network is the one of this machine, where another PostgreSQL may listen.
   networking.useDHCP = false;

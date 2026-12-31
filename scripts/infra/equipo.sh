@@ -1,8 +1,8 @@
 #!/bin/sh
 # Boots a NixOS whose configuration does not name canone, in systemd-nspawn, prepares it with
-# plantilla/equipo/setup.sh, and works in it as its developer: every tool is ok, and stays so when
-# setup.sh runs again and after a nixos-rebuild without a folder; what changes in the configuration
-# is applied; PostgreSQL takes the password postgres and creates PostGIS; the Python of uv opens a
+# plantilla/equipo/setup.sh, and works in it as its developer: only the chosen tools are there; the
+# button of Consola adds the others, and every tool is ok, and stays so when setup.sh runs again and
+# after a nixos-rebuild without a folder; what changes in the configuration is applied; PostgreSQL takes the password postgres and creates PostGIS; the Python of uv opens a
 # window of Qt; the Chromium of Playwright opens a page; the emulator starts; and, on a disk with
 # the NTFS of Windows, git, pnpm, Consola and an app of Flutter for Android work.
 #
@@ -97,7 +97,7 @@ sandbox = true
 experimental-features = nix-command flakes' "$program/bin/nix" build --quiet --no-link --print-out-paths \
     "path:$work/data/Git/nixos#nixosConfigurations.escritorio.config.system.build.toplevel" > "$work/system"
 
-step "It boots, and setup.sh installs every tool"
+step "It boots, and setup.sh installs the chosen tools"
 touch "$work/root/etc/os-release"
 systemd-run --quiet --collect --unit "$machine" systemd-nspawn --quiet --machine "$machine" \
     --hostname=escritorio --directory "$work/root" --bind=/nix --bind="$work/data:/mnt/data" \
@@ -119,7 +119,33 @@ if developer "sudo bash $setup install /mnt/data/Git/nixos"; then
     exit 1
 fi
 inside rm /etc/nixos/flake.nix
-developer "sudo bash $setup install /mnt/data/Git/nixos"
+developer "sudo bash $setup install --tools git,python,uv /mnt/data/Git/nixos"
+developer "bash $setup status" | tee "$work/status"
+# The ssh of every NixOS is there without choosing it.
+test "$(awk '$2 == "ok" { print $1 }' "$work/status" | tr '\n' ' ')" = "git python ssh uv "
+test "$(cut -f 2 "$work/status" | sort -u | tr '\n' ' ')" = "missing ok "
+
+step "On NTFS, git and Consola, which installs the rest with its button"
+developer 'cd /mnt/data/Git && git clone --quiet --depth 1 https://github.com/equipaggioe/consola &&
+    cd consola && test -z "$(git status --porcelain)" && cd desktop && uv sync --quiet'
+# As its CI compiles its resources, which git ignores.
+developer 'cd /mnt/data/Git/consola/desktop && for ts in src/app/translations/*.ts; do
+        uv run pyside6-lrelease "$ts" -qm "$(echo "$ts" | sed "s/ts$/qm/")" || exit 1
+    done && uv run python -c "
+from pathlib import Path
+from shutil import copy
+from PySide6.QtCore import QLibraryInfo
+for file in Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)).glob(\"qtbase_*.qm\"):
+    copy(file, \"src/app/translations\")" && uv run pyside6-rcc src/app/resources.qrc -o src/app/rc_resources.py'
+# It stays open until timeout closes it, and timeout then ends with 124.
+developer 'cd /mnt/data/Git/consola/desktop && code=0
+    QT_QPA_PLATFORM=offscreen timeout 30 uv run python -m app.main > ~/consola.log 2>&1 || code=$?
+    cat ~/consola.log; test "$code" -eq 124 && ! grep -q Traceback ~/consola.log'
+# «Preparar este equipo» of Consola.
+developer 'mkdir -p ~/.config/Equipaggio &&
+    printf "[machine]\nCANONE_DIR=/mnt/data/Git/canone\n" > ~/.config/Equipaggio/Consola.ini &&
+    cd /mnt/data/Git/consola/desktop && uv run consola run prepare_machine \
+        tools=gh,node,java,postgres,postgis,pnpm,vscode,android,flutter,restic,rest-server'
 test -z "$(inside systemctl --failed --plain --no-legend)"
 ok
 
@@ -127,7 +153,7 @@ step "Again, it applies what changed in the configuration, and downloads nothing
 downloads() { inside journalctl --no-pager --output cat --unit canone-equipo | grep -c '^Downloading https:'; }
 before=$(downloads)
 sed -i 's/"before"/"after"/' "$work/data/Git/nixos/configuration.nix"
-developer "sudo bash $setup install"
+developer "sudo bash $setup install --tools ''"
 test "$(inside cat /etc/change)" = after
 inside systemctl restart canone-equipo.service
 test "$(downloads)" -eq "$before"
@@ -164,23 +190,6 @@ with sync_playwright() as playwright:
 
 step "The emulator"
 developer 'emulator -version' | grep 'emulator version'
-
-step "On NTFS, git and Consola"
-developer 'cd /mnt/data/Git && git clone --quiet --depth 1 https://github.com/equipaggioe/consola &&
-    cd consola && test -z "$(git status --porcelain)" && cd desktop && uv sync --quiet'
-# As its CI compiles its resources, which git ignores.
-developer 'cd /mnt/data/Git/consola/desktop && for ts in src/app/translations/*.ts; do
-        uv run pyside6-lrelease "$ts" -qm "$(echo "$ts" | sed "s/ts$/qm/")" || exit 1
-    done && uv run python -c "
-from pathlib import Path
-from shutil import copy
-from PySide6.QtCore import QLibraryInfo
-for file in Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)).glob(\"qtbase_*.qm\"):
-    copy(file, \"src/app/translations\")" && uv run pyside6-rcc src/app/resources.qrc -o src/app/rc_resources.py'
-# It stays open until timeout closes it, and timeout then ends with 124.
-developer 'cd /mnt/data/Git/consola/desktop && code=0
-    QT_QPA_PLATFORM=offscreen timeout 30 uv run python -m app.main > ~/consola.log 2>&1 || code=$?
-    cat ~/consola.log; test "$code" -eq 124 && ! grep -q Traceback ~/consola.log'
 
 step "On NTFS, pnpm"
 developer 'mkdir /mnt/data/Git/web && cd /mnt/data/Git/web && pnpm init > /dev/null &&

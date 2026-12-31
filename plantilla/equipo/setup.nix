@@ -1,7 +1,7 @@
 # equipo.md: the tools a developer works with, as a NixOS module, in the versions of stack.md.
 #
 # setup.sh, in this folder, adds it to the configuration of the machine, with canone.user = the
-# account of the developer.
+# account of the developer, and canone.tools = the tools it has.
 #
 # Everything but Android and Flutter is part of the system. Those two write in their own folder, so
 # they are files of the account: canone-equipo.service downloads them when their version is not the
@@ -25,6 +25,18 @@
 let
   cfg = config.canone;
   home = config.users.users.${cfg.user}.home;
+
+  # Every tool, in the order of status. setup.sh reads this line.
+  tools = "git gh python node java postgres postgis ssh uv pnpm vscode android flutter restic rest-server";
+  # What a tool does not work without.
+  needs = {
+    postgis = [ "postgres" ];
+    pnpm = [ "node" ];
+    android = [ "java" ];
+    flutter = [ "git" ];
+  };
+  chosen = lib.remove "" (lib.splitString " " cfg.tools);
+  has = tool: lib.elem tool chosen || lib.any (other: lib.elem tool (needs.${other} or [ ])) chosen;
 
   # stack.md. Git, OpenSSH and VS Code are the ones of this NixOS. setup.sh reads these lines.
   versions = {
@@ -155,6 +167,7 @@ let
       export JAVA_HOME=${java}
       flutter=${lib.escapeShellArg cfg.flutter}
       latest=$ANDROID_HOME/cmdline-tools/latest
+      system=/run/current-system/sw
       packages=(${lib.escapeShellArgs androidPackages})
       # A systemd unit has no session to take them from, and Flutter and Android are not patched.
       export NIX_LD=/run/current-system/sw/share/nix-ld/lib/ld.so
@@ -203,14 +216,15 @@ let
       }
       status() {
         for pair in "$@"; do versions[''${pair%%=*}]=''${pair#*=}; done
-        line git "$(version git --version)"
+        # This program carries its own git and the java of canone: those of the system are asked.
+        line git "$(version "$system/bin/git" --version)"
         line gh "$(version gh --version)"
         line python "$(version python3 --version)"
         line node "$(version node --version)"
-        line java "$(property "$JAVA_HOME/release" JAVA_VERSION)"
+        line java "$(if [ -e "$system/bin/java" ]; then property "$JAVA_HOME/release" JAVA_VERSION; fi)"
         line postgres "$(version psql --version)"
         line postgis \
-          "$(property /run/current-system/sw/share/postgresql/extension/postgis.control default_version)"
+          "$(property "$system/share/postgresql/extension/postgis.control" default_version)"
         line ssh "$(version ssh -V)"
         line uv "$(version uv --version)"
         line pnpm "$(version pnpm --version)"
@@ -280,8 +294,8 @@ let
         install)
           work=
           trap 'if [ -n "$work" ]; then rm -rf "$work"; fi' EXIT
-          install_android
-          install_flutter
+          if ${lib.boolToString (has "android")}; then install_android; fi
+          if ${lib.boolToString (has "flutter")}; then install_flutter; fi
           ;;
         *)
           echo "canone-equipo status [<tool>=<version> ...] | install" >&2
@@ -296,6 +310,11 @@ in
     user = lib.mkOption {
       type = lib.types.str;
       description = "The account of the developer, which owns Android and Flutter.";
+    };
+    tools = lib.mkOption {
+      type = lib.types.str;
+      default = tools;
+      description = "The tools of this machine, with a space between them. What one needs is also installed.";
     };
     android = lib.mkOption {
       type = lib.types.path;
@@ -321,39 +340,48 @@ in
 
     environment.systemPackages = [
       equipo
-      gh
-      java
-      node
-      pnpm
-      rest-server
-      restic
-      uv
-      pkgs.git
-      pkgs.openssh
-      pkgs.python313
-      pkgs.vscode
       # What flutter runs.
       pkgs.unzip
       pkgs.which
       pkgs.xz
-    ];
+    ]
+    ++ lib.attrValues (
+      lib.filterAttrs (tool: _: has tool) {
+        inherit
+          gh
+          java
+          node
+          pnpm
+          rest-server
+          restic
+          uv
+          ;
+        git = pkgs.git;
+        ssh = pkgs.openssh;
+        python = pkgs.python313;
+        vscode = pkgs.vscode;
+      }
+    );
     # The license of VS Code is not free.
     nixpkgs.config.allowUnfreePackages = [ "vscode" ];
 
     environment.sessionVariables = {
-      JAVA_HOME = "${java}";
-      ANDROID_HOME = cfg.android;
-      ANDROID_AVD_HOME = "${cfg.android}/avd";
-      FLUTTER_HOME = cfg.flutter;
       # The wheels of PyPI expect the Python of any Linux, which uv downloads, not the one of NixOS.
       UV_PYTHON_PREFERENCE = "only-managed";
-      PATH = [
-        "${cfg.android}/platform-tools"
-        "${cfg.android}/emulator"
-        "${cfg.android}/cmdline-tools/latest/bin"
-        "${cfg.flutter}/bin"
-      ];
-    };
+      PATH =
+        lib.optionals (has "android") [
+          "${cfg.android}/platform-tools"
+          "${cfg.android}/emulator"
+          "${cfg.android}/cmdline-tools/latest/bin"
+        ]
+        ++ lib.optional (has "flutter") "${cfg.flutter}/bin";
+    }
+    // lib.optionalAttrs (has "java") { JAVA_HOME = "${java}"; }
+    // lib.optionalAttrs (has "android") {
+      ANDROID_HOME = cfg.android;
+      ANDROID_AVD_HOME = "${cfg.android}/avd";
+    }
+    // lib.optionalAttrs (has "flutter") { FLUTTER_HOME = cfg.flutter; };
 
     # What a project downloads is compiled for any Linux: the Python of uv, the wheels of Qt, the
     # Chromium of Playwright, the aapt2 of Gradle, Dart and the emulator.
@@ -407,15 +435,15 @@ in
       wayland
     ];
 
-    services.postgresql = {
+    services.postgresql = lib.mkIf (has "postgres") {
       enable = true;
       package = pkgs.postgresql_17;
-      extensions = postgresql: [ postgresql.postgis ];
+      extensions = postgresql: lib.optional (has "postgis") postgresql.postgis;
       # Only a new cluster runs it.
       initialScript = pkgs.writeText "postgres.sql" "ALTER ROLE postgres PASSWORD 'postgres';";
     };
 
-    systemd.services.canone-equipo = {
+    systemd.services.canone-equipo = lib.mkIf (has "android" || has "flutter") {
       description = "Android SDK and Flutter in the versions of canone";
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];

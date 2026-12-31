@@ -102,10 +102,10 @@ El repositorio organiza sus convenciones, fuentes, decisiones, plantillas y herr
 | [plantilla/](plantilla/) | Plantillas que se copian a los repositorios o se instalan desde Canone: qué es cada tipo y cómo se mantiene. |
 | [scripts/bloqueo.py](scripts/bloqueo.py) | Escribe la lista de bloqueo de contraseñas de la plantilla del servidor desde la lista del NCSC de `fuentes/`. |
 | [scripts/copiar.py](scripts/copiar.py) | Copia a un repositorio los archivos de la plantilla que se copian sin editar y que le faltan o se separaron. |
-| [scripts/infra/](scripts/infra/) | Las pruebas de los programas de `plantilla/infra/`, de `plantilla/receiver/`, de `plantilla/scripts/java.py` y de `plantilla/equipo/setup.nix`. |
+| [scripts/infra/](scripts/infra/) | Las pruebas de los programas de `plantilla/infra/`, de `plantilla/receiver/`, de `plantilla/scripts/java.py` y de `plantilla/equipo/setup.sh`. |
 | [scripts/revisar.py](scripts/revisar.py) | Registra en un repositorio lo que una persona o una IA revisó, y dice qué falta. [scripts/revisiones.py](scripts/revisiones.py) lee y guarda ese registro. |
 | [scripts/verificar.py](scripts/verificar.py) | Comprueba que los repositorios cumplan las convenciones verificables, y las páginas, la plantilla, los workflows y las comprobaciones de Canone. |
-| [.github/workflows/](.github/workflows/) | El CI de Canone: `fuentes.yml` corre `verificar.py --canone`; `infra.yml`, las pruebas de `scripts/infra/` y las del servidor de la plantilla, y `comprobaciones.yml`, las de `comprobaciones/`, y `equipo.yml`, `setup.ps1` del equipo en un Windows y `setup.nix` en un NixOS. |
+| [.github/workflows/](.github/workflows/) | El CI de Canone: `fuentes.yml` corre `verificar.py --canone`; `infra.yml`, las pruebas de `scripts/infra/` y las del servidor de la plantilla, y `comprobaciones.yml`, las de `comprobaciones/`, y `equipo.yml`, `setup.ps1` del equipo en un Windows y `setup.sh` en un NixOS. |
 
 ## Verificación
 

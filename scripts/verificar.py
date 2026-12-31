@@ -1388,7 +1388,7 @@ PROGRAMAS = [
     ("plantilla/equipo/setup.nix", r"restic_([\d.]+)_linux", DESPLIEGUE["restic"]),
     ("plantilla/equipo/setup.nix", r'^    rest-server = "([\d.]+)"', DESPLIEGUE["rest-server"]),
     ("plantilla/equipo/setup.nix", r"rest-server_([\d.]+)_linux", DESPLIEGUE["rest-server"]),
-    ("scripts/infra/equipo.sh", r"nixos-([\d.]+)/nixexprs", STACK["Equipo"]["NixOS"]),
+    ("scripts/infra/equipo.sh", r"nixpkgs/nixos-([\d.]+)\"", STACK["Equipo"]["NixOS"]),
     ("scripts/infra/equipo.sh", r"playwright==([\d.]+)", STACK["FastAPI"]["Playwright"]),
     ("scripts/infra/equipo.sh", r"pyside6-essentials==([\d.]+)", STACK["Qt"]["PySide6"]),
 ]

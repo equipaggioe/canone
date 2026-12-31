@@ -1,7 +1,7 @@
 # equipo.md: the tools a developer works with, as a NixOS module, in the versions of stack.md.
 #
-#     imports = [ "${canone}/plantilla/equipo/setup.nix" ];
-#     canone.user = "<account>";
+# setup.sh, in this folder, adds it to the configuration of the machine, with canone.user = the
+# account of the developer.
 #
 # Everything but Android and Flutter is part of the system. Those two write in their own folder, so
 # they are files of the account: canone-equipo.service downloads them when their version is not the
@@ -9,7 +9,8 @@
 #
 # canone-equipo status prints one line per tool, with four columns separated by tabs: the tool, its
 # state, the version of canone and the one found, or -. The state is ok, missing, or different:
-# another version than the one of canone. It changes nothing.
+# another version than the one of canone. It changes nothing. setup.sh gives it the versions of the
+# folder of canone, as <tool>=<version>: those written here are the ones of the last install.
 #
 # Each file has its SHA-256 here, and one that does not match is not installed. A new PostgreSQL
 # takes the password postgres for the account postgres; one with databases is not touched.
@@ -25,7 +26,7 @@ let
   cfg = config.canone;
   home = config.users.users.${cfg.user}.home;
 
-  # stack.md. Git and OpenSSH are the ones of this NixOS.
+  # stack.md. Git, OpenSSH and VS Code are the ones of this NixOS. setup.sh reads these lines.
   versions = {
     gh = "2.108.0";
     python = "3.13";
@@ -177,8 +178,13 @@ let
         fi
       }
 
+      declare -A versions=(
+        ${lib.concatStringsSep "\n  " (lib.mapAttrsToList (tool: version: "[${tool}]=${version}") versions)}
+      )
       line() {
-        tool=$1 wanted=$2 found=$3 state=different
+        tool=$1 found=$2 state=different
+        wanted=''${versions[$tool]--}
+        unset "versions[$tool]"
         if [ -z "$found" ]; then
           state=missing found=-
         elif [ "$wanted" = - ] || [ "$found" = "$wanted" ]; then
@@ -196,21 +202,25 @@ let
         printf '%s\t%s\t%s\t%s\n' "$tool" "$state" "$wanted" "$found"
       }
       status() {
-        line git - "$(version git --version)"
-        line gh ${versions.gh} "$(version gh --version)"
-        line python ${versions.python} "$(version python3 --version)"
-        line node ${versions.node} "$(version node --version)"
-        line java ${versions.java} "$(property "$JAVA_HOME/release" JAVA_VERSION)"
-        line postgres ${versions.postgres} "$(version psql --version)"
-        line postgis ${versions.postgis} \
+        for pair in "$@"; do versions[''${pair%%=*}]=''${pair#*=}; done
+        line git "$(version git --version)"
+        line gh "$(version gh --version)"
+        line python "$(version python3 --version)"
+        line node "$(version node --version)"
+        line java "$(property "$JAVA_HOME/release" JAVA_VERSION)"
+        line postgres "$(version psql --version)"
+        line postgis \
           "$(property /run/current-system/sw/share/postgresql/extension/postgis.control default_version)"
-        line ssh - "$(version ssh -V)"
-        line uv ${versions.uv} "$(version uv --version)"
-        line pnpm ${versions.pnpm} "$(version pnpm --version)"
-        line android ${versions.android} "$(android_version)"
-        line flutter ${versions.flutter} "$(flutter_version)"
-        line restic ${versions.restic} "$(version restic version)"
-        line rest-server ${versions.rest-server} "$(version rest-server --version)"
+        line ssh "$(version ssh -V)"
+        line uv "$(version uv --version)"
+        line pnpm "$(version pnpm --version)"
+        line vscode "$(version code --version)"
+        line android "$(android_version)"
+        line flutter "$(flutter_version)"
+        line restic "$(version restic version)"
+        line rest-server "$(version rest-server --version)"
+        # A tool that canone added after the last install.
+        for tool in "''${!versions[@]}"; do line "$tool" ""; done
       }
 
       # Download a file next to where it goes, which may be another disk than /tmp.
@@ -263,7 +273,10 @@ let
       }
 
       case ''${1-} in
-        status) status ;;
+        status)
+          shift
+          status "$@"
+          ;;
         install)
           work=
           trap 'if [ -n "$work" ]; then rm -rf "$work"; fi' EXIT
@@ -271,7 +284,7 @@ let
           install_flutter
           ;;
         *)
-          echo "canone-equipo status | install" >&2
+          echo "canone-equipo status [<tool>=<version> ...] | install" >&2
           exit 2
           ;;
       esac
@@ -318,11 +331,15 @@ in
       pkgs.git
       pkgs.openssh
       pkgs.python313
+      pkgs.vscode
       # What flutter runs.
       pkgs.unzip
       pkgs.which
       pkgs.xz
     ];
+    # The license of VS Code is not free.
+    nixpkgs.config.allowUnfreePackages = [ "vscode" ];
+
     environment.sessionVariables = {
       JAVA_HOME = "${java}";
       ANDROID_HOME = cfg.android;

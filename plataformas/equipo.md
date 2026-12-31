@@ -15,16 +15,18 @@ La PC de quien desarrolla: las herramientas con las que edita, corre, compila y 
 - Se corre con la cuenta de quien desarrolla, y pide el administrador una sola vez, solo para lo que se instala para toda la máquina.
 - En Windows, `ANDROID_HOME`, `ANDROID_AVD_HOME`, `FLUTTER_HOME` y su `PATH` son de la cuenta del usuario, no de la máquina.
 
-Plantilla: [plantilla/equipo/](../plantilla/equipo/), con `setup.ps1`, para Windows x64, y `setup.nix`, para NixOS x64.
+Plantilla: [plantilla/equipo/](../plantilla/equipo/), con `setup.ps1`, para Windows x64, y `setup.sh`, para NixOS x64, que aplica `setup.nix`.
 
 ## NixOS
 
-- Un equipo con NixOS importa `setup.nix` desde su configuración, que está en un repositorio de quien desarrolla: Canone da las herramientas, y ese repositorio, lo demás del equipo. Ningún programa escribe en él.
-- El `flake.nix` de ese repositorio toma Canone como una entrada con `flake = false`, y su `flake.lock` dice con qué versión: `nix flake update canone` trae la nueva, y `nixos-rebuild switch` la instala.
-- `canone.user` dice la cuenta de quien desarrolla. `canone.android` y `canone.flutter`, las carpetas del SDK de Android y de Flutter, si no son `~/Android/Sdk` y `~/flutter`.
-- `nixos-rebuild switch` deja todas las herramientas, y `canone-equipo status` dice cómo está cada una, con las mismas líneas que `setup.ps1 status`, sin WSL ni VS Code, que `setup.nix` todavía no instala.
+- `sudo bash setup.sh install [<carpeta>]` instala todas las herramientas y aplica lo que cambió en la configuración del equipo, y se puede repetir. La carpeta es la de esa configuración, con un `flake.nix` que tiene el equipo por su nombre. Se dice la primera vez, y después el programa la recuerda.
+- La configuración del equipo es de quien desarrolla, y no nombra a Canone: el programa la lee y no escribe en ella. La versión de NixOS la dice su `flake.lock`, y es la de [stack.md](../stack.md).
+- El programa escribe en `/etc/nixos/` un flake que amplía esa configuración con `setup.nix`. Si ahí hay un `flake.nix` de otro, se detiene sin tocarlo.
+- `nixos-rebuild switch` sin `--flake` usa ese flake y conserva las herramientas. Con `--flake` y la carpeta de la configuración, las quita hasta volver a correr `setup.sh`. Un cambio en esa carpeta o en la de Canone lo aplica solo `setup.sh`: Nix guarda una copia, y no vuelve a mirarlas por su cuenta.
+- Las dos carpetas pueden estar en un disco que se comparte con Windows, y su ruta no cambia. Las herramientas son de la cuenta que llama a `sudo`.
+- `bash setup.sh status` dice cómo está cada herramienta, con las mismas líneas que `setup.ps1 status`, sin WSL, y con las versiones de la carpeta de Canone, no con las de la última instalación.
 - El SDK de Android y Flutter escriben en su propia carpeta, así que son archivos de la cuenta y no del sistema: los baja `canone-equipo.service`, al aplicar la configuración y al arrancar, si no están en la versión de Canone.
-- Git, OpenSSH, Python, PostgreSQL y PostGIS son los de NixOS, en la serie de [stack.md](../stack.md). Lo demás es el archivo que publica cada proyecto, con su SHA-256.
+- Git, OpenSSH, VS Code, Python, PostgreSQL y PostGIS son los de NixOS, estos tres en la serie de [stack.md](../stack.md). Lo demás es el archivo que publica cada proyecto, con su SHA-256.
 - `nix-ld` está encendido, con las bibliotecas que piden Qt, Chromium y el emulador: lo que baja un proyecto está compilado para cualquier Linux, y sin él no abre en NixOS.
 - uv usa el Python que él baja, no el de NixOS: los paquetes de PyPI con partes compiladas no cargan en el de NixOS.
 
@@ -34,4 +36,4 @@ Plantilla: [plantilla/equipo/](../plantilla/equipo/), con `setup.ps1`, para Wind
 | :--- | :--- | :--- | :--- |
 | Proyecto | «Cada herramienta queda» | Que `setup.ps1` y `setup.nix` instalen las versiones de [stack.md](../stack.md) | [scripts/verificar.py](../scripts/verificar.py) `--canone` |
 | Proyecto | «En Windows, `.\setup.ps1 status`» | Que `install`, sin `-Tools`, deja en `ok` cada herramienta salvo WSL, y que repetirlo no instala nada | `setup.ps1` en Windows, en [.github/workflows/equipo.yml](../.github/workflows/equipo.yml) de Canone |
-| NixOS | «`nixos-rebuild switch` deja» | Que un NixOS que importa `setup.nix` queda con cada herramienta en `ok`, que repetirlo no baja nada, y que con ellas abre una ventana de Qt, una página en Chromium y PostGIS, y compila una app de Flutter para Android | [scripts/infra/equipo.sh](../scripts/infra/equipo.sh), en [.github/workflows/equipo.yml](../.github/workflows/equipo.yml) de Canone |
+| NixOS | «`sudo bash setup.sh install»<br>«La configuración del equipo»<br>«El programa escribe en»<br>«`nixos-rebuild switch` sin»<br>«`bash setup.sh status` dice» | Que un NixOS que no nombra a Canone queda con cada herramienta en `ok`, también al repetirlo y después de un `nixos-rebuild switch`, que se aplica un cambio de su configuración, y que no se toca un `flake.nix` de otro. Con las herramientas abre una ventana de Qt, una página en Chromium y PostGIS, y en un disco NTFS funcionan git, pnpm y Consola, y se compila una app de Flutter para Android | [scripts/infra/equipo.sh](../scripts/infra/equipo.sh), en [.github/workflows/equipo.yml](../.github/workflows/equipo.yml) de Canone |

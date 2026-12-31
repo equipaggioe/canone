@@ -1,7 +1,8 @@
 # ADR-0350 · Un equipo con NixOS importa las herramientas de Canone
 
 - **Estado:** Aceptada. El desarrollador confirmó el 2026-12-29 el reparto: Canone da las herramientas, su repositorio
-  `nixos` las importa y Consola aplica la configuración. Se eligió al construirlo *(propuesta)*: los puntos 3 a 6
+  `nixos` las importa y Consola aplica la configuración. Se eligió al construirlo *(propuesta)*: los puntos 3 a 6. El punto 2 y el reparto los
+  reemplaza el [ADR-0354](0354-setup-sh-agrega-las-herramientas-a-un-nixos-sin-tocar-su-configuracion.md)
 - **Fecha:** 2026-12-29
 - **Alcance:** «NixOS» de `equipo.md`, `plantilla/equipo/setup.nix`, «Equipo» de `stack.md`, `verificar.py`,
   `scripts/infra/equipo.sh` y `equipo.yml`

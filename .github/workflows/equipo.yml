@@ -31,11 +31,11 @@ jobs:
           $lines
           if ($lines -match "installing") { throw "It installed again." }
 
-  # plataformas/equipo.md, «NixOS»: a NixOS that imports setup.nix has every tool, and they work.
+  # plataformas/equipo.md, «NixOS»: setup.sh leaves every tool in a NixOS, and they work.
   nixos:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends systemd-container
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends systemd-container ntfs-3g "linux-modules-extra-$(uname -r)"
       - run: sudo sh scripts/infra/equipo.sh "$PWD" /mnt

@@ -265,7 +265,7 @@ Estándar: [RFC 9110](../fuentes/rfc/rfc9110.txt).
 
 Estándares: de DTCG 2025.10, el [formato](../fuentes/dtcg/format.html), el [módulo de color](../fuentes/dtcg/color.html) y el [resolver](../fuentes/dtcg/resolver.html).
 
-- Los colores de un producto van en `brand/tokens/`: `colors.resolver.json` y los `.tokens.json` que cita. Son la única fuente de los colores de todos sus clientes.
+- Los colores de un producto van en `brand/tokens/`: `colors.resolver.json` y los `.tokens.json` que cita. Son la fuente de los colores de cada cliente que no elige los suyos: cada pieza es un producto, y la que tiene su propio diseño lleva sus colores en su tema.
 - Los tokens tienen dos niveles: el grupo `palette` guarda los colores, en sRGB y opacos, y el grupo `color` asigna cada rol a un color de `palette` con un alias. Cambiar un color de la marca toca un solo token.
 - Los roles son las 46 propiedades de color no obsoletas del `ColorScheme` de Flutter y los de los custom colors del producto, y cada modo los asigna todos. Compose, Flutter y Flet arman su esquema con esos roles, y uno sin asignar tomaría en silencio el color por defecto del framework.
 - Un estado que el `ColorScheme` no tiene lleva un custom color de Material: una familia de cuatro roles, `x`, `onX`, `xContainer` y `onXContainer`, que son el `color`, `onColor`, `colorContainer` y `onColorContainer` de su `ColorGroup`. [material-color-utilities](https://raw.githubusercontent.com/material-foundation/material-color-utilities/4dbd965df653f8c82d09c0c96c8067d4b7fa9070/typescript/utils/theme_utils.ts)

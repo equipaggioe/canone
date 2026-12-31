@@ -192,7 +192,7 @@ async def send_code(
         code = await codes.issue(PURPOSE, identifier.email)
         return await codes.send_email(identifier.email, code, language)
     assert identifier.phone is not None
-    await limits.take(client, *codes.sms_rules(identifier.phone, client))
+    await limits.take(client, *codes.sms_rules(identifier.phone))
     code = await codes.issue(PURPOSE, identifier.phone)
     return await codes.send_sms(
         identifier.phone, codes.sms_text(code, language, host, client.piece)

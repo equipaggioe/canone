@@ -25,7 +25,15 @@ from app.models.account.account import Account
 from app.models.account.division import Division
 from app.models.account.password import Password
 from app.models.account.tenant import Tenant
-from app.schemas.auth import Identifier, Join, JoinCode, OpenJoin, Registration
+from app.schemas.auth import (
+    Acceptance,
+    FirstAuthenticator,
+    Identifier,
+    Join,
+    JoinCode,
+    OpenJoin,
+    Registration,
+)
 from app.services import (
     attestation,
     authenticators,
@@ -33,6 +41,7 @@ from app.services import (
     divisions,
     events,
     held_addresses,
+    invitations,
     limits,
     passwords,
     roles,
@@ -104,7 +113,7 @@ async def deliver(
         code = await codes.issue(purpose, name)
         return await codes.send_email(identifier.email, code, language)
     assert identifier.phone is not None
-    await limits.take(client, *codes.sms_rules(identifier.phone, client))
+    await limits.take(client, *codes.sms_rules(identifier.phone))
     code = await codes.issue(purpose, name)
     text = codes.sms_text(code, language, host, client.piece)
     return await codes.send_sms(identifier.phone, text)
@@ -182,7 +191,7 @@ async def role(session: AsyncSession, setup_code: str | None) -> Role:
     return Role.SUPERADMIN
 
 
-def check_offered(body: Registration | Join, role: Role) -> None:
+def check_offered(body: FirstAuthenticator, phone: str | None, role: Role) -> None:
     """Answer 422 to an authenticator the product does not offer.
 
     Without one, the account signs in with the code to its phone, where
@@ -194,12 +203,21 @@ def check_offered(body: Registration | Join, role: Role) -> None:
         offered, field = Method.PASSWORD, "password"
     else:
         offered, field = Method.SMS, ""
-    if offered in methods.METHODS and (offered != Method.SMS or body.phone is not None):
+    if offered in methods.METHODS and (offered != Method.SMS or phone is not None):
         authenticators.refuse(role, offered)
         return
     location = ("body", field) if field else ("body",)
     message = f"The product takes no {offered}" if field else "send a passkey or a password"
     raise RequestValidationError([{"loc": location, "msg": message, "type": "value_error"}])
+
+
+async def bring(session: AsyncSession, body: FirstAuthenticator, client: Client) -> Created | None:
+    """Check the authenticator that came; return its passkey, if one."""
+    if body.credential is not None:
+        return await attestation.create(session, body.credential, client)
+    if body.password is not None and passwords.blocked(body.password):
+        raise AppError(PASSWORD_BLOCKED)
+    return None
 
 
 async def register(
@@ -216,12 +234,8 @@ async def register(
     await check_open(client)
     if body.code is not None and not methods.OPEN_REGISTRATION:
         raise HTTPException(HTTPStatus.FORBIDDEN, "A superadmin creates each account")
-    created = None
-    check_offered(body, Role.USER if body.setup_code is None else Role.SUPERADMIN)
-    if body.credential is not None:
-        created = await attestation.create(session, body.credential, client)
-    elif body.password is not None and passwords.blocked(body.password):
-        raise AppError(PASSWORD_BLOCKED)
+    check_offered(body, body.phone, Role.USER if body.setup_code is None else Role.SUPERADMIN)
+    created = await bring(session, body, client)
     if body.code is not None and not await codes.take(PURPOSE, body.address, body.code):
         raise AppError(INVALID_CODE)
     await check_new(session, body, client)
@@ -254,12 +268,12 @@ async def register(
 async def equip(
     session: AsyncSession,
     account: Account,
-    body: Registration | Join,
+    body: FirstAuthenticator,
     context: tuple[Created | None, Client],
 ) -> None:
     """Give a new account its phone and its first authenticator."""
     created, client = context
-    if body.phone is not None:
+    if account.phone is not None:
         sms.bind(session, account)
     if created is not None and body.passkey_name is not None:
         attestation.keep(session, account, created, body.passkey_name, uuid4(), client)
@@ -269,7 +283,20 @@ async def equip(
         passwords.changed(session, account, client)
 
 
-async def join(session: AsyncSession, body: Join, client: Client, language: str) -> Account:
+def open_roles(division: Division | None) -> list[Role]:
+    """Return the roles that join by a link without an approval.
+
+    By the link of a division, only if it opened it.
+    """
+    if division is not None and not division.open_join:
+        return []
+    division_id = division.id if division is not None else None
+    return [role for role in Role if role in methods.OPEN_ROLES and roles.fits(role, division_id)]
+
+
+async def join(
+    session: AsyncSession, body: Join | OpenJoin, client: Client, language: str
+) -> Account:
     """Create the account of one who joins a tenant by its link.
 
     It waits for the approval of the tenant, with the role user: whoever
@@ -280,7 +307,7 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
     given = body.role if isinstance(body, OpenJoin) else None
     account_role = given or Role.USER
     await check_open(client)
-    tenant, _ = await linked(session, body.tenant_id, body.division_id)
+    tenant, division = await linked(session, body.tenant_id, body.division_id)
     if not roles.fits(account_role, body.division_id):
         error = {
             "loc": ("body", "role"),
@@ -288,12 +315,10 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
             "type": "value_error",
         }
         raise RequestValidationError([error])
-    created = None
-    check_offered(body, account_role)
-    if body.credential is not None:
-        created = await attestation.create(session, body.credential, client)
-    elif body.password is not None and passwords.blocked(body.password):
-        raise AppError(PASSWORD_BLOCKED)
+    if given is not None and given not in open_roles(division):
+        raise HTTPException(HTTPStatus.FORBIDDEN, "The division approves whoever joins")
+    check_offered(body, body.phone, account_role)
+    created = await bring(session, body, client)
     if not await codes.take(JOIN, joining(body), body.code):
         raise AppError(INVALID_CODE)
     await check_new(session, body, client, tenant.id)
@@ -315,7 +340,7 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
         # The ORM takes a null as no value, and writes the default.
         account.approved_at = None
     details = events.changes("account", {"identifier": body.address, "role": account_role})
-    division = str(body.division_id) if body.division_id is not None else None
+    within = str(body.division_id) if body.division_id is not None else None
     session.add(
         events.event(
             "user_created",
@@ -326,9 +351,65 @@ async def join(session: AsyncSession, body: Join, client: Client, language: str)
             target_id=str(account.id),
             ip_address=client.ip_address,
             user_agent=client.user_agent,
-            details={**details, "tenant": str(tenant.id), "division": division},
+            details={**details, "tenant": str(tenant.id), "division": within},
         )
     )
     await equip(session, account, body, (created, client))
     await methods.joined(session, account, body.data)
+    return account
+
+
+async def accept(
+    session: AsyncSession, body: Acceptance, client: Client, language: str
+) -> Account:
+    """Create the account that an invitation describes, and spend it.
+
+    Its link proves the address, and whoever sent it approved it. The
+    passkey is checked first: a failed ceremony is no wrong answer.
+    """
+    found, _, _ = await invitations.opened(session, body.token)
+    check_offered(body, found.phone, found.role)
+    created = await bring(session, body, client)
+    if found.role == Role.SUPERADMIN and created is not None and not created.user_verified:
+        raise AppError(USER_VERIFICATION_REQUIRED)
+    data = methods.InviteData.model_validate(found.data)
+    if not methods.matches(data, body.data):
+        raise await invitations.fail(session, found, client)
+    await invitations.check_free(session, found.tenant_id, found.email, found.phone)
+    # postgres.md: the account is of the tenant that invited it.
+    await scope.tenant(session, found.tenant_id)
+    account = Account(
+        tenant_id=found.tenant_id,
+        division_id=found.division_id,
+        email=found.email,
+        phone=found.phone,
+        role=found.role,
+        language=language,
+    )
+    if created is not None:
+        account.user_handle = created.user_handle
+    session.add(account)
+    await session.delete(found)
+    await session.flush()
+    address = found.email or found.phone
+    session.add(
+        events.event(
+            "user_created",
+            EventLevel.WARN,
+            actor_id=account.id,
+            actor_label=address,
+            target_type="account",
+            target_id=str(account.id),
+            ip_address=client.ip_address,
+            user_agent=client.user_agent,
+            details={
+                **events.changes("account", {"identifier": address, "role": found.role}),
+                "tenant": str(found.tenant_id) if found.tenant_id is not None else None,
+                "division": str(found.division_id) if found.division_id is not None else None,
+                "invitation": str(found.id),
+            },
+        )
+    )
+    await equip(session, account, body, (created, client))
+    await methods.accepted(session, account, data)
     return account

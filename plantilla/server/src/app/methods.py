@@ -34,13 +34,18 @@ DIVISION_ROLES: frozenset[Role] = frozenset()
 DIVISION_PERMISSIONS: frozenset[Permission] = frozenset({Permission.APPROVE, Permission.RECOVER})
 
 # autenticacion.md, «Tenants»: the roles that join a tenant by its link
-# and sign in without an approval, as its customers. They have no
-# permission; the rest of the people of a tenant wait.
+# and sign in without an approval, as its customers, and a division, if
+# it opened its link. They never manage accounts; the rest of the people
+# of a tenant wait.
 OPEN_ROLES: frozenset[Role] = frozenset()
 
 # autenticacion.md, «Cuentas»: whether the email and the phone of a
 # deleted account register again only once whoever approves frees them.
 HOLD_ADDRESSES = False
+
+# autenticacion.md, «Invitaciones»: the path of the page that accepts an
+# invitation, which reads the token in the fragment of its link.
+INVITATION_PAGE = "/invitation"
 
 
 class JoinData(InputSchema):
@@ -51,8 +56,44 @@ class JoinData(InputSchema):
     """
 
 
-async def joined(session: AsyncSession, account: Account, data: JoinData) -> None:
+class OpenJoinData(InputSchema):
+    """What one who joins with an open role writes, besides the address.
+
+    POST /api/auth/join/cookie and /token take it in data.
+    """
+
+
+async def joined(session: AsyncSession, account: Account, data: JoinData | OpenJoinData) -> None:
     """Keep what one who joins wrote, in a table of the product.
+
+    In the transaction that creates the account, in its tenant.
+    """
+    del session, account, data
+
+
+class InviteData(InputSchema):
+    """What whoever invites writes of the person, besides the address.
+
+    autenticacion.md, «Invitaciones»: the invitation keeps it until the
+    person accepts.
+    """
+
+
+class AcceptData(InputSchema):
+    """What the invited one writes to accept.
+
+    What only that person knows, as a number whoever invites wrote.
+    """
+
+
+def matches(invited: InviteData, answer: AcceptData) -> bool:
+    """Tell whether the answer is of the person who was invited."""
+    del invited, answer
+    return True
+
+
+async def accepted(session: AsyncSession, account: Account, data: InviteData) -> None:
+    """Keep what whoever invited wrote, in a table of the product.
 
     In the transaction that creates the account, in its tenant.
     """

@@ -1,7 +1,7 @@
 """The divisions of a tenant: who joins one, and disabling it.
 
 autenticacion.md, «Divisiones». The product creates them, with its own
-row beside, and calls disable and enable from its routes.
+row beside, and calls disable, enable and open_link from its routes.
 """
 
 from datetime import UTC, datetime
@@ -76,3 +76,21 @@ async def enable(
         return
     division.disabled_at = None
     log(session, principal, client, "division_enabled", division)
+
+
+def open_link(
+    session: AsyncSession,
+    principal: Principal,
+    division: Division,
+    client: Client,
+    *,
+    opened: bool,
+) -> None:
+    """Let the open roles join the division by its link, or stop it.
+
+    Closed, whoever joins waits for the approval; who is in stays.
+    """
+    if division.open_join == opened:
+        return
+    division.open_join = opened
+    log(session, principal, client, "link_opened" if opened else "link_closed", division)

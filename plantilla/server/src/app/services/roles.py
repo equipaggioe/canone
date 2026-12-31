@@ -19,22 +19,34 @@ from app.services import events
 from app.services.sessions import Client, Principal
 
 NONE: frozenset[Permission] = frozenset()
+# What manages the accounts of a tenant: no open role takes it.
+MANAGING: frozenset[Permission] = frozenset({Permission.APPROVE, Permission.RECOVER})
 
 type Granted = dict[Role, frozenset[Permission]]
 
 
-def assignable(role: Role) -> frozenset[Permission]:
-    """Return the permissions a role may be given.
+def limited(role: Role, permissions: frozenset[Permission]) -> frozenset[Permission]:
+    """Leave out the permissions that a role of its kind never has.
 
-    None to the superadmin, who has them all, to the role of who waits,
-    nor to an open one, which anybody takes. The role of a division
-    takes only those that hold within one.
+    The role of a division has none that reaches the whole tenant, and
+    an open one, which anybody takes, none that manages accounts.
     """
-    if role in {Role.SUPERADMIN, Role.USER} | methods.OPEN_ROLES:
+    if role in methods.DIVISION_ROLES:
+        permissions &= methods.DIVISION_PERMISSIONS
+    if role in methods.OPEN_ROLES:
+        permissions -= MANAGING
+    return permissions
+
+
+def assignable(role: Role) -> frozenset[Permission]:
+    """Return the permissions a role may be given (limited).
+
+    None to the superadmin, who has them all, nor to the role of who
+    waits.
+    """
+    if role in {Role.SUPERADMIN, Role.USER}:
         return NONE
-    return (
-        methods.DIVISION_PERMISSIONS if role in methods.DIVISION_ROLES else frozenset(Permission)
-    )
+    return limited(role, frozenset(Permission))
 
 
 async def load(session: AsyncSession) -> Granted:
@@ -48,15 +60,9 @@ async def load(session: AsyncSession) -> Granted:
 def held(granted: Granted, role: Role) -> frozenset[Permission]:
     """Return the permissions a role has.
 
-    One of a division has none that reaches the whole tenant, even if a
-    row says so.
+    None that its kind never has (limited), even if a row says so.
     """
-    permissions = granted.get(role, NONE)
-    return (
-        permissions & methods.DIVISION_PERMISSIONS
-        if role in methods.DIVISION_ROLES
-        else permissions
-    )
+    return limited(role, granted.get(role, NONE))
 
 
 def owned(granted: Granted, account: Account) -> frozenset[Permission]:

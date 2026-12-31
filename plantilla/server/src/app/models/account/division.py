@@ -24,5 +24,7 @@ class Division(Base):
     name: Mapped[str]
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
+    # Whether an open role joins it by its link without an approval.
+    open_join: Mapped[bool] = mapped_column(server_default=sa.false())
     # A disabled division lets none of its accounts in.
     disabled_at: Mapped[datetime | None]

@@ -38,7 +38,6 @@ class Notice(StrEnum):
     PASSKEYS_RESET = "passkeys_reset"
     ACCOUNT_DISABLED = "account_disabled"
     ACCOUNT_DELETED = "account_deleted"
-    ACCOUNT_CREATED = "account_created"
     ROLE_CHANGED = "role_changed"
     ACCOUNT_APPROVED = "account_approved"
     ACCOUNT_REJECTED = "account_rejected"
@@ -121,12 +120,6 @@ TEXTS = {
     Notice.ACCOUNT_DELETED: (
         "Your account was deleted",
         "Your account was deleted. If you did not delete it, write to {contact}.",
-    ),
-    Notice.ACCOUNT_CREATED: (
-        "An account was created for you",
-        "An administrator created an account for you with this address. To sign in the first "
-        "time, ask on the sign-in screen for a code for this address. If you did not expect it, "
-        "write to {contact}.",
     ),
     Notice.ROLE_CHANGED: (
         "The role of your account changed",

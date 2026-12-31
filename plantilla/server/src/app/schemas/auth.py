@@ -9,7 +9,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, 
 
 from app import methods
 from app.enums import Role, TokenErrorCode
-from app.methods import JoinData
+from app.methods import AcceptData, JoinData, OpenJoinData
 from app.schemas.base import InputSchema, Schema
 
 # autenticacion.md: the server lowers the email when it receives it.
@@ -250,19 +250,16 @@ class PasskeyRegistration(InputSchema):
     authenticator_attachment: str | None = None
 
 
-class Registration(Identifier):
-    """A new account: its verified address and its first authenticator.
+class FirstAuthenticator(InputSchema):
+    """The first authenticator of an account: a passkey or a password.
 
-    The authenticator is a named passkey or a password; a phone may come
-    without one, where the product offers the SMS code. The setup code
-    registers the first superadmin, instead of the code.
+    An account with a phone may come without one, where the product
+    offers the SMS code.
     """
 
-    code: Code | None = None
     passkey_name: PasskeyName | None = None
     credential: PasskeyRegistration | None = None
     password: NewPassword | None = None
-    setup_code: str | None = None
 
     @model_validator(mode="after")
     def one_authenticator(self) -> Self:
@@ -271,6 +268,21 @@ class Registration(Identifier):
             raise ValueError("send the credential with its name")
         if self.credential is not None and self.password is not None:
             raise ValueError("send either a passkey or a password")
+        return self
+
+
+class Registration(Identifier, FirstAuthenticator):
+    """A new account: its verified address and its first authenticator.
+
+    The setup code registers the first superadmin, instead of the code.
+    """
+
+    code: Code | None = None
+    setup_code: str | None = None
+
+    @model_validator(mode="after")
+    def one_proof(self) -> Self:
+        """Take the code or the setup code, not both."""
         if (self.code is None) == (self.setup_code is None):
             raise ValueError("send either the code or the setup code")
         return self
@@ -293,28 +305,19 @@ class JoinCode(Identifier):
     division_id: UUID | None = None
 
 
-class Join(JoinCode):
-    """One who joins a tenant: the verified address, an authenticator.
-
-    The account waits for its approval. The authenticator is a named
-    passkey or a password; a phone may come without one, where the
-    product offers the SMS code. data is what the product asks for.
-    """
+class Joining(JoinCode, FirstAuthenticator):
+    """One who joins a tenant: their verified address and more."""
 
     code: Code
-    data: JoinData
-    passkey_name: PasskeyName | None = None
-    credential: PasskeyRegistration | None = None
-    password: NewPassword | None = None
 
-    @model_validator(mode="after")
-    def one_authenticator(self) -> Self:
-        """Take a named passkey or a password, not both."""
-        if (self.credential is None) != (self.passkey_name is None):
-            raise ValueError("send the credential with its name")
-        if self.credential is not None and self.password is not None:
-            raise ValueError("send either a passkey or a password")
-        return self
+
+class Join(Joining):
+    """One who joins a tenant and waits for its approval.
+
+    data is what the product asks for.
+    """
+
+    data: JoinData
 
 
 def check_open(value: Role) -> Role:
@@ -324,17 +327,51 @@ def check_open(value: Role) -> Role:
     return value
 
 
-class OpenJoin(Join):
+class OpenJoin(Joining):
     """One who joins a tenant with a role that waits for no approval."""
 
     role: Annotated[Role, AfterValidator(check_open)]
+    data: OpenJoinData
 
 
 class JoinTenant(Schema):
-    """The tenant a link names, and its division if it is of one."""
+    """The tenant a link names, and its division if it is of one.
+
+    openRoles are the ones that join by it without an approval.
+    """
 
     name: str
     division: str | None
+    open_roles: list[Role]
+
+
+class InvitationToken(InputSchema):
+    """The token that the link of an invitation brings."""
+
+    token: str
+
+
+class InvitationView(Schema):
+    """What the invited one sees before accepting.
+
+    The tenant and the division that invite, if any, the address the
+    account will have and its role.
+    """
+
+    tenant: str | None
+    division: str | None
+    email: str | None
+    phone: str | None
+    role: Role
+
+
+class Acceptance(InvitationToken, FirstAuthenticator):
+    """One who accepts an invitation: the link proves the address.
+
+    data is what the product compares with what whoever invites wrote.
+    """
+
+    data: AcceptData
 
 
 class PasswordRecovery(RecoveryProof):

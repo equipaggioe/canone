@@ -29,7 +29,7 @@ from app.models.account.tenant import Tenant
 from app.schemas.held_addresses import HeldSearch
 from app.services import accounts, divisions, roles, scope, sessions
 from app.services.sessions import Client, Principal
-from tests.conftest import JOIN_DATA
+from tests.conftest import JOIN_DATA, OPEN_JOIN_DATA
 
 CLIENT = Client("127.0.0.1", "test")
 EMAIL = "luis@example.com"
@@ -140,7 +140,7 @@ async def test_the_link_of_a_division_leaves_the_account_in_it(
     shop = await tenant(session)
     north, south = [await division(session, shop, name) for name in ("Norte", "Sur")]
     named = await client.get(f"/api/auth/join/{shop.id}?divisionId={north.id}")
-    assert named.json() == {"name": "Tacos Juan", "division": "Norte"}
+    assert named.json() == {"name": "Tacos Juan", "division": "Norte", "openRoles": []}
     joining = {"email": EMAIL, "tenantId": str(shop.id), "divisionId": str(north.id)}
     asked = await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
     assert asked.status_code == HTTPStatus.ACCEPTED
@@ -301,11 +301,55 @@ async def test_an_open_role_joins_only_by_a_link_of_its_kind(
     joining = {"phone": PHONE, "tenantId": str(shop.id)}
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
         await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
-        body = {**joining, "code": code_in(sent[-1]), "data": JOIN_DATA, "role": "user"}
+        body = {**joining, "code": code_in(sent[-1]), "data": OPEN_JOIN_DATA, "role": "user"}
         for _ in range(4):
             refused = await client.post("/api/auth/join/token", json=body)
             assert refused.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
             assert [error["pointer"] for error in refused.json()["errors"]] == ["/role"]
+
+
+@needs_sms
+async def test_a_division_opens_its_link_to_the_open_roles(
+    session: AsyncSession, sent: list[httpx.Request], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Closed it is a 403 that leaves the code; open, they come in."""
+    open_roles = frozenset({Role.USER})
+    monkeypatch.setattr(methods, "OPEN_ROLES", open_roles)
+    probe = FastAPI()
+    errors.install(probe)
+    probe.include_router(
+        api_router(
+            METHODS,
+            frozenset(),
+            open_registration=False,
+            open_roles=open_roles,
+            hold_addresses=False,
+        )
+    )
+    shop = await tenant(session)
+    north = await division(session, shop, "Norte")
+    caller = principal(await member(session, shop, None, "jefa@example.com"))
+    joining = {"phone": PHONE, "tenantId": str(shop.id), "divisionId": str(north.id)}
+    link = f"/api/auth/join/{shop.id}?divisionId={north.id}"
+    async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
+        assert (await client.get(link)).json()["openRoles"] == []
+        await scope.platform(session)
+        await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
+        body = {**joining, "code": code_in(sent[-1]), "data": OPEN_JOIN_DATA, "role": "user"}
+        for _ in range(4):
+            refused = await client.post("/api/auth/join/token", json=body)
+            assert refused.status_code == HTTPStatus.FORBIDDEN
+        await scope.platform(session)
+        divisions.open_link(session, caller, north, CLIENT, opened=True)
+        await session.flush()
+        assert (await client.get(link)).json()["openRoles"] == ["user"]
+        joined = await client.post("/api/auth/join/token", json=body)
+    assert joined.status_code == HTTPStatus.OK
+    await scope.platform(session)
+    new = await session.scalar(sa.select(Account).where(Account.phone == PHONE))
+    assert new is not None
+    assert new.division_id == north.id
+    assert new.approved_at is not None
 
 
 async def test_disabling_a_division_closes_its_sessions(

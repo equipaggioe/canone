@@ -110,17 +110,13 @@ def email_rules(email: str) -> list[Rule]:
     ]
 
 
-def sms_rules(phone: str, client: Client) -> list[Rule]:
-    """One SMS a minute, five an hour and ten a day to a number.
-
-    An IP asks for ten an hour.
-    """
+def sms_rules(phone: str) -> list[Rule]:
+    """One SMS a minute, five an hour and ten a day to a number."""
     subject = hashlib.sha256(phone.encode()).hexdigest()
     return [
         Rule(f"code:sms:minute:{subject}", 1, MINUTE, "One SMS a minute to this number"),
         Rule(f"code:sms:hour:{subject}", 5, HOUR, "Five SMS an hour to this number"),
         Rule(f"code:sms:day:{subject}", 10, DAY, "Ten SMS a day to this number"),
-        Rule(f"code:sms:ip:{client.ip_address}", 10, HOUR, "Ten SMS an hour from this address"),
     ]
 
 

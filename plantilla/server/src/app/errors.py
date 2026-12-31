@@ -125,6 +125,12 @@ ADDRESS_HELD = ProblemType(
     HTTPStatus.CONFLICT,
     "The account of the address was deleted: write to the administrator, who frees it.",
 )
+INVITATION_MISMATCH = ProblemType(
+    "invitation-mismatch",
+    "Invitation mismatch",
+    HTTPStatus.BAD_REQUEST,
+    "Check what you wrote: the fifth answer that does not match blocks the invitation.",
+)
 MESSAGE_NOT_SENT = ProblemType(
     "message-not-sent",
     "Message not sent",
@@ -148,6 +154,7 @@ TYPES = {
         DIVISION_DISABLED,
         APPROVAL_PENDING,
         ADDRESS_HELD,
+        INVITATION_MISMATCH,
         MESSAGE_NOT_SENT,
     )
 }

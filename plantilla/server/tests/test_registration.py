@@ -267,11 +267,11 @@ async def test_number_gets_one_sms_a_minute_five_an_hour_and_ten_a_day(
 
 
 @needs_open
-async def test_ip_asks_ten_sms_an_hour(client: AsyncClient) -> None:
-    """An IP asks for ten SMS an hour, to any numbers."""
-    numbers = [f"+5622123{index:04d}" for index in range(11)]
+async def test_the_people_of_a_network_do_not_share_the_limit(client: AsyncClient) -> None:
+    """Each number has its own: many ask from an IP at once."""
+    numbers = [f"+5622123{index:04d}" for index in range(30)]
     answers = [(await ask(client, {"Host": HOST}, phone=number)).status_code for number in numbers]
-    assert answers == [202] * 10 + [429]
+    assert answers == [202] * 30
 
 
 @needs_open

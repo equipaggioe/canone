@@ -31,7 +31,7 @@ from app.models.account.tenant import Tenant
 from app.services import account as account_service
 from app.services import accounts, passwords, recovery, scope, sessions
 from app.services.sessions import Client
-from tests.conftest import JOIN_DATA
+from tests.conftest import JOIN_DATA, OPEN_JOIN_DATA
 
 EMAIL = "ana@example.com"
 PHONE = "+56221234567"
@@ -345,7 +345,7 @@ async def test_one_who_joins_by_the_link_waits_for_the_approval(
     """The account waits, and the approval gives it its role."""
     shop = await tenant(session, "Tacos Juan")
     named = await client.get(f"/api/auth/join/{shop.id}")
-    assert named.json() == {"name": "Tacos Juan", "division": None}
+    assert named.json() == {"name": "Tacos Juan", "division": None, "openRoles": []}
     joining = {"email": "luis@example.com", "tenantId": str(shop.id)}
     asked = await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
     assert asked.status_code == HTTPStatus.ACCEPTED
@@ -400,7 +400,7 @@ async def test_an_open_role_joins_without_an_approval(
     path = f"/api/auth/join/{kind}"
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
         await client.post("/api/auth/join/code", json=joining, headers={"Host": HOST})
-        body = {**joining, "code": code_in(sent[-1]), "data": JOIN_DATA}
+        body = {**joining, "code": code_in(sent[-1]), "data": OPEN_JOIN_DATA}
         # Another role does not join by itself, and leaves the code.
         for other in (body, {**body, "role": "superadmin"}):
             refused = await client.post(path, json=other)

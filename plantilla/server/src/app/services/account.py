@@ -301,7 +301,7 @@ async def ask_phone(
     """Send a code to the new phone of the account."""
     await check_free(session, account.tenant_id, Account.phone == phone)
     await held_addresses.check(session, account.tenant_id, phone)
-    await limits.take(client, *codes.sms_rules(phone, client))
+    await limits.take(client, *codes.sms_rules(phone))
     code = await codes.issue(PURPOSE, f"{account.id}:{phone}")
     return await codes.send_sms(phone, codes.sms_text(code, account.language, host, client.piece))
 

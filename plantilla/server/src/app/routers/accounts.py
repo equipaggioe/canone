@@ -2,10 +2,10 @@
 
 from datetime import datetime
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Query
 
 from app.dependencies import (
     ActingManagerDep,
@@ -16,7 +16,6 @@ from app.dependencies import (
 )
 from app.enums import Address, Permission
 from app.schemas.accounts import (
-    AccountCreate,
     AccountFilter,
     AccountSummary,
     Approval,
@@ -26,14 +25,8 @@ from app.schemas.accounts import (
 )
 from app.schemas.page import Page, decode_token, encode_token
 from app.services import accounts
-from app.translations import language
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
-
-# transversal.md: a PUT that creates answers 201, and one repeated, 200.
-FOUND: dict[int | str, dict[str, Any]] = {
-    HTTPStatus.OK.value: {"model": AccountSummary, "description": "The account, already created"}
-}
 
 
 @router.get("")
@@ -74,28 +67,6 @@ async def close_all(
 ) -> None:
     """Close the sessions of every account but the one that calls."""
     await accounts.close_all(session, principal, caller)
-
-
-@router.put("/{account_id}", status_code=HTTPStatus.CREATED, responses=FOUND)
-async def create(
-    account_id: UUID,
-    request: Request,
-    response: Response,
-    session: SessionDep,
-    principal: ActingSuperadminDep,
-    body: AccountCreate,
-    caller: ClientDep,
-) -> AccountSummary:
-    """Create an account its holder takes with the code of the recovery.
-
-    It starts in the language of the superadmin, by the ID the client
-    made.
-    """
-    context = (caller, language(request.headers.get("accept-language", "")))
-    row, new = await accounts.create(session, principal, account_id, body, context)
-    if not new:
-        response.status_code = HTTPStatus.OK
-    return AccountSummary.model_validate(row)
 
 
 @router.delete("/{account_id}", status_code=HTTPStatus.NO_CONTENT)

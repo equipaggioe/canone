@@ -27,6 +27,12 @@ SHARED: frozenset[str] = frozenset()
 # autenticacion.md, «Tenants»: what one who joins writes, the fields of
 # JoinData of methods.py; the template asks for nothing.
 JOIN_DATA: dict[str, object] = {}
+# And what one who joins with an open role writes, OpenJoinData.
+OPEN_JOIN_DATA: dict[str, object] = {}
+# autenticacion.md, «Invitaciones»: what whoever invites writes, the
+# fields of InviteData, and an answer that matches it, of AcceptData.
+INVITE_DATA: dict[str, object] = {}
+ACCEPT_DATA: dict[str, object] = {}
 # The test sets up and reads its rows across the tenants, like a task;
 # each request of the app sets its own scope (scope.py).
 PLATFORM = sa.text(

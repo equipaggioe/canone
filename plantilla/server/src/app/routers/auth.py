@@ -14,7 +14,10 @@ from app.errors import PROBLEM_JSON, TokenRefusal
 from app.models.account.account import Account
 from app.routers.messages import monitor
 from app.schemas.auth import (
+    Acceptance,
     Identifier,
+    InvitationToken,
+    InvitationView,
     Join,
     JoinCode,
     JoinTenant,
@@ -25,7 +28,7 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.messages import MessageView
-from app.services import authorization, recovery, registration, sessions
+from app.services import authorization, invitations, recovery, registration, sessions
 from app.services.sessions import Client, Principal
 from app.translations import language
 
@@ -200,7 +203,11 @@ async def joinable(
 ) -> JoinTenant:
     """Name the tenant of a link, and its division if it is of one."""
     tenant, division = await registration.linked(session, tenant_id, division_id)
-    return JoinTenant(name=tenant.name, division=division.name if division else None)
+    return JoinTenant(
+        name=tenant.name,
+        division=division.name if division else None,
+        open_roles=registration.open_roles(division),
+    )
 
 
 @router.post("/join/code", status_code=HTTPStatus.ACCEPTED, dependencies=[Depends(public)])
@@ -243,6 +250,41 @@ async def join_token(
 ) -> TokenResponse:
     """Join a tenant with an open role, and sign in an app."""
     account = await registration.join(session, body, caller, accepted(request))
+    return await open_token(request, response, session, account, caller)
+
+
+@router.post("/invitation", dependencies=[Depends(public)])
+async def invitation(
+    response: Response, session: SessionDep, body: InvitationToken
+) -> InvitationView:
+    """Show the invitation of a link, before accepting it.
+
+    A POST: the token goes in the body, and no log keeps it.
+    """
+    response.headers.update(NO_STORE)
+    row, tenant, division = await invitations.opened(session, body.token)
+    return InvitationView(
+        tenant=tenant, division=division, email=row.email, phone=row.phone, role=row.role
+    )
+
+
+@router.post(
+    "/invitation/cookie", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)]
+)
+async def invitation_cookie(
+    request: Request, response: Response, session: SessionDep, body: Acceptance, caller: ClientDep
+) -> None:
+    """Accept an invitation, and sign in the web."""
+    account = await registration.accept(session, body, caller, accepted(request))
+    await open_cookie(request, response, session, account, caller)
+
+
+@router.post("/invitation/token", dependencies=[Depends(public)])
+async def invitation_token(
+    request: Request, response: Response, session: SessionDep, body: Acceptance, caller: ClientDep
+) -> TokenResponse:
+    """Accept an invitation, and sign in an app."""
+    account = await registration.accept(session, body, caller, accepted(request))
     return await open_token(request, response, session, account, caller)
 
 

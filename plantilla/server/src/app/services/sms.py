@@ -92,7 +92,7 @@ async def send_code(
             "authn_login_fail_max", EventLevel.WARN, phone, client, account, maxlimit=WAIT_FROM
         )
         await authenticators.admit(row, now, early)
-    await limits.take(client, *codes.sms_rules(phone, client))
+    await limits.take(client, *codes.sms_rules(phone))
     code = await codes.issue(PURPOSE, phone)
     return await codes.send_sms(phone, codes.sms_text(code, language, host, client.piece))
 

@@ -195,14 +195,19 @@ async def test_only_a_superadmin_changes_the_permissions(
 async def test_a_role_takes_only_the_permissions_it_may_have(
     client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """None to the superadmin, to who waits, nor to an open role."""
+    """None to the superadmin nor to who waits.
+
+    An open role never manages accounts, even if a row says so.
+    """
     owner = await opened(session, Role.SUPERADMIN, "dueno@example.com")
     for role in ("superadmin", "user"):
         given = await client.put(f"/api/roles/{role}/permissions/approve", headers=owner)
         assert given.status_code == HTTPStatus.CONFLICT
     assert roles.assignable(CLERK) == set(Permission)
     monkeypatch.setattr(methods, "OPEN_ROLES", frozenset({CLERK}))
-    assert roles.assignable(CLERK) == set()
+    managing = {APPROVE, RECOVER}
+    assert roles.assignable(CLERK) == set(Permission) - managing
+    assert roles.held({CLERK: frozenset(Permission)}, CLERK) == set(Permission) - managing
 
 
 async def test_the_roles_are_paged(client: AsyncClient, session: AsyncSession) -> None:

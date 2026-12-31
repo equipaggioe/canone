@@ -326,6 +326,21 @@ VERIFICACION_WEB = {
     "panel": (Path("src/lib/verification/decision.svelte.ts"), ("decision.svelte.ts", "decision.test.ts")),
 }
 
+# plataformas/flutter.md, «Verificación»: lo que copia sin editar, en su lib/, la app o el paquete
+# de packages/ que verifica a una persona, el que tiene verified.dart.
+VERIFICADOS_FLUTTER = Path("lib/config/verified.dart")
+VERIFICACION_FLUTTER = (
+    "lib/data/repositories/verification_repository.dart",
+    "lib/data/services/camera_service.dart",
+    "lib/data/services/photo_editor.dart",
+    "lib/domain/models/shot.dart",
+    "lib/domain/models/verifications.dart",
+    "lib/ui/verification/view_models/photo_view_model.dart",
+    "lib/ui/verification/view_models/start_view_model.dart",
+    "lib/ui/verification/view_models/verification_view_model.dart",
+    "lib/ui/verification/viewfinder_controller.dart",
+)
+
 # plataformas/flet.md, «Código por SMS»: la extensión de Flet que lee el código del SMS.
 SMS = [
     Path("packages/sms/.gitignore"),
@@ -613,6 +628,7 @@ def lugar(canonico: Path, nombre: str) -> tuple[str, str]:
         ("scripts/pwa.py", "flutter.md", "Web"),
         ("packages/sms/", "flet.md", "Código por SMS"),
         ("packages/passkey/", "autenticacion.md", "Passkeys"),
+        ("verification/flutter/", "flutter.md", "Verificación"),
         ("verification/", "sveltekit.md", "Verificación"),
         ("sveltekit/src/lib/version.ts", "sveltekit.md", "Carga de datos"),
         ("sveltekit/", "sveltekit.md", "Proyecto"),
@@ -713,6 +729,22 @@ def verificados(repo: Path) -> list[str]:
 def verifica_en_web(repo: Path) -> list[Path]:
     """Las webs donde una persona se verifica (sveltekit.md, «Verificación»)."""
     return [paquete.parent for paquete in sorted(repo.glob("*/package.json")) if (paquete.parent / VERIFICADOS_WEB).is_file()]
+
+
+def verifica_en_flutter(repo: Path) -> list[Path]:
+    """Las apps de Flutter, y los paquetes que comparten, donde una persona se verifica (flutter.md, «Verificación»)."""
+    pubspecs = [*sorted(repo.glob("*/pubspec.yaml")), *sorted(repo.glob("packages/*/pubspec.yaml"))]
+    return [pubspec.parent for pubspec in pubspecs if (pubspec.parent / VERIFICADOS_FLUTTER).is_file()]
+
+
+def verificados_flutter(repo: Path) -> list[str]:
+    """Comprueba que cada app donde una persona se verifica declare su aviso (flutter.md, «Verificación»)."""
+    ejemplo = normalizar((PLANTILLA / "verification/flutter" / VERIFICADOS_FLUTTER).read_text(encoding="utf-8"))
+    return [
+        Falla("Verificación", f"plataformas/flutter.md: {(app / VERIFICADOS_FLUTTER).relative_to(repo).as_posix()} es el de la plantilla", cita="El repositorio completa")
+        for app in verifica_en_flutter(repo)
+        if normalizar((app / VERIFICADOS_FLUTTER).read_text(encoding="utf-8")) == ejemplo
+    ]
 
 
 def verificados_web(repo: Path) -> list[str]:
@@ -2004,6 +2036,12 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
                         for nombre in nombres
                     )
 
+    # flutter.md, «Verificación»: en la app o el paquete que la adopta.
+    for app in verifica_en_flutter(repo) if "flutter.md" in paginas else []:
+        pares.extend(
+            ((app / nombre).relative_to(repo).as_posix(), PLANTILLA / "verification/flutter" / nombre) for nombre in VERIFICACION_FLUTTER
+        )
+
     # Flutter: solo para las apps que existan.
     for pubspec in repo.glob("*/pubspec.yaml") if "flutter.md" in paginas else []:
         app = pubspec.parent
@@ -2257,6 +2295,7 @@ def revisar(repo: Path) -> list[str]:
     fallas.extend(versiones_pyproject(repo, paginas))
     if "flutter.md" in paginas:
         fallas.extend(versiones_pubspec(repo))
+        fallas.extend(verificados_flutter(repo))
         fallas.extend(generacion_swagger(repo))
     fallas.extend(versiones_workflows(repo, paginas))
 
@@ -2774,6 +2813,7 @@ CONDICIONES = {
     ("sveltekit.md", "Verificación"): lambda repo: any(
         (paquete.parent / marca).is_file() for paquete in repo.glob("*/package.json") for marca, _ in VERIFICACION_WEB.values()
     ),
+    ("flutter.md", "Verificación"): lambda repo: bool(verifica_en_flutter(repo)),
     ("fastapi.md", "Idiomas"): lambda repo: (repo / "server/src/app/models/account").is_dir(),
     ("flutter.md", "Web"): lambda repo: any((pubspec.parent / "web").is_dir() for pubspec in repo.glob("*/pubspec.yaml")),
     ("transversal.md", "Mapas"): lambda repo: any((repo / rel).exists() for rel in OSCURO),

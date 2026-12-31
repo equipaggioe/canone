@@ -400,6 +400,23 @@ Contrato: [transversal.md](transversal.md#tema).
 - Con custom colors, el `extensions` de cada `ThemeData` lleva el `CustomColors` de su modo, `lightCustom` o `darkCustom`.
 - Los tamaños van en `ui/core/themes/`, sin tamaños literales fuera de él.
 
+## Verificación
+
+Contrato: [fastapi.md](fastapi.md#verificación).
+
+Opcional: la lleva, en Android y en iOS, la app donde una persona verifica su identidad, o el paquete de `packages/` que comparten las apps: el que tiene `lib/config/verified.dart` ([ADR-0353](../adr/0353-la-verificacion-de-identidad-es-un-modulo-comun-y-cada-producto-declara-lo-suyo-en-verified-py.md)).
+
+- La foto se toma dentro de la app, con camera, y no con image_picker: la pantalla lleva un marco sobre el documento o la cara, y elige la cámara.
+- La cámara es `CameraService`, que abre la principal de cada lado: la gran angular ve borroso de cerca en muchos teléfonos. Borra de la caché la foto que deja el plugin.
+- `ViewfinderController` abre la cámara con la pantalla, la apaga mientras la app no se ve y dice en `trouble` por qué no abre. La pantalla dibuja cada `trouble` con un texto que dice qué hacer y un botón que llama a `open()`.
+- La foto es lo que muestra el recuadro, sin espejo: `croppedPhoto` la recorta a la proporción del recuadro, y guarda hasta 2000 px por lado, en JPEG y sin sus metadatos.
+- La persona ve la foto y la acepta antes de mandarla, y las manda todas juntas a revisión.
+- El repositorio completa `lib/config/verified.dart`, con la versión de su aviso de privacidad en `noticeVersion` y cómo se toma cada foto en `shotOf`; `verification_providers.dart`, con el `http.Client` de su sesión; y `verification_texts.dart`, con el texto de cada documento, de cada foto y de cada país. El `verified.dart` de la plantilla es un ejemplo: un repositorio no lo deja igual.
+- El manifiesto de Android quita con `tools:node="remove"` los permisos que declara camera y la app no usa: `READ_EXTERNAL_STORAGE`, y `RECORD_AUDIO` si la app no hace llamadas. [camera_android_camerax 0.7.6+5](https://pub.dev/packages/camera_android_camerax/versions/0.7.6+5)
+- En iOS, `ios/Runner/Info.plist` lleva `NSCameraUsageDescription` y `NSMicrophoneUsageDescription`, los dos que pide camera. [camera 0.12.2](https://pub.dev/packages/camera/versions/0.12.2)
+
+Plantilla: de [plantilla/verification/flutter/](../plantilla/verification/flutter/), se copian sin editar, en `lib/`, `data/repositories/verification_repository.dart`, `data/services/camera_service.dart`, `data/services/photo_editor.dart`, `domain/models/shot.dart`, `domain/models/verifications.dart`, `ui/verification/viewfinder_controller.dart` y los tres ViewModels de `ui/verification/view_models/`. Lo demás es punto de partida: las pantallas, sus rutas en `routing/verification_routes.dart`, los textos, que se suman a `app_es.arb`, y las pruebas. Lo de `ui/core/` y el `AppHttpClient` los reemplaza por los suyos una app que ya los tiene. `pubspec.yaml` agrega camera, image, uuid, url_launcher y package_info_plus, y en `dev_dependencies`, camera_platform_interface y plugin_platform_interface.
+
 ## Versión mínima de cliente
 
 Contrato: [transversal.md](transversal.md#versión-mínima-de-cliente).
@@ -458,6 +475,9 @@ Contrato: [transversal.md](transversal.md#distribución).
 
 | Sección | Cita | Convención | Herramienta |
 | :--- | :--- | :--- | :--- |
+| Verificación | «La cámara es `CameraService`», «`ViewfinderController` abre», «La foto es lo que muestra» | El servicio de la cámara, el recorte, el repositorio, el controlador y los ViewModels, iguales a los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Verificación | «El repositorio completa» | Un `verified.dart` que no es el de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Verificación | «La cámara es `CameraService`», «`ViewfinderController` abre», «La foto es lo que muestra», «La persona ve la foto» | Que abra la cámara principal de cada lado, que la apague al salir de la app, que cada error diga qué hacer, que la foto salga recortada, derecha y sin metadatos y no quede en el dispositivo, y que la persona tome sus fotos, las mande y vea su resultado | La app de la plantilla con [scripts/infra/verification-app.sh](../scripts/infra/verification-app.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Tema | «Los widgets y el tema» | Material de material_ui | `deprecated_member_use` de `dart analyze --fatal-infos` en CI |
 | Proyecto | «pubspec.lock» | `analysis_options.yaml` igual al de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
 | OpenAPI y clientes | «La dirección» | `API_BASE_URL` es el origen del servidor, sin ruta | La comprobación de la app al arrancar, con su prueba |

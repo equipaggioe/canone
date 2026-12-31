@@ -185,6 +185,8 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | geolocator | 14.2.0 | — |
 | flutter_local_notifications | 23.2.0 | — |
 | image_picker | 1.2.4 | — |
+| camera | 0.12.2 | [Verificación](plataformas/flutter.md#verificación) |
+| image | 4.15.1 | [Verificación](plataformas/flutter.md#verificación) |
 | share_plus | 13.3.1 | — |
 | wakelock_plus | 1.8.2 | — |
 | pdf | 3.14.0 | [PDF](plataformas/flutter.md#pdf) |

@@ -1,10 +1,11 @@
 # ADR-0353 · La verificación de identidad es un módulo común, y cada producto declara lo suyo en `verified.py`
 
 - **Estado:** Aceptada el 2026-12-30 por el usuario, en los puntos 1 a 6. Se eligió al construirlo *(propuesta)*: los
-  puntos 7 a 17
+  puntos 7 a 19
 - **Fecha:** 2026-12-30
 - **Alcance:** [`plataformas/fastapi.md`](../plataformas/fastapi.md), «Verificación»; [`plataformas/sveltekit.md`](../plataformas/sveltekit.md),
-  «Verificación»; `plantilla/server/`; `plantilla/verification/`; `scripts/infra/verification.sh`; `scripts/verificar.py`
+  «Verificación»; [`plataformas/flutter.md`](../plataformas/flutter.md), «Verificación»; `stack.md`; `plantilla/server/`;
+  `plantilla/verification/`; `scripts/infra/verification.sh` y `verification-app.sh`; `scripts/verificar.py`
 
 ## Contexto
 
@@ -23,8 +24,7 @@ El barrido de `services/files.py` no fijaba un alcance, y fallaba al leer una ta
    aprobación, cuánto guarda las fotos y qué hace con la decisión.
 3. Las fotos y la decisión quedan en el servidor de cada producto, y se respaldan como los demás archivos.
 4. Las fotos de una rechazada o sin terminar llevan el mismo plazo que las de una aprobada.
-5. En la web la foto se toma con `getUserMedia`, y en Flutter, con `camera`, las dos con un marco. La de Flutter está sin
-   construir.
+5. En la web la foto se toma con `getUserMedia`, y en Flutter, con `camera`, las dos con un marco.
 6. La plantilla trae la pantalla del operador y una básica para la persona, que cada producto adapta. Cambia lo que el [ADR-0319](0319-la-plantilla-trae-la-api-del-contacto-y-cada-producto-hace-su-formulario-y-su-pantalla.md)
    descartó para el contacto: aquí la cámara y sus errores son lo difícil.
 7. La decisión y lo que significa en el producto van en la misma transacción: si `decided` falla, no se decidió nada.
@@ -41,7 +41,11 @@ El barrido de `services/files.py` no fijaba un alcance, y fallaba al leer una ta
 16. La foto es lo que muestra el recuadro, sin espejo, de hasta 2000 px por lado: la persona manda lo que vio, y el
     documento ocupa casi toda la foto.
 17. `scripts/infra/verification.sh` arma un producto mínimo con la plantilla y lo prueba entero en un navegador, y con
-    `serve` lo deja corriendo para probarlo a mano. Es la página mínima de prueba de la web.
+    `serve` lo deja corriendo para probarlo a mano. `verification-app.sh` hace lo mismo con la app de Flutter, y arma un
+    APK que usa ese servidor.
+18. En Flutter son canónicos el servicio de la cámara, el recorte, el repositorio, el controlador del visor y los
+    ViewModels. Las pruebas no: importan el paquete por su nombre, que cambia en cada app.
+19. `stack.md` suma `image`, que recorta y escribe el JPEG: el motor de Flutter dibuja la foto, y solo escribe PNG.
 
 ## Consecuencias
 
@@ -49,6 +53,8 @@ El barrido de `services/files.py` no fijaba un alcance, y fallaba al leer una ta
 - `services/files.py` cambia para todos los servidores: cada repositorio lo copia otra vez.
 - El módulo pide las cuentas de Canone. Un servidor con cuentas propias pasa antes a ellas.
 - Quien decide ve solo lo enviado: un borrador es de su persona.
+- Quien decide pide cada foto en `/files/{fileId}`, y la persona la manda a `/photos/{photo}`: con el mismo prefijo, OpenAPI
+  toma las dos rutas por una, y `swagger_parser` rechaza el documento.
 - Un producto que deja la fila de una cuenta borrada, con `erasing`, borra ahí sus verificaciones.
 
 ## Descartado

@@ -168,6 +168,8 @@ if [ -z "$ready" ]; then cat "$work/uvicorn.log" "$work/caddy.log"; exit 1; fi
 if [ "$mode" = serve ]; then
     echo "The person:   https://$site/enter/person"
     echo "The operator: https://$site/enter/operator"
+    token=$(printf %s "$TOKENS" | python3 -c 'import json, sys; print(json.load(sys.stdin)["person"])')
+    echo "The app:      sh scripts/infra/verification-app.sh . http://localhost:$app $token app.apk"
     echo "Ctrl+C stops it and deletes everything."
     wait
     exit 1

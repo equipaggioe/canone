@@ -1,6 +1,7 @@
 # Las fotos para verificar la identidad de una persona
 
-Tema pendiente: **el servidor, la web y el panel están construidos; falta Flutter, y probar con un teléfono**. Es la fase 1 de
+Tema pendiente: **el servidor, la web, el panel y Flutter están construidos; falta probar con documentos reales y en un
+iPhone**. Es la fase 1 de
 [verificacion_de_identidad.md](../../equipaggio/docs/planes/verificacion_de_identidad.md) de Equipaggio, que
 decide qué va en Canone, en Equipaggio y en cada producto. Aquí está el detalle de la primera: pedir las fotos,
 guardarlas y que un operador las revise. Sirve a cualquier producto, y no incluye la videollamada ni el análisis
@@ -17,7 +18,11 @@ La web y el panel están en `plantilla/verification/`, con «Verificación» de
 producto mínimo y lo prueba entero, con la cámara simulada de Chromium: la persona toma sus fotos, el operador pide una
 otra vez y aprueba. Con `serve`, lo deja corriendo y dice en qué dirección, para probarlo a mano. Se probó con Chrome en un
 Galaxy S10e: abre la cámara que enfoca, guarda el documento a 2000 × 1333 px, de unos 500 KB, y manda las tres fotos.
-Faltan una identificación real, un iPhone, Flutter y su app de prueba.
+
+Flutter está en `plantilla/verification/flutter/`, con «Verificación» de
+[flutter.md](../plataformas/flutter.md#verificación). [verification-app.sh](../scripts/infra/verification-app.sh) arma una app con
+él, y con la dirección que da `verification.sh serve`, un APK. Se probó en el mismo teléfono: el permiso negado y dado, la
+cámara principal, la foto igual al recuadro, la frontal sin espejo, la cámara apagada al salir de la app y el envío.
 
 Leído en el código de cada repositorio antes de construirlo:
 
@@ -65,17 +70,6 @@ producto: hace lo suyo con el resultado, en la misma transacción
 
 Una foto se pide al servidor solo cuando el operador la abre, y cada lectura queda en `event_log`.
 
-## Archivos de Flutter
-
-**Canónico:** se copia sin editar. **Punto de partida:** se copia y es del repositorio.
-
-| Dónde | Canónico | Punto de partida |
-| :--- | :--- | :--- |
-| App Flutter | El servicio de la cámara, el repositorio y el ViewModel | Los widgets de las cinco pantallas |
-
-Los colores no se tocan: las pantallas usan los roles de «Tema» de [transversal.md](../plataformas/transversal.md#tema),
-que son los mismos en todos los productos.
-
 ## Decisiones
 
 Confirmadas por el usuario el 2026-12-30.
@@ -90,14 +84,13 @@ Confirmadas por el usuario el 2026-12-30.
 | 6 | Se prueba primero en una app y una página mínimas, en Canone | No depende de ningún producto, y se prueba en un teléfono real | Probarlo directamente en un producto: lo común nace con su forma |
 
 El resultado se conserva siempre: quién decidió, cuándo y cómo. Una copia de la foto sigue en los respaldos hasta un año.
-`camera` se suma a [stack.md](../stack.md) al construir la app.
 
 ## Pasos
 
 | # | Qué | Termina cuando |
 | :--- | :--- | :--- |
-| 1 | Probar la web con `verification.sh serve` en un teléfono Android y en un iPhone, con documentos reales | Se lee la identificación en el panel, o se corrige el tamaño de la foto |
-| 2 | Flutter, con su sección en `flutter.md` y `camera` en `stack.md` | Lo mismo en un teléfono Android |
+| 1 | Probar con documentos reales, con `verification.sh serve` y el APK de `verification-app.sh` | Se lee la identificación en el panel, o se corrige el tamaño de la foto |
+| 2 | Probar en un iPhone, la web y la app | Abre la cámara que enfoca de cerca |
 
 Ningún producto cambia con esto: cada uno lo adopta cuando su dueño lo decida.
 
@@ -106,7 +99,9 @@ Ningún producto cambia con esto: cada uno lo adopta cuando su dueño lo decida.
 - Que `getUserMedia` dé detalle suficiente para leer una identificación, en Android y en iPhone: en Android está medido el tamaño,
   y no la lectura. En iPhone, que Safari dé la cámara trasera que enfoca de cerca.
 - Qué tamaño de foto hace falta: la web guarda hasta 2000 px por lado, con calidad 90. Se mide con documentos reales.
-- El job `verification` de `infra.yml`: corre el mismo script que se corrió en la máquina de pruebas, y no corrió todavía en
-  GitHub.
-- Que `camera` enfoque bien un documento de cerca en teléfonos de gama baja, y que funcione en la PWA.
+- Los jobs `verification` y `verification-app` de `infra.yml`: corren los mismos scripts que se corrieron en la máquina de
+  pruebas, y no corrieron todavía en GitHub.
+- Que `camera` enfoque bien un documento de cerca en teléfonos de gama baja.
+- La app de Flutter publicada como PWA: `CameraService` borra la foto con `dart:io`, que no existe en el navegador, y
+  `camera_web` puede dar la cámara de foco fijo, como Chrome.
 - Que un botón baste como consentimiento «expreso y por escrito». Lo dice un abogado.

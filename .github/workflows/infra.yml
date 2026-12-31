@@ -5,11 +5,11 @@ on:
     branches: [main]
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
       "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**",
-      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
   pull_request:
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
       "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**",
-      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
 
 jobs:
   exposure:
@@ -81,6 +81,18 @@ jobs:
           version=$(node -p "require('./plantilla/sveltekit/package.json').devDependencies['@playwright/test']")
           pnpm dlx "playwright@$version" install --with-deps chromium
       - run: sh scripts/infra/verification.sh "$PWD"
+
+  # plataformas/flutter.md, «Verificación»: the app that takes the photos, with the client of the
+  # server of the template.
+  verification-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+      - run: sh scripts/infra/verification-app.sh "$PWD"
 
   # plataformas/nat.md: the PROXY header of install.py --proxy, in the same Caddy.
   proxy:

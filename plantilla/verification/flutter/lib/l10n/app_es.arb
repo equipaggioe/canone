@@ -1,0 +1,90 @@
+{
+  "cameraCheckDocument": "¿Se lee todo el texto? Si no, repite la foto.",
+  "cameraCheckFace": "¿Se ve bien tu cara? Si no, repite la foto.",
+  "cameraDenied": "La app no tiene permiso para usar la cámara. Permítelo en los ajustes del teléfono y vuelve aquí.",
+  "cameraFailed": "La cámara no responde. Si otra app la usa, ciérrala e intenta de nuevo.",
+  "cameraMissing": "Este dispositivo no tiene la cámara que hace falta.",
+  "cameraOpening": "Abriendo la cámara. Si el teléfono lo pide, permite usarla.",
+  "cameraPlaceDocument": "Pon el documento dentro del marco, con buena luz y sin reflejos.",
+  "cameraPlaceFace": "Pon tu cara dentro del óvalo, sin lentes oscuros ni gorra.",
+  "cameraRepeat": "Repetir",
+  "cameraTaken": "La foto que tomaste",
+  "cameraUse": "Usar esta foto",
+  "cameraView": "Lo que ve la cámara",
+  "countryMexico": "México",
+  "errorBadRequest": "La petición no es válida.",
+  "errorConflict": "Esto cambió mientras lo veías. Revísalo de nuevo.",
+  "errorForbidden": "No tienes permiso para hacer esto.",
+  "errorImageRejected": "La foto no se pudo leer. Tómala de nuevo.",
+  "errorNetwork": "No hay conexión. Revisa tu red e intenta de nuevo.",
+  "errorNotFound": "No se encontró lo que buscas.",
+  "errorServer": "Algo falló de nuestro lado. Intenta de nuevo.",
+  "errorSignedOut": "Tu sesión se cerró. Inicia sesión de nuevo.",
+  "errorTooMany": "Son demasiados intentos. Espera unos minutos.",
+  "errorTrace": "Código del error: {traceId}",
+  "@errorTrace": {
+    "placeholders": {
+      "traceId": {
+        "type": "String"
+      }
+    }
+  },
+  "errorValidation": "Revisa los datos: alguno no es válido.",
+  "loading": "Cargando",
+  "retry": "Intentar de nuevo",
+  "verificationAgain": "Verificar de nuevo",
+  "verificationApproved": "Tu identidad está verificada",
+  "verificationAsked": "Vas a tomar estas fotos:",
+  "verificationBegin": "Empezar",
+  "verificationChange": "Usar otro documento",
+  "verificationCheck": "Ya están todas las fotos. Después de enviarlas no se pueden cambiar.",
+  "verificationComeBack": "Puedes cerrar la app y volver más tarde.",
+  "verificationConsent": "Acepto que usen estas fotos para verificar mi identidad.",
+  "verificationContinue": "Continuar",
+  "verificationCountry": "País del documento",
+  "verificationDocument": "Documento: {document}",
+  "@verificationDocument": {
+    "placeholders": {
+      "document": {
+        "type": "String"
+      }
+    }
+  },
+  "verificationExpired": "Tu verificación venció",
+  "verificationFace": "Cara",
+  "verificationHolds": "Tu verificación anterior sigue valiendo.",
+  "verificationHoldsUntil": "Tu verificación anterior sigue valiendo hasta el {date}.",
+  "@verificationHoldsUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "verificationIdBack": "Reverso de la identificación",
+  "verificationIdFront": "Frente de la identificación",
+  "verificationNationalId": "Identificación oficial",
+  "verificationNotTaken": "Ya no se acepta este documento. Elige otro.",
+  "verificationNotice": "Leer el aviso de privacidad",
+  "verificationPassport": "Pasaporte",
+  "verificationPassportPage": "Página del pasaporte con tu foto",
+  "verificationPhotoMissing": "Falta",
+  "verificationPhotoReady": "Lista",
+  "verificationPick": "Documento",
+  "verificationRejected": "No pudimos verificar tu identidad",
+  "verificationReturned": "Hay que repetir una foto",
+  "verificationStartTitle": "Elige tu documento",
+  "verificationStartWhy": "Una persona de nuestro equipo compara tu documento con tu cara para confirmar quién eres.",
+  "verificationSubmit": "Enviar a revisión",
+  "verificationSubmitted": "Estamos revisando tus fotos",
+  "verificationTake": "Tomar la foto",
+  "verificationTitle": "Verifica tu identidad",
+  "verificationUntil": "Vale hasta el {date}.",
+  "@verificationUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
+}

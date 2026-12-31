@@ -168,6 +168,15 @@ developer 'emulator -version' | grep 'emulator version'
 step "On NTFS, git and Consola"
 developer 'cd /mnt/data/Git && git clone --quiet --depth 1 https://github.com/equipaggioe/consola &&
     cd consola && test -z "$(git status --porcelain)" && cd desktop && uv sync --quiet'
+# As its CI compiles its resources, which git ignores.
+developer 'cd /mnt/data/Git/consola/desktop && for ts in src/app/translations/*.ts; do
+        uv run pyside6-lrelease "$ts" -qm "$(echo "$ts" | sed "s/ts$/qm/")" || exit 1
+    done && uv run python -c "
+from pathlib import Path
+from shutil import copy
+from PySide6.QtCore import QLibraryInfo
+for file in Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)).glob(\"qtbase_*.qm\"):
+    copy(file, \"src/app/translations\")" && uv run pyside6-rcc src/app/resources.qrc -o src/app/rc_resources.py'
 # It stays open until timeout closes it, and timeout then ends with 124.
 developer 'cd /mnt/data/Git/consola/desktop && code=0
     QT_QPA_PLATFORM=offscreen timeout 30 uv run python -m app.main > ~/consola.log 2>&1 || code=$?

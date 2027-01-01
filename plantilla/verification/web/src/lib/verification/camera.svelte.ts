@@ -68,6 +68,8 @@ async function open(facing: Facing): Promise<MediaStream> {
 /** The camera of the device, in a <video> of the page. */
 export class Camera {
 	status = $state<CameraStatus>('opening');
+	/** What the camera gives while it is open, for a video call that shows it to whoever asks. */
+	track = $state.raw<MediaStreamTrack | null>(null);
 	#attempt = $state(0);
 	#video: HTMLVideoElement | null = null;
 
@@ -85,6 +87,7 @@ export class Camera {
 			return () => {
 				closing.abort();
 				this.#video = null;
+				this.track = null;
 			};
 		};
 	}
@@ -124,6 +127,7 @@ export class Camera {
 			}
 			video.srcObject = stream;
 			await video.play();
+			this.track = stream.getVideoTracks()[0] ?? null;
 			this.status = 'open';
 		} catch (error) {
 			// The page went while the camera opened: nobody waits for it.

@@ -345,6 +345,8 @@ MOTIVOS = Path("server/src/app/services/calling.py")
 # donde se atiende, los que tienen video-call.svelte.ts.
 LLAMADA_WEB = Path("src/lib/call")
 LLAMADA_WEB_COPIAS = ("signals.ts", "video-call.svelte.ts", "video-call.test.ts")
+# Y lo del panel, el que tiene attendance.svelte.ts.
+ATENCION_WEB_COPIAS = ("attendance.svelte.ts", "attendance.test.ts")
 
 # plataformas/sveltekit.md, «Verificación»: lo que copia sin editar la web donde la persona se
 # verifica, la que tiene verified.ts, y el panel donde se decide, el que tiene decision.svelte.ts.
@@ -660,7 +662,7 @@ def lugar(canonico: Path, nombre: str) -> tuple[str, str]:
         ("packages/passkey/", "autenticacion.md", "Passkeys"),
         ("verification/flutter/", "flutter.md", "Verificación"),
         ("verification/", "sveltekit.md", "Verificación"),
-        ("call/both/", "sveltekit.md", "Videollamada"),
+        ("call/", "sveltekit.md", "Videollamada"),
         ("sveltekit/src/lib/version.ts", "sveltekit.md", "Carga de datos"),
         ("sveltekit/", "sveltekit.md", "Proyecto"),
         ("flutter/web/", "flutter.md", "Web"),
@@ -787,8 +789,9 @@ def verificados_flutter(repo: Path) -> list[str]:
 
 
 def permisos_de_llamada(repo: Path) -> list[str]:
-    """Comprueba que una app con videollamadas permita la cámara y el micrófono (sveltekit.md, «Videollamada»)."""
-    if not any((repo / pieza.parent / LLAMADA_WEB / "video-call.svelte.ts").is_file() for pieza in repo.glob("*/package.json")):
+    """Comprueba que una app con videollamadas permita la cámara, el micrófono y las salas de Equipaggio (sveltekit.md, «Videollamada»)."""
+    webs = [pieza.parent for pieza in sorted(repo.glob("*/package.json")) if (pieza.parent / LLAMADA_WEB / "video-call.svelte.ts").is_file()]
+    if not webs:
         return []
     archivo = repo / "permissions"
     lineas = archivo.read_text(encoding="utf-8").splitlines() if archivo.is_file() else []
@@ -796,6 +799,10 @@ def permisos_de_llamada(repo: Path) -> list[str]:
         Falla("Videollamada", f"plataformas/sveltekit.md: permissions no permite {permiso}, y la web hace videollamadas", cita="El repositorio permite `camera` y `microphone`")
         for permiso in ("camera", "microphone")
         if permiso not in lineas
+    ] + [
+        Falla("Videollamada", f"plataformas/sveltekit.md: {web.name}/vite.config.ts no lleva wss://equipaggio.net en connect-src", cita="El navegador se conecta directo")
+        for web in webs
+        if not re.search(r"""['"]connect-src['"]:\s*\[[^\]]*['"]wss://equipaggio\.net['"]""", (web / "vite.config.ts").read_text(encoding="utf-8"))
     ]
 
 
@@ -2127,6 +2134,11 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
                 pares.extend(
                     (f"{paquete.parent.name}/{LLAMADA_WEB.as_posix()}/{nombre}", PLANTILLA / "call/both" / LLAMADA_WEB / nombre)
                     for nombre in LLAMADA_WEB_COPIAS
+                )
+            if (paquete.parent / LLAMADA_WEB / ATENCION_WEB_COPIAS[0]).is_file():
+                pares.extend(
+                    (f"{paquete.parent.name}/{LLAMADA_WEB.as_posix()}/{nombre}", PLANTILLA / "call/panel" / LLAMADA_WEB / nombre)
+                    for nombre in ATENCION_WEB_COPIAS
                 )
 
     # flutter.md, «Verificación»: en la app o el paquete que la adopta.

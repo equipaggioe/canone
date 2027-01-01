@@ -32,6 +32,7 @@
 	"verification_photo_show": "Ver la foto",
 	"verification_photo_hide": "Ocultar la foto",
 	"verification_photo_enlarge": "Ampliar",
+	"verification_photo_ask": "Pedirla en la llamada",
 	"verification_photo_failed": "La foto no se pudo abrir. Ocúltala y vuelve a verla.",
 	"verification_decision": "Decisión",
 	"verification_approve": "Aprobar: es la persona del documento",

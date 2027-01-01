@@ -70,12 +70,12 @@ type Wait = (typeof waits)[number];
 const stop = (stream: MediaStream | null): void =>
 	stream?.getTracks().forEach((track) => track.stop());
 
-/** Shows a stream in a <video>, and another one when it changes. */
-export function playing(stream: MediaStream | null): Attachment<HTMLVideoElement> {
-	return (video) => {
-		video.srcObject = stream;
+/** Plays a stream in a <video> or an <audio>, and another one when it changes. */
+export function playing(stream: MediaStream | null): Attachment<HTMLMediaElement> {
+	return (element) => {
+		element.srcObject = stream;
 		return () => {
-			video.srcObject = null;
+			element.srcObject = null;
 		};
 	};
 }
@@ -109,6 +109,8 @@ export class VideoCall {
 	#video: RTCRtpSender | null = null;
 	/** The track of another camera that goes in place of the one of the call, as of a photo. */
 	#lent: MediaStreamTrack | null = null;
+	/** Whether the camera of the call is off for a photo. */
+	#released = false;
 	#servers: RTCIceServer[] = [];
 	#relay = false;
 	#wasConnected = false;
@@ -131,6 +133,11 @@ export class VideoCall {
 		this.#side = side;
 		this.#enter = enter;
 		this.#onchange = onchange;
+	}
+
+	/** Whether the call ended for this side: to come back, the page starts another one. */
+	get over(): boolean {
+		return over.has(this.status);
 	}
 
 	/**
@@ -179,7 +186,12 @@ export class VideoCall {
 	/** Turns the picture of this side off, or on. */
 	darken(dark: boolean): void {
 		this.dark = dark;
-		for (const track of this.local?.getVideoTracks() ?? []) track.enabled = !dark;
+		const tracks = this.local?.getVideoTracks() ?? [];
+		for (const track of tracks) track.enabled = !dark;
+		// The device took the camera away: it goes back on with another one.
+		if (!dark && !this.#released && tracks.some((track) => track.readyState === 'ended')) {
+			void this.reclaim();
+		}
 	}
 
 	/**
@@ -187,6 +199,7 @@ export class VideoCall {
 	 * on with its sound.
 	 */
 	async release(): Promise<void> {
+		this.#released = true;
 		for (const track of this.local?.getVideoTracks() ?? []) track.stop();
 		await this.#send(null);
 	}
@@ -197,10 +210,22 @@ export class VideoCall {
 		await this.#send(track);
 	}
 
-	/** Opens the camera of the call again, after release(). */
+	/**
+	 * Opens the camera of the call again, after release(). If the device does not give it, the
+	 * picture of this side stays off, and darken(false) tries again.
+	 */
 	async reclaim(): Promise<void> {
 		this.#lent = null;
-		const fresh = await navigator.mediaDevices.getUserMedia({ audio: false, video: camera });
+		this.#released = false;
+		if (this.#closing.signal.aborted) return;
+		let fresh: MediaStream;
+		try {
+			fresh = await navigator.mediaDevices.getUserMedia({ audio: false, video: camera });
+		} catch (error) {
+			if (!(error instanceof DOMException && troubles.has(error.name))) throw error;
+			this.dark = true;
+			return this.#send(null);
+		}
 		if (this.#closing.signal.aborted) return stop(fresh);
 		const [track] = fresh.getVideoTracks();
 		if (!track) return;
@@ -218,11 +243,13 @@ export class VideoCall {
 	/** Stops what this side shows while nobody looks at the page, and opens it when it is back. */
 	async #see(): Promise<void> {
 		const [track] = this.local?.getVideoTracks() ?? [];
-		if (document.visibilityState === 'hidden') {
-			if (track) track.enabled = false;
+		const seen = document.visibilityState !== 'hidden';
+		if (this.#lent) this.#lent.enabled = seen;
+		if (!track || this.#released) return;
+		if (!seen) {
+			track.enabled = false;
 			return;
 		}
-		if (!track || this.#lent) return;
 		// A phone ends the camera of a page that is not seen.
 		if (track.readyState === 'ended') await this.reclaim();
 		else track.enabled = !this.dark;
@@ -260,7 +287,7 @@ export class VideoCall {
 
 	#open(): void {
 		this.#clear('back');
-		if (over.has(this.status) || !this.#entry) return;
+		if (this.over || !this.#entry) return;
 		const socket = new WebSocket(this.#entry.url, [PROTOCOL, this.#entry.key]);
 		this.#socket = socket;
 		socket.onmessage = ({ data }: MessageEvent<string>) => {
@@ -481,7 +508,7 @@ export class VideoCall {
 			this.status = status;
 			return;
 		}
-		if (over.has(this.status)) return;
+		if (this.over) return;
 		this.status = status;
 		this.#closing.abort();
 		for (const name of waits) this.#clear(name);

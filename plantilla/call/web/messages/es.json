@@ -1,0 +1,17 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"call_offer": "¿Prefieres que lo veamos por video? Habla con una persona de nuestro equipo mientras compara tus fotos.",
+	"call_offer_link": "Ir a la videollamada",
+	"call_verification_title": "Verifica tu identidad por video",
+	"call_verification_about": "Una persona de nuestro equipo te va a ver y a escuchar. Ten a la mano el documento que enviaste. La llamada no se graba.",
+	"call_verification_hours": "Atendemos de lunes a viernes, de 9:00 a 18:00.",
+	"call_nobody": "En este momento nadie puede atenderte",
+	"call_start": "Llamar",
+	"call_resume": "Volver a la llamada",
+	"call_waiting": "Espera en esta página: te van a atender en un momento.",
+	"call_back": "Volver",
+	"call_photo_asked": "Te piden otra foto: {photo}",
+	"call_photo_take": "Tomar la foto",
+	"call_photo_seen": "Quien te atiende ve lo que muestra esta cámara.",
+	"call_photo_cancel": "Volver sin tomar la foto"
+}

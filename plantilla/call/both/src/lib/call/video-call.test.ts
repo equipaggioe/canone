@@ -322,6 +322,45 @@ describe('the camera', () => {
 		expect(call.local?.getAudioTracks()).toEqual(before?.getAudioTracks());
 	});
 
+	it('of a photo stops too while the person does not look', async () => {
+		const call = await talking('guest');
+		await call.release();
+		const lent = new Track('video', 3840);
+		await call.lend(lent as unknown as MediaStreamTrack);
+		page.visibilityState = 'hidden';
+		page.dispatchEvent(new Event('visibilitychange'));
+		expect(lent.enabled).toBe(false);
+		page.visibilityState = 'visible';
+		page.dispatchEvent(new Event('visibilitychange'));
+		await pass();
+		expect(lent.enabled).toBe(true);
+		// The one of the call stays with the device.
+		expect(open).toHaveBeenCalledTimes(1);
+	});
+
+	it('stays off if the device does not give it back, until the person turns it on', async () => {
+		const call = await talking('guest');
+		await call.release();
+		open.mockRejectedValueOnce(new DOMException('no', 'NotReadableError'));
+		await call.reclaim();
+		expect(call.status).toBe('connected');
+		expect(call.dark).toBe(true);
+		call.darken(false);
+		await pass();
+		expect(call.dark).toBe(false);
+		expect(connection().senders[1]?.track).toBe(call.local?.getVideoTracks()[0]);
+		expect(call.local?.getVideoTracks()[0]?.readyState).toBe('live');
+	});
+
+	it('is not asked for again once the call ended', async () => {
+		const call = await talking('guest');
+		await call.release();
+		call.close();
+		await call.reclaim();
+		expect(call.over).toBe(true);
+		expect(open).toHaveBeenCalledTimes(1);
+	});
+
 	it('stops while the person does not look, and the sound goes on', async () => {
 		const call = await talking('guest');
 		const look = async (state: string) => {

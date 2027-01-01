@@ -1,12 +1,27 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { components } from '#lib/api/schema.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { moment, photoText } from '#lib/verification/labels.js';
 
-	let { id, photo }: { id: string; photo: components['schemas']['VerificationPhoto'] } = $props();
+	type Schemas = components['schemas'];
+
+	let {
+		id,
+		photo,
+		ask,
+		opened = false
+	}: {
+		id: string;
+		photo: Schemas['VerificationPhoto'];
+		/** Asks the person to take it again, while a call lasts. */
+		ask?: (photo: Schemas['IdentityPhoto']) => void;
+		/** Whether it opens by itself, as one that was just asked for. */
+		opened?: boolean;
+	} = $props();
 
 	// Asked for only when it is opened: the server logs each photo that is read.
-	let open = $state(false);
+	let open = $state(untrack(() => opened));
 	let broken = $state(false);
 	let large = $state(false);
 
@@ -42,6 +57,12 @@
 				onclick={() => (large = !large)}
 			>
 				{m.verification_photo_enlarge()}
+				<span class="sr-only">{label}</span>
+			</button>
+		{/if}
+		{#if ask}
+			<button class="btn-secondary" type="button" onclick={() => ask(photo.photo)}>
+				{m.verification_photo_ask()}
 				<span class="sr-only">{label}</span>
 			</button>
 		{/if}

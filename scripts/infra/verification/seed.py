@@ -1,4 +1,4 @@
-"""Open the session of a person and of an operator, and print their cookies as JSON."""
+"""Open the session of two people and of an operator, and print their cookies as JSON."""
 
 import asyncio
 import json
@@ -12,10 +12,11 @@ from app.services.sessions import Client
 
 
 async def main() -> None:
-    """Create both accounts, each with a session of the web."""
+    """Create the accounts, each with a session of the web."""
     tokens: dict[str, str] = {}
     async with SessionFactory() as session:
-        for name, role in (("person", Role.USER), ("operator", Role.SUPERADMIN)):
+        people = (("person", Role.USER), ("caller", Role.USER), ("operator", Role.SUPERADMIN))
+        for name, role in people:
             await scope.platform(session)
             account = Account(email=f"{name}@sample.example", role=role, language="es")
             session.add(account)

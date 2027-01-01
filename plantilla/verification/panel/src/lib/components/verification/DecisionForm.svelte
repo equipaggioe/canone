@@ -12,16 +12,22 @@
 	let {
 		submittedAt,
 		photos,
+		method,
 		task,
 		ondecide
 	}: {
 		submittedAt: string;
 		photos: Schemas['IdentityPhoto'][];
+		/** How it is being checked, chosen beforehand. */
+		method?: Schemas['VerificationMethod'];
 		task: Task;
 		ondecide: (decision: Schemas['DecisionPut']) => void;
 	} = $props();
 
 	const decision = new Decision();
+	$effect(() => {
+		if (method) decision.method = method;
+	});
 	const outcomes = Object.keys(outcomeText) as Schemas['VerificationOutcome'][];
 	const methods = Object.keys(methodText) as Schemas['VerificationMethod'][];
 	// The browser asks for the other fields; it cannot ask for one of several boxes.

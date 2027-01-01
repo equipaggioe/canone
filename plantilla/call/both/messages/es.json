@@ -1,0 +1,23 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"call_view": "Videollamada",
+	"call_remote": "La otra persona",
+	"call_local": "Tu video",
+	"call_opening": "Abriendo la cámara y el micrófono. Si el navegador lo pide, permite usarlos.",
+	"call_denied": "La cámara o el micrófono están bloqueados para esta página. Permítelos en los ajustes del navegador e intenta de nuevo.",
+	"call_missing": "Este equipo no tiene cámara o no tiene micrófono. Conéctalos, o abre esta página en un teléfono.",
+	"call_busy": "Otra aplicación está usando la cámara o el micrófono. Ciérrala e intenta de nuevo.",
+	"call_unsupported": "Este navegador no puede hacer videollamadas. Abre esta página en Chrome, Safari o Firefox.",
+	"call_connecting": "Conectando…",
+	"call_connected": "En llamada",
+	"call_reconnecting": "La conexión se cortó. La llamada vuelve sola.",
+	"call_ended": "La llamada terminó.",
+	"call_elsewhere": "La llamada sigue en otra pestaña o en otro equipo.",
+	"call_failed": "La llamada se cortó.",
+	"call_retry": "Intentar de nuevo",
+	"call_mute": "Silenciar mi micrófono",
+	"call_unmute": "Activar mi micrófono",
+	"call_darken": "Apagar mi cámara",
+	"call_lighten": "Encender mi cámara",
+	"call_hang_up": "Colgar"
+}

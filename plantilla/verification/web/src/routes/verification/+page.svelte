@@ -111,6 +111,22 @@
 		{/if}
 	{/if}
 
+	<!-- sveltekit.md, «Videollamada»: a product without calls takes this out. -->
+	{#if latest.status === 'submitted'}
+		<div class="card flex flex-col gap-3">
+			<p>{m.call_offer()}</p>
+			<a
+				class="btn-secondary"
+				href={resolve('/call/[reason]/[[subject]]', {
+					reason: 'verification',
+					subject: latest.id
+				})}
+			>
+				{m.call_offer_link()}
+			</a>
+		</div>
+	{/if}
+
 	{#if data.approved && latest.status !== 'approved'}
 		<p>
 			{data.approved.expiresAt

@@ -1,6 +1,6 @@
 # La videollamada entre una persona y un operador
 
-Tema pendiente: **están construidos el servidor y la lógica de la web; faltan las pantallas y Flutter**. Una persona llama desde la app o la web de un producto, espera, y la
+Tema pendiente: **están construidos el servidor, la web y el panel; falta Flutter**. Una persona llama desde la app o la web de un producto, espera, y la
 atiende un operador en el panel. Es la fase 3 de
 [verificacion_de_identidad.md](../../equipaggio/docs/planes/verificacion_de_identidad.md) de Equipaggio, y **la
 verificación de identidad es su primer motivo, no el único**: un producto puede usarla para ayudar a un cliente o para
@@ -11,8 +11,8 @@ atender un reclamo.
 | Pieza | Qué hay |
 | :--- | :--- |
 | Equipaggio | Las salas, sus llaves, la espera, las señales, los webhooks y coturn, en producción desde la 0.1.28. No sabe para qué es una llamada. Su [18_videollamada.md](../../equipaggio/docs/arquitectura/server/18_videollamada.md) dice el protocolo y lo que tiene que hacer el cliente |
-| Servidor de la plantilla | La verificación con fotos ([pendientes/32](32-verificacion-de-identidad.md)) y [la llamada](#el-servidor), probada con un Equipaggio falso |
-| Web y panel de la plantilla | La cámara de las fotos, y [la llamada](#la-llamada-en-la-web) sin pantallas |
+| Servidor de la plantilla | La verificación con fotos ([pendientes/32](32-verificacion-de-identidad.md)) y [la llamada](#el-servidor), probada también contra el Equipaggio publicado |
+| Web y panel de la plantilla | La cámara de las fotos, y [la llamada](#la-llamada-en-la-web) con [sus pantallas](#las-pantallas) |
 | Flutter de la plantilla | La cámara de las fotos. Ninguna llamada |
 | vettore | Una llamada completa en su web y en su app, con señales cifradas, timbre y dos cuentas en una sala. Sirve de base la reconexión; sus señales y su estado no, porque aquí se entra con la llave de la sala |
 
@@ -67,6 +67,26 @@ Equipaggio publicado, la persona en una red aparte:
 | Soltar la cámara y abrirla otra vez | El video se detuvo y volvió, en la misma llamada |
 | Terminar la sala desde el servidor | Los dos lados terminaron |
 
+## Las pantallas
+
+Están en `plantilla/call/web/` y `panel/`, y «Videollamada» de
+[sveltekit.md](../plataformas/sveltekit.md#videollamada) dice cómo son. `verification.sh` hace con ellas una
+verificación entera: la persona encuentra que nadie atiende, el operador empieza a atender, hablan, llega la foto pedida
+de 1620 × 1080, cada lado recarga su página y vuelve, y el operador aprueba y cuelga. En CI las salas son las de
+`scripts/infra/verification/rooms.py`.
+
+El 2026-12-31, la misma prueba pasó contra el Equipaggio publicado, con el servidor de la plantilla. Lo único que no fue
+igual que en producción son los webhooks: no llegan a la máquina de la prueba, y un programa los armó con lo que respondía
+`GET /video-rooms/{id}`.
+
+Se eligieron al construirlas *(propuesta)*:
+
+- El operador ve lo que va a revisar antes de atender, y atiende con un segundo clic.
+- El operador ve la cámara de la foto mientras la persona la apunta.
+- La foto que llega en la llamada se abre sola.
+- Decidir no cuelga: el operador se despide y cuelga.
+- Recargar el panel deja de atender.
+
 ## La calidad del video
 
 El 2026-12-31, lo que mandó un Galaxy S10e con Chrome 159 a una computadora en otra red o en la misma, con el tope de
@@ -90,7 +110,7 @@ queda: con Wi‑Fi se usa entero, y sin señal no estorba.
 | 1 | **Hecho:** por qué el teléfono manda tan poco | [La calidad del video](#la-calidad-del-video) |
 | 2 | **Hecho:** el servidor: el módulo de la llamada, los webhooks `video_room.*`, quién atiende, los avisos, y la verificación como primer motivo | Pasan sus pruebas con un Equipaggio falso, también con un motivo que no es la verificación |
 | 3 | **Hecho** ([resultados](#la-llamada-en-la-web)): la lógica de la llamada en la web: señales, reconexión, cámara, micrófono, la foto y el tope de 500 kbps | Dos navegadores hablan con un Equipaggio real, y vuelven después de cortar la red |
-| 4 | Las pantallas: la espera y la llamada de la persona; la cola y la llamada del operador, junto a las fotos | `verification.sh` hace una verificación entera con llamada |
+| 4 | **Hecho** ([resultados](#las-pantallas)): las pantallas: la espera y la llamada de la persona; la cola y la llamada del operador, junto a las fotos | `verification.sh` hace una verificación entera con llamada |
 | 5 | La lógica y las pantallas en Flutter, con flutter_webrtc | Una llamada entre la app, en el S10e con datos móviles, y el panel |
 | 6 | Escribir la videollamada en `sveltekit.md` y `flutter.md`, los ADR, y qué copia cada repositorio | `verificar.py --canone` pasa |
 
@@ -109,9 +129,7 @@ queda: con Wi‑Fi se usa entero, y sin señal no estorba.
 
 ## Sin verificar
 
-- El servidor de la plantilla contra el Equipaggio publicado: en el paso 3 la llave la pidió la prueba. Se ve en el
-  paso 4.
-- La clase `VideoCall` en un teléfono: se probó en Chromium de Linux, con una cámara simulada.
+- La llamada de la web en un teléfono: se probó en Chromium de Linux, con una cámara simulada.
 - La llamada en Safari de iPhone, y entre un navegador y flutter_webrtc.
 - Si la foto pedida durante la llamada sale a tamaño completo sin cortar el video, en Android y en iPhone: la cámara ya
   está abierta a la resolución de la llamada.

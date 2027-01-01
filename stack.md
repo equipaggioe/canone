@@ -294,6 +294,7 @@ Página: [qt.md](plataformas/qt.md). Se suma a [Python](#python).
 | :--- | :--- | :--- |
 | PySide6 | 6.12.0, con el Qt 6.12.0 que trae | [Proyecto](plataformas/qt.md#proyecto) |
 | keyring | 25.7.0 | [Almacenamiento](plataformas/qt.md#almacenamiento) |
+| pyrage | 1.4.0 | [Almacenamiento](plataformas/qt.md#almacenamiento) |
 | datamodel-code-generator, con el extra `ruff` | 0.102.0 | [OpenAPI y clientes](plataformas/qt.md#openapi-y-clientes) |
 | pytest-qt | 4.5.0 | [Pruebas](plataformas/qt.md#pruebas) |
 | Nuitka, con el extra `onefile` | 4.3.5 | [Entrega](plataformas/qt.md#entrega) |

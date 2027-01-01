@@ -307,6 +307,25 @@ Opcional: lo llevan la web donde una persona verifica su identidad, la que tiene
 
 Plantilla: de [plantilla/verification/](../plantilla/verification/), se copian sin editar `camera.svelte.ts`, `photo.ts` y `photo.test.ts` de `web/src/lib/verification/`, y `decision.svelte.ts` y `decision.test.ts` de `panel/src/lib/verification/`. Lo demás es punto de partida: `web/`, con las pantallas de la persona en `/verification`; `panel/`, con la cola y la revisión en `/verifications`, y `both/`, con lo que usan las dos, que una pieza que ya tiene su cliente de la API, su `Task` y sus atajos reemplaza por los suyos. Los `messages/es.json` se suman al de la pieza, `package.json` agrega openapi-fetch, y en las pruebas de `tests/`, `/web` y `/panel` son el `paths.base` de la pieza.
 
+## Videollamada
+
+Contrato: [fastapi.md](fastapi.md#videollamada).
+
+Opcional: la llevan la web donde una persona llama a un operador y el panel donde se atiende, las dos con `src/lib/call/video-call.svelte.ts` ([ADR-0361](../adr/0361-la-videollamada-es-un-modulo-comun-que-no-sabe-para-que-se-llama.md)).
+
+- La llamada es la clase `VideoCall`, la misma para la persona (`guest`) y el operador (`host`). Recibe una función que pide al servidor la llave de su lado, y dice en `status` cómo va o por qué no abre la cámara. La página dibuja cada `status` con un texto que dice qué hacer.
+- `start()` va después de un clic: sin él, el navegador no deja sonar el video del otro. Ante un `denied`, `missing` o `busy`, llamarlo otra vez vuelve a pedir la cámara.
+- El navegador se conecta directo al WebSocket de Equipaggio: la CSP lleva `wss://equipaggio.net` en `connect-src`.
+- El repositorio permite `camera` y `microphone` en su archivo `permissions` ([repositorio.md](../repositorio.md#archivos-del-raíz)).
+- Después de un corte, la llamada vuelve sola: espera 2 segundos, pide servidores nuevos y busca otro camino, y si la sala no contesta en 4 segundos abre otra conexión. Los dos lados empiezan su conexión de cero cada vez que uno vuelve a la sala, porque el que se quedó no sabe si el otro conserva la suya.
+- Cada lado manda a lo sumo 500 kbps, a 640 px por su lado mayor: con datos móviles la red de un teléfono da menos, y el navegador lo baja solo.
+- El video de la persona se detiene mientras no mira la página, y vuelve con ella. El del operador sigue.
+- Para tomar una foto durante la llamada, `release()` suelta la cámara, porque un teléfono abre una a la vez; `lend()` manda mientras tanto la de la foto, para que el operador vea lo que se va a tomar, y `reclaim()` abre de nuevo la de la llamada.
+- `notify()` le dice al otro lado, por la conexión entre los dos, que vuelva a preguntar a su servidor cómo está la llamada, como después de pedir una foto. No lleva ningún dato: lo que vale es lo que responde el servidor.
+- Para colgar, la página llama a la ruta que termina la llamada, que cierra los dos lados. `close()` solo deja la sala, y va al salir de la página.
+
+Plantilla: de [plantilla/call/](../plantilla/call/), se copian sin editar `signals.ts`, `video-call.svelte.ts` y `video-call.test.ts` de `both/src/lib/call/`.
+
 ## WebSocket
 
 Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autenticacion.md#websocket).
@@ -353,6 +372,9 @@ Estándar: [*Static site generation*](../fuentes/sveltekit/adapter-static.md) de
 | CSP | «`script-src` es `'self'`» | `script-src` sin `'strict-dynamic'` | La prueba de Playwright de cada página en CI, que falla con el `securitypolicyviolation` del `import()` bloqueado |
 | Estilos | «`uno.config.ts` fija» | `separators: [':']` en `uno.config.ts` | [scripts/verificar.py](../scripts/verificar.py) |
 | Componentes | «El código usa» | Ni `$:`, `export let`, `$$props`, `$$restProps`, `on:`, `<slot>`, `<svelte:component>` ni `<svelte:self>` | `compilerOptions: { runes: true }` y `svelte-check --fail-on-warnings` en CI |
+| Videollamada | «La llamada es la clase» | `signals.ts`, `video-call.svelte.ts` y su prueba, iguales a los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Videollamada | «El repositorio permite `camera` y `microphone`» | `camera` y `microphone` en `permissions` | [scripts/verificar.py](../scripts/verificar.py) |
+| Videollamada | «`start()` va después», «Después de un corte», «Cada lado manda», «El video de la persona», «Para tomar una foto», «`notify()` le dice», «Para colgar» | La clase vuelve de cada corte, cede ante la oferta del operador, limita su video y suelta la cámara | `video-call.test.ts` |
 | Verificación | «La cámara es la clase», «La foto es lo que muestra», «El panel arma la decisión» | `camera.svelte.ts`, `photo.ts`, `decision.svelte.ts` y sus pruebas, iguales a los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
 | Verificación | «El repositorio permite `camera`», «El repositorio completa» | `camera` en `permissions`, y un `verified.ts` que no es el de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
 | Verificación | «La cámara es la clase», «Para un documento», «La página dibuja», «La foto es lo que muestra», «El repositorio permite `camera`», «La persona ve la foto», «El panel pide una foto», «El panel arma la decisión» | Que una persona tome sus fotos, las mande y vea su resultado, y que quien decide las abra, pida otra y apruebe; que la foto guardada sea la del recuadro, sin espejo; que la cámara se apague al salir, y que cada error diga qué hacer | Las webs de la plantilla con su servidor, su base y su Caddy, con la cámara simulada de Chromium, con [scripts/infra/verification.sh](../scripts/infra/verification.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |

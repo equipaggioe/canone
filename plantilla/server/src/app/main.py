@@ -32,11 +32,13 @@ from app.routers import (
     stats,
     tenants,
     verifications,
+    video_calls,
     web_push,
     websocket,
 )
 from app.schemas.websocket import CLIENT, SERVER
-from app.services import events, transport
+from app.services import events, transport, webhooks
+from app.services import video_calls as video_calls_service
 from app.services import web_push as web_push_service
 
 
@@ -98,6 +100,7 @@ def api_router(
         stats.router,
         tenants.router,
         verifications.router,
+        video_calls.router,
         websocket.router,
     ):
         api.include_router(router)
@@ -140,5 +143,6 @@ app.openapi = errors.with_schemas(  # pyrefly: ignore[method-assign]
     + [(model, "serialization") for model in SERVER],
 )
 ijson.install(app)
+webhooks.HANDLERS["video_room"] = video_calls_service.told
 tracing.install()
 app.include_router(api_router(METHODS, PUSH, OPEN_REGISTRATION, OPEN_ROLES, HOLD_ADDRESSES))

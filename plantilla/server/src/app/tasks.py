@@ -22,6 +22,7 @@ from app.services import (
     scope,
     sessions,
     verifications,
+    video_calls,
     web_push,
 )
 
@@ -49,6 +50,13 @@ async def old_verifications() -> None:
         await verifications.purge(session)
 
 
+async def old_video_calls() -> None:
+    """Delete the video calls past their time."""
+    async with SessionFactory() as session:
+        await scope.platform(session)
+        await video_calls.purge(session)
+
+
 TASKS: dict[str, Callable[[], Awaitable[None]]] = {
     "contact": contact_notices,
     "migrate": migrate,
@@ -57,6 +65,7 @@ TASKS: dict[str, Callable[[], Awaitable[None]]] = {
     "recover": recovery.apply_due,
     "sweep": files.sweep,
     "verifications": old_verifications,
+    "video_calls": old_video_calls,
 }
 
 
@@ -79,6 +88,7 @@ TIMERS: dict[str, str] = {
     "contact": "hourly",
     "recover": "minutely",
     "verifications": "daily",
+    "video_calls": "daily",
 }
 # fastapi.md: each worker, with the seconds between its rounds.
 WORKERS: dict[str, float] = {}

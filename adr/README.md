@@ -363,3 +363,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0358](0358-el-usuario-de-una-credencial-de-turn-lleva-una-parte-al-azar.md) | El usuario de una credencial de TURN lleva una parte al azar | Con llamadas, en el servidor |
 | [0357](0357-cada-pieza-puede-tener-sus-propios-colores.md) | Cada pieza puede tener sus propios colores | «Tema» de `transversal.md` |
 | [0359](0359-coturn-no-toma-el-puerto-del-tunel-del-registro-central.md) | coturn no toma el puerto del túnel del registro central | «Coturn» de `despliegue.md`, `install.py` y `uninstall.py` |
+| [0361](0361-la-videollamada-es-un-modulo-comun-que-no-sabe-para-que-se-llama.md) | La videollamada es un módulo común que no sabe para qué se llama | Con videollamadas, en el servidor |

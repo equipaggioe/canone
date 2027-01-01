@@ -147,3 +147,11 @@ msgstr "Tu mensaje a {domain}"
 #. fastapi.md, «Contacto»: only a server with the contact.
 msgid "{count} new messages to the contact of {domain}. Read them in the panel: {panel}"
 msgstr "{count} mensajes nuevos en el contacto de {domain}. Léelos en el panel: {panel}"
+
+#. fastapi.md, «Videollamada»: only a server with video calls.
+msgid "Somebody waits for a video call"
+msgstr "Alguien espera una videollamada"
+
+#. fastapi.md, «Videollamada»: only a server with video calls.
+msgid "Open the calls to attend it."
+msgstr "Abre las llamadas para atenderla."

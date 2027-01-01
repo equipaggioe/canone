@@ -143,6 +143,12 @@ IMAGE_REJECTED = ProblemType(
     HTTPStatus.UNPROCESSABLE_CONTENT,
     "Send a JPEG, PNG or WebP image, whole and within the size limit.",
 )
+NOBODY_ATTENDS = ProblemType(
+    "nobody-attends",
+    "Nobody attends",
+    HTTPStatus.CONFLICT,
+    "Nobody attends the calls now: try again in the hours of the product.",
+)
 TYPES = {
     problem.name: problem
     for problem in (
@@ -163,6 +169,7 @@ TYPES = {
         INVITATION_MISMATCH,
         MESSAGE_NOT_SENT,
         IMAGE_REJECTED,
+        NOBODY_ATTENDS,
     )
 }
 

@@ -196,8 +196,19 @@ async def add_photo(
     photo: IdentityPhoto,
     upload: UploadFile,
 ) -> None:
-    """Keep a photo of a verification, in place of the previous one."""
+    """Keep a photo of a verification the person still changes."""
     row = await editable(session, caller, verification_id)
+    await keep_photo(session, caller, row, photo, upload)
+
+
+async def keep_photo(
+    session: AsyncSession,
+    caller: Caller,
+    row: Verification,
+    photo: IdentityPhoto,
+    upload: UploadFile,
+) -> None:
+    """Keep a photo of a verification, in place of the previous one."""
     if photo not in asked(row.country, row.document):
         raise HTTPException(HTTPStatus.NOT_FOUND, "The document does not ask for that photo")
     await drop(

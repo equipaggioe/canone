@@ -89,7 +89,7 @@ async def inviting(
     role: Role,
     data: InviteData,
 ) -> None:
-    """Refuse what whoever invites wrote, if the product does not take it.
+    """Refuse what whoever invites wrote, if it is not taken.
 
     Before the invitation exists, with its tenant and its division: what
     a schema cannot tell, as a number that another person has.

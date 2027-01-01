@@ -7,7 +7,7 @@ not repeat its effect.
 
 import base64
 import binascii
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timedelta
 from http import HTTPStatus
 
@@ -23,6 +23,10 @@ TOLERANCE = timedelta(minutes=5)
 MEMORY = timedelta(days=4)
 PREFIX = "whpk_"
 VERSION = "v1a"
+# What takes the webhooks that are not of a message, by the first part
+# of their type: main.py of a server with video calls adds video_room.
+# It reads its own body, and a body it cannot read is a 422.
+HANDLERS: dict[str, Callable[[bytes], Awaitable[None]]] = {}
 
 
 def public_key() -> Ed25519PublicKey:

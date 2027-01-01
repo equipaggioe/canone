@@ -1,6 +1,6 @@
 # La videollamada entre una persona y un operador
 
-Tema pendiente: **decidido y sin construir**. Una persona llama desde la app o la web de un producto, espera, y la
+Tema pendiente: **el servidor está construido; faltan la web, el panel y Flutter**. Una persona llama desde la app o la web de un producto, espera, y la
 atiende un operador en el panel. Es la fase 3 de
 [verificacion_de_identidad.md](../../equipaggio/docs/planes/verificacion_de_identidad.md) de Equipaggio, y **la
 verificación de identidad es su primer motivo, no el único**: un producto puede usarla para ayudar a un cliente o para
@@ -11,7 +11,7 @@ atender un reclamo.
 | Pieza | Qué hay |
 | :--- | :--- |
 | Equipaggio | Las salas, sus llaves, la espera, las señales, los webhooks y coturn, en producción desde la 0.1.28. No sabe para qué es una llamada. Su [18_videollamada.md](../../equipaggio/docs/arquitectura/server/18_videollamada.md) dice el protocolo y lo que tiene que hacer el cliente |
-| Servidor de la plantilla | La verificación con fotos ([pendientes/32](32-verificacion-de-identidad.md)). Una aprobación ya puede decir que se comprobó por videollamada, sin que exista la llamada. `POST /api/webhooks/equipaggio` responde 422 a un `video_room.*`, porque lo lee como un correo o un SMS |
+| Servidor de la plantilla | La verificación con fotos ([pendientes/32](32-verificacion-de-identidad.md)) y [la llamada](#el-servidor), probada con un Equipaggio falso |
 | Web, panel y Flutter de la plantilla | La cámara de las fotos. Ninguna llamada |
 | vettore | Una llamada completa en su web y en su app, con señales cifradas, timbre y dos cuentas en una sala. Sirve de base la reconexión; sus señales y su estado no, porque aquí se entra con la llave de la sala |
 
@@ -37,38 +37,20 @@ El usuario confirmó las reglas el 2026-12-31, y pidió que la llamada sirva tam
 | La persona llama con sus fotos ya enviadas | El operador necesita las fotos para comparar | En cualquier momento; solo si el operador la pide |
 | La foto que pide el operador entra en las de esa verificación | Queda con las demás, con su plazo de borrado | — |
 
-## Cómo se separa *(propuesta)*
+## El servidor
+
+Está en `plantilla/server/`, con el
+[ADR-0361](../adr/0361-la-videollamada-es-un-modulo-comun-que-no-sabe-para-que-se-llama.md) y «Videollamada» de
+[fastapi.md](../plataformas/fastapi.md#videollamada), que dice cómo es. Ningún repositorio lo copió.
 
 ```text
-llamada (común)                          motivo (de cada producto)
+llamada (común)                          motivo (de cada producto, en calling.py)
   sala, espera, atender, colgar    ◀───  verificación: con fotos enviadas, atiende quien tiene `verify`
-  avisos, «Estoy atendiendo»       ◀───  soporte, reclamo…: sus propias reglas
-  cámara, sonido, pedir foto       ───▶  qué se hace con la foto y al terminar
+  avisos, quién atiende            ◀───  soporte, reclamo…: sus propias reglas
+  pedir una foto                   ───▶  qué se hace con la foto y al terminar
 ```
 
-El repositorio declara sus motivos en `services/calling.py`, como declara sus documentos en `verified.py`. De cada uno
-dice:
-
-| Dato | En la verificación | En un ejemplo de soporte |
-| :--- | :--- | :--- |
-| Cuándo puede llamar la persona | Con una verificación enviada | Siempre |
-| Qué permiso atiende | `verify` | Uno propio |
-| Qué ve el operador junto al video | Las fotos y los datos | Lo que ponga el producto |
-| Qué se hace con la foto pedida | Se agrega a la verificación | Se guarda con la llamada, o no se ofrece |
-| Qué pasa al terminar | El operador decide | Nada |
-
-| Paso | Ruta del servidor del producto | Qué hace con Equipaggio |
-| :--- | :--- | :--- |
-| La persona pregunta si puede llamar | `GET /api/calls/availability` | Nada |
-| La persona llama | `PUT /api/calls/{id}`, con el motivo y su objeto, como una verificación | Crea la sala. Repetida, da la misma |
-| Cada lado entra, o vuelve a entrar | `POST /api/calls/{id}/key` | Pide la llave de su lado, y la devuelve con la dirección del WebSocket |
-| Equipaggio avisa quién está | `POST /api/webhooks/equipaggio`, con `video_room.*` | Guarda el estado, y con `waiting` avisa a los operadores de ese motivo |
-| Cualquiera cuelga | `POST /api/calls/{id}/end` | Termina la sala |
-
-- El servidor guarda de cada llamada su motivo, quién la inició, quién atendió, cuándo empezó y cuándo terminó. No guarda
-  video ni sonido.
-- El primer operador que atiende la toma; el segundo recibe 409.
-- El navegador y la app se conectan directo a Equipaggio con su llave, y nunca ven la clave del producto.
+El navegador y la app se conectan directo a Equipaggio con su llave, y nunca ven la clave del producto.
 
 ## La calidad del video
 
@@ -91,11 +73,11 @@ queda: con Wi‑Fi se usa entero, y sin señal no estorba.
 | # | Qué | Termina cuando |
 | :--- | :--- | :--- |
 | 1 | **Hecho:** por qué el teléfono manda tan poco | [La calidad del video](#la-calidad-del-video) |
-| 2 | El servidor: el módulo de la llamada, los webhooks `video_room.*`, «Estoy atendiendo», los avisos, y la verificación como primer motivo | Pasan sus pruebas con un Equipaggio falso, también con un segundo motivo de ejemplo |
+| 2 | **Hecho:** el servidor: el módulo de la llamada, los webhooks `video_room.*`, quién atiende, los avisos, y la verificación como primer motivo | Pasan sus pruebas con un Equipaggio falso, también con un motivo que no es la verificación |
 | 3 | La lógica de la llamada en la web: señales, reconexión, cámara, micrófono, la foto y el tope de 500 kbps | Dos navegadores hablan con un Equipaggio real, y vuelven después de cortar la red |
 | 4 | Las pantallas: la espera y la llamada de la persona; la cola y la llamada del operador, junto a las fotos | `verification.sh` hace una verificación entera con llamada |
 | 5 | La lógica y las pantallas en Flutter, con flutter_webrtc | Una llamada entre la app, en el S10e con datos móviles, y el panel |
-| 6 | Escribir la videollamada en `fastapi.md`, `sveltekit.md` y `flutter.md`, los ADR, y qué copia cada repositorio | `verificar.py --canone` pasa |
+| 6 | Escribir la videollamada en `sveltekit.md` y `flutter.md`, los ADR, y qué copia cada repositorio | `verificar.py --canone` pasa |
 
 ## Lo que cambia en un producto que la adopta
 
@@ -112,6 +94,7 @@ queda: con Wi‑Fi se usa entero, y sin señal no estorba.
 
 ## Sin verificar
 
+- El servidor contra el Equipaggio publicado: se ve en el paso 3.
 - La llamada en Safari de iPhone, y entre un navegador y flutter_webrtc.
 - Si la foto pedida durante la llamada sale a tamaño completo sin cortar el video, en Android y en iPhone: la cámara ya
   está abierta a la resolución de la llamada.

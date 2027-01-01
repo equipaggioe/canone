@@ -44,14 +44,19 @@ async def webhook(request: Request) -> None:
 
     An email.received fetches its message and passes it to
     received_mail.py; if that fails, the answer is not a 2xx and
-    Equipaggio tries again.
+    Equipaggio tries again. What is not of a message goes to its
+    handler, as a video_room.*.
     """
     body = await request.body()
     webhook_id = webhooks.verify(request.headers, body, datetime.now(UTC))
     if await webhooks.seen(webhook_id):
         return
     try:
-        if WebhookKind.model_validate_json(body).type == RECEIVED:
+        kind = WebhookKind.model_validate_json(body).type
+        handler = webhooks.HANDLERS.get(kind.partition(".")[0])
+        if handler is not None:
+            await handler(body)
+        elif kind == RECEIVED:
             email = ReceivedEvent.model_validate_json(body).data
             await received_mail.received(email, await transport.received_email(email.id))
         else:

@@ -256,6 +256,7 @@ COMPLETABLES = [
     Path("server/alembic/versions/82f87036a005_accounts.py"),
     Path("server/alembic/versions/4f1c9d27be60_verification.py"),
     Path("server/alembic/versions/8701682cc865_contact.py"),
+    Path("server/alembic/versions/c5e20a7d31b4_video_call.py"),
     Path("server/alembic/versions/d34c1b992b0b_event_log.py"),
     Path("server/openapi.json"),
     Path("server/pyproject.toml"),
@@ -273,6 +274,7 @@ COMPLETABLES = [
     Path("server/src/app/push.py"),
     Path("server/src/app/routers/health.py"),
     Path("server/src/app/schemas/health.py"),
+    Path("server/src/app/services/calling.py"),
     Path("server/src/app/services/cleanup.py"),
     Path("server/src/app/services/events.py"),
     Path("server/src/app/services/health.py"),
@@ -317,6 +319,26 @@ VERIFICACION = [
     Path("server/tests/test_verifications.py"),
 ]
 VERIFICADOS = Path("server/src/app/services/verified.py")
+
+# plataformas/fastapi.md, «Videollamada»: los de un servidor que la adopta, el que tiene
+# routers/video_calls.py. Comparte con la verificación los que reciben una imagen.
+VIDEOLLAMADA = [
+    Path("server/src/app/models/call/__init__.py"),
+    Path("server/src/app/models/call/video_call.py"),
+    Path("server/src/app/routers/video_calls.py"),
+    Path("server/src/app/schemas/video_calls.py"),
+    Path("server/src/app/services/call_reason.py"),
+    Path("server/src/app/services/video_calls.py"),
+    Path("server/src/app/services/video_rooms.py"),
+    Path("server/tests/test_video_calls.py"),
+]
+IMAGENES = [Path("server/src/app/models/stored.py"), Path("server/src/app/services/uploads.py")]
+# Y los que unen las dos.
+VERIFICACION_POR_VIDEO = [
+    Path("server/src/app/services/verification_calls.py"),
+    Path("server/tests/test_verification_calls.py"),
+]
+MOTIVOS = Path("server/src/app/services/calling.py")
 
 # plataformas/sveltekit.md, «Verificación»: lo que copia sin editar la web donde la persona se
 # verifica, la que tiene verified.ts, y el panel donde se decide, el que tiene decision.svelte.ts.
@@ -614,6 +636,8 @@ def lugar(canonico: Path, nombre: str) -> tuple[str, str]:
         return "fastapi.md", "Contacto"
     if rel in VERIFICACION:
         return "fastapi.md", "Verificación"
+    if rel in (*VIDEOLLAMADA, *VERIFICACION_POR_VIDEO):
+        return "fastapi.md", "Videollamada"
     if rel in OSCURO:
         return "transversal.md", "Mapas"
     ruta = rel.as_posix()
@@ -681,24 +705,25 @@ def textos(po: Path) -> dict[str, str]:
     return encontrados
 
 
-def de_contacto(po: Path) -> set[str]:
-    """Los msgid que el catálogo marca como del contacto, con un comentario «#. fastapi.md, «Contacto»»."""
+def de_seccion(po: Path, seccion: str) -> set[str]:
+    """Los msgid que el catálogo marca como de una sección opcional, con un comentario «#. fastapi.md, «Contacto»»."""
     return {
         msgid.group(1)
         for entrada in re.split(r"\n\s*\n", po.read_text(encoding="utf-8"))
-        if "#. fastapi.md, «Contacto»" in entrada and (msgid := re.search(r'^msgid "(.*)"$', entrada, re.M))
+        if f"#. fastapi.md, «{seccion}»" in entrada and (msgid := re.search(r'^msgid "(.*)"$', entrada, re.M))
     }
 
 
 def catalogos(repo: Path) -> list[str]:
     """Comprueba que el catálogo de cada idioma del repositorio tenga los textos de la plantilla.
 
-    Los del contacto, solo en un servidor que lo adopta (fastapi.md, «Contacto»).
+    Los del contacto y los de la videollamada, solo en un servidor que los adopta (fastapi.md).
     """
     esperados = textos(PLANTILLA / LOCALE / "es" / CATALOGO)
-    if not (repo / "server/src/app/routers/contact.py").exists():
-        for texto in de_contacto(PLANTILLA / LOCALE / "es" / CATALOGO):
-            esperados.pop(texto, None)
+    for ruta, seccion in (("contact.py", "Contacto"), ("video_calls.py", "Videollamada")):
+        if not (repo / "server/src/app/routers" / ruta).exists():
+            for texto in de_seccion(PLANTILLA / LOCALE / "es" / CATALOGO, seccion):
+                esperados.pop(texto, None)
     idiomas = {"es"} | {p.name for p in (repo / LOCALE).glob("*") if p.is_dir()}
     fallas: list[str] = []
     for idioma in sorted(idiomas):
@@ -724,6 +749,13 @@ def verificados(repo: Path) -> list[str]:
     if propio.read_text(encoding="utf-8") == (PLANTILLA / VERIFICADOS).read_text(encoding="utf-8"):
         return [Falla("Verificación", f"plataformas/fastapi.md: {VERIFICADOS.as_posix()} es el de la plantilla")]
     return []
+
+
+def motivos(repo: Path) -> list[str]:
+    """Comprueba que el repositorio haya declarado para qué se llama a un operador (fastapi.md, «Videollamada»)."""
+    if (repo / MOTIVOS).is_file():
+        return []
+    return [Falla("Videollamada", f"plataformas/fastapi.md: falta {MOTIVOS.as_posix()}")]
 
 
 def verifica_en_web(repo: Path) -> list[Path]:
@@ -788,7 +820,7 @@ def repetidas() -> list[str]:
 
 def sin_clasificar() -> list[str]:
     """Los archivos de plantilla/server/ que ninguna lista nombra: nadie compararía su copia."""
-    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES, *OSCURO, *CONTACTO, *VERIFICACION)}
+    listados = {rel.as_posix() for rel in (*CANONICOS, *CUENTAS, *COMPLETABLES, *OSCURO, *CONTACTO, *VERIFICACION, *VIDEOLLAMADA, *VERIFICACION_POR_VIDEO)}
     hallados = {rel for rel in listar(PLANTILLA) if rel.startswith("server/") and (PLANTILLA / rel).is_file()}
     return [f"plantilla/README.md: plantilla/{rel} no está en ninguna lista de verificar.py" for rel in sorted(hallados - listados)] + [
         f"plantilla/README.md: verificar.py nombra plantilla/{rel}, que no existe" for rel in sorted(listados - hallados)
@@ -2005,6 +2037,12 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
     if (repo / "server/src/app/routers/verifications.py").exists():
         pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in VERIFICACION)
 
+    # fastapi.md, «Videollamada»: en el servidor que la adopta, con la verificación o sin ella.
+    if (repo / "server/src/app/routers/video_calls.py").exists():
+        verifica = (repo / "server/src/app/routers/verifications.py").exists()
+        juntos = VERIFICACION_POR_VIDEO if verifica else IMAGENES
+        pares.extend((rel.as_posix(), PLANTILLA / rel) for rel in (*VIDEOLLAMADA, *juntos))
+
     # transversal.md, «Mapas»: el estilo oscuro, en el servidor que lo entrega.
     for rel in OSCURO:
         if (repo / rel).exists():
@@ -2142,6 +2180,8 @@ def revisar(repo: Path) -> list[str]:
         fallas.extend(catalogos(repo))
     if (repo / "server/src/app/routers/verifications.py").exists():
         fallas.extend(verificados(repo))
+    if (repo / "server/src/app/routers/video_calls.py").exists():
+        fallas.extend(motivos(repo))
 
     fallas.extend(piezas_java(repo))
     if "flutter.md" in paginas:
@@ -2885,6 +2925,8 @@ class Revisor:
                 return NO_APLICA, "el repositorio no adoptó el contacto"
             elif archivo.relative_to(PLANTILLA) in VERIFICACION:
                 return NO_APLICA, "el repositorio no adoptó la verificación"
+            elif archivo.relative_to(PLANTILLA) in (*VIDEOLLAMADA, *VERIFICACION_POR_VIDEO):
+                return NO_APLICA, "el repositorio no adoptó la videollamada"
             elif not self.tiene(nombre):
                 return SIN_COMPROBAR, f"el repositorio no tiene {nombre}"
         return SIGUE, ""

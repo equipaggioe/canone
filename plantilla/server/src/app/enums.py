@@ -75,6 +75,16 @@ class IdentityPhoto(StrEnum):
     FACE = "face"
 
 
+class CallReason(StrEnum):
+    """Why a person calls an operator.
+
+    fastapi.md, «Videollamada»: the product adds its own, with its rules
+    in services/calling.py.
+    """
+
+    VERIFICATION = "verification"
+
+
 class Method(StrEnum):
     """A way to sign in that a product may offer."""
 

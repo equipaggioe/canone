@@ -543,7 +543,7 @@ Opcional: lo lleva el servidor con cuentas que comprueba quién es una persona, 
 - Una cuenta tiene a lo sumo una abierta, y otra responde 409. La aprobada vale hasta `expiresAt`, también mientras otra espera o si otra se rechaza.
 - `GET /api/verification-documents` responde lo que toma el producto, y `PUT /api/verifications/{id}` empieza una con el país, el documento, el consentimiento, que tiene que ser `true`, y la versión del aviso de privacidad en `notice`. Repetida responde 200, y con otro documento, antes de enviarla, borra las fotos que ese no pide.
 - `PUT /api/verifications/{id}/photos/{photo}` manda una foto en lugar de la anterior: JPEG, PNG o WebP, de hasta 8 MB. Una que el documento no pide responde 404.
-- `PUT /api/verifications/{id}/submission` la envía, y responde 409 si falta una foto. Lo enviado no cambia. `GET /api/verifications/current` responde a la persona su última verificación, con lo que falta, y la aprobada que vale.
+- `PUT /api/verifications/{id}/submission` la envía, y responde 409 si falta una foto. Lo enviado no cambia, salvo la foto que pide el operador en una [videollamada](#videollamada). `GET /api/verifications/current` responde a la persona su última verificación, con lo que falta, y la aprobada que vale.
 - Una cuenta manda a lo sumo 60 imágenes por hora.
 - Decide quien tiene el permiso `verify`, sobre la gente de su tenant, o de su división si es de una, y nunca sobre sí mismo. Ve solo lo enviado: `GET /api/verifications`, paginadas, primero la que más espera, con `status` y `accountId` como filtros, y `GET /api/verifications/{id}`, con sus fotos.
 - Cada foto que ve quien decide, por `GET /api/verifications/{id}/files/{fileId}`, deja `sensitive_read`.
@@ -552,6 +552,26 @@ Opcional: lo lleva el servidor con cuentas que comprueba quién es una persona, 
 - Las verificaciones se borran con la cuenta. Un repositorio cuyo `erasing` deja la fila de la cuenta las borra ahí.
 
 Plantilla: de [plantilla/server/](../plantilla/server/), se copian sin editar `models/stored.py`, `models/verification/`, `routers/verifications.py`, `schemas/verifications.py`, `services/uploads.py`, `services/verifications.py`, `tests/test_uploads.py` y `tests/test_verifications.py`. El servidor que lo adopta completa `services/verified.py`; `enums.py`, con el permiso `verify`, `IdentityDocument` e `IdentityPhoto`; `errors.py`, con `IMAGE_REJECTED`; `methods.py`, con los roles que tienen `verify`; `main.py`, con `verifications.router`; `tasks.py`, con la tarea `verifications` en `TASKS` y `"verifications": "daily"` en `TIMERS`; `pyproject.toml`, con `python-multipart`, y la migración, con los permisos del producto. La tabla `_file` de otro recurso puede usar `Stored` y `uploads.py`.
+
+## Videollamada
+
+Opcional: la lleva el servidor con cuentas donde una persona llama a un operador, el que tiene `routers/video_calls.py` ([ADR-0361](../adr/0361-la-videollamada-es-un-modulo-comun-que-no-sabe-para-que-se-llama.md)).
+
+- La persona llama desde la app o la web, espera, y la atiende un operador en el panel. Las salas, las señales y coturn son de Equipaggio: el servidor abre la sala con la clave del producto, y le da a cada lado su llave del WebSocket de Equipaggio. Guarda quién llamó, quién atendió y cuándo, sin video ni sonido.
+- El repositorio declara en `services/calling.py` los motivos de una llamada, en `REASONS`; qué página abre el aviso, en `PAGE` y `PIECES`; y cuánto guarda las llamadas, en `KEPT`. El de la plantilla tiene la verificación como único motivo.
+- Un `Reason` dice qué permiso atiende, cuándo no se puede llamar (`opening`), qué se hace con la foto que pide el operador (`photos`) y qué pasa al terminar (`ended`), que corre en la transacción que termina la llamada.
+- El panel de quien atiende repite `PUT /api/video-calls/attendance` cada minuto, y manda `DELETE` al dejar de atender. Atender vence a los 3 minutos sin repetirlo, y vale en el tenant del operador, o en su división si es de una.
+- `GET /api/video-calls/availability` dice a la persona si alguien atiende su motivo. Sin nadie, `PUT /api/video-calls/{id}` responde 409 `nobody-attends`.
+- Una cuenta tiene a lo sumo una llamada sin terminar, otra responde 409, y `GET /api/video-calls/current` la devuelve para volver a ella. Dura a lo sumo 2 horas, con su espera, y una cuenta empieza a lo sumo 20 por hora.
+- Cada lado pide su llave al entrar y después de cada corte: la persona con `POST /api/video-calls/{id}/key`, y el operador con `POST /api/video-calls/{id}/attendance`, que además toma la llamada. Otro operador recibe 409, salvo que el primero se haya ido y la persona siga esperando. Nadie atiende su propia llamada.
+- Equipaggio avisa quién está en la sala con los webhooks `video_room.*`. Uno más viejo que el último se descarta, y el de una persona que espera manda un push a quienes atienden.
+- `GET /api/video-calls` da a quien atiende las llamadas que esperan y las que siguen, primero la más vieja. El panel la vuelve a pedir mientras atiende.
+- El operador que atiende pide una foto con `PUT /api/video-calls/{id}/asked`, y la persona la manda con `PUT /api/video-calls/{id}/photos/{photo}`: la red de un teléfono puede no dar un video donde se lea un documento. Una que nadie pidió responde 409.
+- Cualquiera de los dos cuelga con `POST /api/video-calls/{id}/end`, que cierra la sala para los dos.
+- La llamada de una verificación empieza con las fotos ya enviadas, y la foto que se pide en ella reemplaza a la enviada: una decisión sobre lo que se leyó antes responde 409. El producto que exige la llamada para aprobar llama a `verification_calls.require` en `decided`, de `verified.py`.
+- La tarea `video_calls`, cada día, borra las llamadas que pasaron `KEPT`.
+
+Plantilla: de [plantilla/server/](../plantilla/server/), se copian sin editar `models/call/`, `models/stored.py`, `routers/video_calls.py`, `schemas/video_calls.py`, `services/call_reason.py`, `services/uploads.py`, `services/video_calls.py`, `services/video_rooms.py` y `tests/test_video_calls.py`, y si el servidor también lleva la [verificación](#verificación), `services/verification_calls.py` y `tests/test_verification_calls.py`. El servidor que la adopta completa `services/calling.py`; `enums.py`, con `CallReason` y el permiso de cada motivo; `errors.py`, con `NOBODY_ATTENDS` e `IMAGE_REJECTED`; `main.py`, con `video_calls.router` y `webhooks.HANDLERS["video_room"]`; `tasks.py`, con la tarea `video_calls` en `TASKS` y `"video_calls": "daily"` en `TIMERS`; `pyproject.toml`, con `python-multipart`; `messages.po`, con los textos del aviso, y la migración, con los motivos del producto.
 
 ## Versión mínima de cliente
 
@@ -622,6 +642,16 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 | Verificación | «Cada foto que ve» | Cada foto que se lee deja `sensitive_read` | `test_a_photo_is_given_to_whoever_decides_and_logged` |
 | Verificación | «`PUT /api/verifications/{id}/decision`» | Se decide una vez sobre lo que se leyó, y cada resultado dice lo que necesita | `test_a_decision_is_taken_once_on_what_was_read` y `test_each_outcome_says_what_it_needs` |
 | Verificación | «La tarea `verifications`» | Las fotos se borran pasado su plazo, y la decisión queda | `test_the_photos_go_past_their_time_and_the_decision_stays` |
+| Videollamada | «Opcional: la lleva el servidor», «El repositorio declara» | El servidor que la adopta copia sus archivos sin editar y declara sus motivos en `calling.py` | `verificar.py --repo` |
+| Videollamada | «La persona llama desde» | Cada lado entra con su llave, y quedan quién atendió y cuándo | `test_a_person_calls_waits_and_is_attended` y `test_a_call_needs_equipaggio` |
+| Videollamada | «Un `Reason` dice» | Solo quien tiene el permiso del motivo atiende, y un motivo sin fotos no las pide | `test_only_whoever_has_the_permission_attends` y `test_a_reason_without_photos_asks_for_none` |
+| Videollamada | «El panel de quien atiende», «`GET /api/video-calls/availability`» | Nadie llama si nadie atiende, y nada cruza a otro tenant ni a otra división | `test_nobody_calls_while_nobody_attends` y `test_an_operator_attends_its_tenant_and_its_division` |
+| Videollamada | «Una cuenta tiene» | Una sola llamada sin terminar por cuenta, que se retoma, y que vence con su sala | `test_a_person_has_one_call_and_comes_back_to_it` |
+| Videollamada | «Cada lado pide su llave» | Atiende el primer operador, y otro solo si el primero se fue | `test_the_first_operator_attends_until_it_leaves` |
+| Videollamada | «Equipaggio avisa quién» | Un webhook viejo no cambia nada, y el de quien espera avisa a quienes atienden | `test_a_late_webhook_changes_nothing` y `test_whoever_waits_is_told_to_those_who_attend` |
+| Videollamada | «El operador que atiende» | Solo llega la foto que se pidió, y puede llegar dos veces | `test_the_operator_asks_for_a_photo` |
+| Videollamada | «La llamada de una verificación» | Empieza con lo enviado, su foto reemplaza a la enviada, y el producto que la exige no aprueba sin ella | `test_a_person_calls_about_what_it_sent`, `test_the_photo_of_the_call_takes_the_place_of_the_sent_one` y `test_an_approval_needs_the_call_its_decider_attended` |
+| Videollamada | «La tarea `video_calls`» | Las llamadas se borran pasado su plazo | `test_old_calls_are_purged` |
 | Configuración | «Todo campo de `Settings`» | Todo campo de `Settings` es obligatorio | `test_settings_are_required` |
 | Inyección de dependencias | «Las dependencias» | Las dependencias y los parámetros con `Depends`, `Query`, `Path`, `Header`, `Cookie`, `Body`, `Form` o `File` se declaran con `Annotated` | ruff `FAST002` |
 | Inyección de dependencias | «La dependencia» | El commit corre antes de enviar la respuesta | `test_failed_commit_is_a_server_error` |

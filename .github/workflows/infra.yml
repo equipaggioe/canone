@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**",
+      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**", "plantilla/pruebas/server.py",
       "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
   pull_request:
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
-      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**",
+      "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**", "plantilla/pruebas/server.py",
       "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
 
 jobs:
@@ -46,6 +46,20 @@ jobs:
           distribution: temurin
           java-version: "25.0.5"
       - run: sh scripts/infra/java-build.sh "$PWD"
+
+  # pruebas.md, «Servidor de ejemplo»: the server of the template over its example data.
+  sample:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - run: >-
+          apt-get update && apt-get install -y --no-install-recommends
+          ca-certificates curl git python3 postgresql-17-postgis-3 valkey-server
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version-file: plantilla/server/pyproject.toml
+      - run: sh scripts/infra/sample.sh "$PWD"
 
   caddy:
     runs-on: ubuntu-latest

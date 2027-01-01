@@ -65,6 +65,24 @@ def test_seeders_run_by_module_and_name(tmp_path: Path, monkeypatch: pytest.Monk
     ]
 
 
+async def test_example_data_reaches_every_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
+    """It runs with the role of the server, which RLS holds."""
+    scopes: list[str | None] = []
+
+    async def seed_scope(session: AsyncSession) -> None:
+        """Keep the scope of the transaction."""
+        scopes.append(await session.scalar(sa.text("SELECT current_setting('app.scope')")))
+
+    def only(package: str) -> list[database.Seeder]:
+        """Return the seeder of the test, for any package."""
+        return [seed_scope]
+
+    monkeypatch.setattr(database, "seeders", only)
+    await database.mock()
+    await database.engine.dispose()
+    assert scopes == ["platform"]
+
+
 def stop() -> None:
     """Send SIGTERM to the process, as systemd stops a worker."""
     signal.raise_signal(signal.SIGTERM)

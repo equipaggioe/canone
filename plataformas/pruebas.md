@@ -13,8 +13,23 @@ La máquina donde el desarrollador y el asistente prueban en Linux lo que el CI 
 
 Plantilla: [plantilla/pruebas/](../plantilla/pruebas/), con `setup.sh`.
 
+## Servidor de ejemplo
+
+El servidor de un repositorio sobre sus datos de ejemplo, para lo que necesita uno de verdad fuera del CI: las pruebas de una app en un teléfono, las capturas de sus pantallas o probarla a mano.
+
+- `python3 server.py <repositorio>` lo levanta en la máquina de pruebas, y lo borra al terminar. Es el único programa que lo hace: un script propio de un repositorio se separa de `Settings` y de los roles de producción sin que nadie lo note.
+- En WSL la máquina ya ve la carpeta del repositorio. En el contenedor se monta con `machinectl bind --read-only`, junto con `plantilla/`, y se desmonta al terminar. El contenedor usa la red del equipo (`VirtualEthernet=no`), y el servidor se abre en `localhost` en los dos.
+- Es desechable: una copia del servidor con sus cambios sin commit, y un PostgreSQL y un Valkey propios, de [`services.py`](../repositorio.md#ci). No usa la base con la que se trabaja ni pide la contraseña de su administrador.
+- Corre como en producción: las migraciones, con el dueño del esquema, y los datos de ejemplo y el servidor, con el rol del servidor ([despliegue.md](despliegue.md#postgresql)).
+- Sus credenciales son las de `server/sample.json` ([fastapi.md](fastapi.md#configuración)). `--credentials` lee de la entrada las que se reemplazan, una línea `campo=valor` por credencial hasta una vacía, como la cuenta de servicio de Firebase para mandar push de verdad.
+- `POST /reset`, en el puerto de `--control`, lo devuelve a sus datos de ejemplo, recién escritos: lo que cambia una corrida, y lo que vence, como la última posición de alguien, no llega a la siguiente. Responde la cookie de la sesión de un superadministrador, que entra con una passkey que aquí no tiene nadie. Las demás cuentas entran como en la app, con el código de su teléfono en `review_codes`. El `domain` es `localhost:<puerto>`, el `Host` que mandan la app y quien la prueba: una passkey no se registra en él.
+- Vive lo que vive su entrada: se detiene y se borra cuando quien lo lanzó la cierra o muere. No queda un servidor corriendo sin dueño.
+
+Plantilla: [plantilla/pruebas/server.py](../plantilla/pruebas/server.py).
+
 ## Cumplimiento
 
 | Sección | Cita | Convención | Herramienta |
 | :--- | :--- | :--- | :--- |
 | Proyecto | «`sudo sh setup.sh`» | Que `setup.sh` instale las versiones de [stack.md](../stack.md): uv, Caddy, el Flutter de Flet y el de las apps de Flutter, el JDK, Node, pnpm, Playwright, las herramientas de línea de comandos de Android, la API de `compileSdk` y PostgreSQL | [scripts/verificar.py](../scripts/verificar.py) `--canone` |
+| Servidor de ejemplo | «`python3 server.py <repositorio>`», «Corre como en producción», «`POST /reset`, en el puerto», «Vive lo que vive» | Que `server.py` levanta el servidor de la plantilla con los roles de producción, vuelve a sus datos con `POST /reset`, abre la sesión de un superadministrador y no deja nada al cerrarse su entrada | [scripts/infra/sample.sh](../scripts/infra/sample.sh) |

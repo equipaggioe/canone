@@ -32,6 +32,12 @@ CROSSING = sa.text(
     "SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user"
     ") FROM pg_roles WHERE rolname = current_user"
 )
+# postgres.md, «Aislamiento por tenant»: the example data is of every
+# tenant, and it runs with the role of the server. Without RLS nothing
+# reads it.
+ACROSS = sa.text(
+    "SELECT set_config('app.tenant_id', 'none', true), set_config('app.scope', 'platform', true)"
+)
 
 
 async def check_role() -> None:
@@ -85,4 +91,5 @@ async def migrate() -> None:
 async def mock() -> None:
     """Load the example data, only in development."""
     async with engine.begin() as connection:
+        await connection.execute(ACROSS)
         await seed(connection, "app.mock_data")

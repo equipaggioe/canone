@@ -260,6 +260,7 @@ COMPLETABLES = [
     Path("server/alembic/versions/d34c1b992b0b_event_log.py"),
     Path("server/openapi.json"),
     Path("server/pyproject.toml"),
+    Path("server/sample.json"),
     Path("server/src/app/clients.py"),
     Path("server/src/app/colors.py"),
     Path("server/src/app/config.py"),
@@ -1335,6 +1336,35 @@ def runner_propio(repo: Path) -> list[str]:
 SUELTOS = ("requirements.txt", "pytest.ini", ".pytest.ini", "pytest.toml", ".pytest.toml")
 
 
+# plataformas/fastapi.md, «Configuración»: server/sample.json lleva un valor de ejemplo de cada campo
+# de Settings. Los que pone server.py de plantilla/pruebas/ no van en él.
+DEL_PROGRAMA = {"database_url", "domain", "valkey_url"}
+
+
+def ejemplo_de_settings(repo: Path) -> list[str]:
+    """Compara los campos de server/sample.json, si está, con los de Settings."""
+    ejemplo = repo / "server/sample.json"
+    configuracion = repo / "server/src/app/config.py"
+    if not ejemplo.is_file() or not configuracion.is_file():
+        return []
+    campos = {
+        linea.target.id
+        for clase in ast.walk(ast.parse(configuracion.read_text(encoding="utf-8")))
+        if isinstance(clase, ast.ClassDef) and clase.name == "Settings"
+        for linea in clase.body
+        if isinstance(linea, ast.AnnAssign) and isinstance(linea.target, ast.Name)
+    } - DEL_PROGRAMA
+    hallados = set(json.loads(ejemplo.read_text(encoding="utf-8")))
+    cita = "`server/sample.json` lleva"
+    return [
+        Falla("Configuración", f"plataformas/fastapi.md: server/sample.json no lleva {campo}", cita=cita)
+        for campo in sorted(campos - hallados)
+    ] + [
+        Falla("Configuración", f"plataformas/fastapi.md: server/sample.json lleva {campo}, que no es de ejemplo", cita=cita)
+        for campo in sorted(hallados - campos)
+    ]
+
+
 def configuracion_suelta(repo: Path) -> list[str]:
     """Devuelve los archivos que dejan fuera de pyproject.toml lo que va en él."""
     fallas = []
@@ -2247,6 +2277,7 @@ def revisar(repo: Path) -> list[str]:
 
     fallas.extend(runner_propio(repo))
     fallas.extend(configuracion_suelta(repo))
+    fallas.extend(ejemplo_de_settings(repo))
 
     servidor = repo / "server"
     if servidor.is_dir():

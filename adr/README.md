@@ -347,6 +347,7 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0340](0340-un-navegador-pregunta-por-cada-archivo-de-la-web-salvo-los-que-llevan-un-hash.md) | Un navegador pregunta por cada archivo de la web, salvo los que llevan un hash en su nombre | «Caddy» de `despliegue.md`, el `Caddyfile` y `deploy.py` |
 | [0341](0341-los-jobs-que-esperan-van-por-llegada-y-se-pueden-adelantar.md) | Los jobs que esperan van por llegada, y una corrida se puede adelantar | `runner.md`, `runner.py` y `runner.ps1` |
 | [0342](0342-el-nombre-de-un-job-es-su-clave.md) | El nombre de un job es su clave | «CI» de `repositorio.md` y `verificar.py` |
+| [0343](0343-el-stack-de-qt-suma-pyrage-para-cifrar-un-archivo.md) | El stack de Qt suma pyrage para cifrar un archivo | Con Qt |
 | [0344](0344-un-valor-que-es-un-archivo-se-guarda-por-su-contenido.md) | Un valor que es un archivo se guarda por su contenido, no por su ruta | Todos |
 | [0345](0345-la-entrega-de-correos-y-sms-esta-en-sending-py.md) | La entrega de correos y SMS está en `sending.py` | Con cuentas |
 | [0346](0346-el-equipo-de-quien-desarrolla-se-prepara-con-un-programa.md) | El equipo de quien desarrolla se prepara con un programa de Canone | `equipo.md` y `setup.ps1` |
@@ -360,7 +361,8 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0354](0354-setup-sh-agrega-las-herramientas-a-un-nixos-sin-tocar-su-configuracion.md) | `setup.sh` agrega las herramientas a un NixOS sin tocar su configuración | `equipo.md`, `setup.sh` y `setup.nix` |
 | [0355](0355-en-un-nixos-tambien-se-eligen-las-herramientas.md) | En un NixOS también se eligen las herramientas | `equipo.md`, `setup.sh` y `setup.nix` |
 | [0356](0356-vs-code-recibe-la-carpeta-del-entorno-de-python.md) | VS Code recibe la carpeta del entorno de Python, y no su ejecutable | `equipo.md` |
-| [0358](0358-el-usuario-de-una-credencial-de-turn-lleva-una-parte-al-azar.md) | El usuario de una credencial de TURN lleva una parte al azar | Con llamadas, en el servidor |
 | [0357](0357-cada-pieza-puede-tener-sus-propios-colores.md) | Cada pieza puede tener sus propios colores | «Tema» de `transversal.md` |
+| [0358](0358-el-usuario-de-una-credencial-de-turn-lleva-una-parte-al-azar.md) | El usuario de una credencial de TURN lleva una parte al azar | Con llamadas, en el servidor |
 | [0359](0359-coturn-no-toma-el-puerto-del-tunel-del-registro-central.md) | coturn no toma el puerto del túnel del registro central | «Coturn» de `despliegue.md`, `install.py` y `uninstall.py` |
+| [0360](0360-el-servidor-de-ejemplo-lo-levanta-un-programa-de-canone.md) | El servidor de ejemplo de un repositorio lo levanta un programa de Canone, y no deja nada | `pruebas.md`, `fastapi.md`, `server.py` y `database.py` |
 | [0361](0361-la-videollamada-es-un-modulo-comun-que-no-sabe-para-que-se-llama.md) | La videollamada es un módulo común que no sabe para qué se llama | Con videollamadas, en el servidor |

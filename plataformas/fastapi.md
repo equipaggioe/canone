@@ -10,6 +10,7 @@ server/
   pyproject.toml
   uv.lock
   openapi.json
+  sample.json
   alembic.ini
   alembic/
     env.py
@@ -175,6 +176,7 @@ Plantilla: [plantilla/server/](../plantilla/server/) y el job `server` de [plant
 - Todo campo de `Settings` es obligatorio y sin valor por defecto.
 - `Settings(_secrets_dir=os.environ["CREDENTIALS_DIRECTORY"])` lee solo los archivos de esa carpeta, sin variables de entorno: cada valor sale de un solo lugar. Cada archivo se llama como su campo con el prefijo `app_`, el que pone systemd al cargar la carpeta ([despliegue.md](despliegue.md#configuración)), y `env_prefix="app_"` lo quita. Una carpeta que no existe solo da un aviso, y cada campo falla igual por faltar. [pydantic-settings 2.16.3](https://raw.githubusercontent.com/pydantic/pydantic-settings/v2.16.3/pydantic_settings/sources/providers/secrets.py)
 - En desarrollo, `uv run --env-file .env` apunta `CREDENTIALS_DIRECTORY` a `credentials/`, que git ignora.
+- `server/sample.json` lleva un valor inventado de cada campo de `Settings`, salvo `database_url`, `domain` y `valkey_url`, que pone el programa: con él corre el [servidor de ejemplo](pruebas.md#servidor-de-ejemplo). Git lo versiona: ninguno de sus valores es de un despliegue. Sus `review_codes` nombran los teléfonos de las cuentas de `mock_data/` con las que se entra.
 
 ## Base de datos
 
@@ -228,6 +230,7 @@ Estándar: la [autogeneración](../fuentes/alembic/autogenerate.rst) de Alembic.
 - Un seeder que escribe los valores iniciales de algo que después se cambia desde la app los escribe solo con la tabla vacía: un despliegue no deshace lo que alguien cambió.
 - Los datos no van en una migración: juntar el historial en una inicial los borraría.
 - `mock_data/` corre con `python -m app.tasks mock`, que `database.py seed --mock` lanza solo en una máquina en desarrollo ([despliegue.md](despliegue.md#postgresql)).
+- Los datos de ejemplo cruzan los tenants con el rol del servidor: `mock` de `database.py` fija `app.scope = 'platform'` en su transacción, y un módulo de `mock_data/` no lo fija ([postgres.md](postgres.md#aislamiento-por-tenant)).
 
 ## Valkey
 
@@ -653,6 +656,7 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 | Videollamada | «La llamada de una verificación» | Empieza con lo enviado, su foto reemplaza a la enviada, y el producto que la exige no aprueba sin ella | `test_a_person_calls_about_what_it_sent`, `test_the_photo_of_the_call_takes_the_place_of_the_sent_one` y `test_an_approval_needs_the_call_its_decider_attended` |
 | Videollamada | «La tarea `video_calls`» | Las llamadas se borran pasado su plazo | `test_old_calls_are_purged` |
 | Configuración | «Todo campo de `Settings`» | Todo campo de `Settings` es obligatorio | `test_settings_are_required` |
+| Configuración | «`server/sample.json` lleva» | Que `server/sample.json`, si está, lleve cada campo de `Settings` y ninguno más | [scripts/verificar.py](../scripts/verificar.py) |
 | Inyección de dependencias | «Las dependencias» | Las dependencias y los parámetros con `Depends`, `Query`, `Path`, `Header`, `Cookie`, `Body`, `Form` o `File` se declaran con `Annotated` | ruff `FAST002` |
 | Inyección de dependencias | «La dependencia» | El commit corre antes de enviar la respuesta | `test_failed_commit_is_a_server_error` |
 | Errores | «Un error que tiene» | Un `KeptError` hace commit de lo que escribió la petición y sale como el error que envuelve, y otro error lo deshace | `test_kept_error_commits_what_the_request_wrote` |
@@ -679,6 +683,7 @@ Contrato: [transversal.md](transversal.md#websocket) y [autenticacion.md](autent
 | Pruebas | «Las migraciones» | Las migraciones de prueba como el dueño, y las pruebas con los permisos del servidor | `python -m app.tasks migrate` con la credencial del dueño en el job `server` de CI, y `run_as_server` de `tests/conftest.py` |
 | Seeders | «Cada módulo trae» | Que los seeders corren por módulo y por nombre, y solo las funciones `seed_` asíncronas del módulo | `test_seeders_run_by_module_and_name` |
 | Seeders | «Un seeder es idempotente», «`mock_data/` corre» | Que un seeder que falla deshace las migraciones, que cada despliegue corre los seeders, y que `mock_data/` corre solo en desarrollo | [scripts/infra/deploy.sh](../scripts/infra/deploy.sh) de Canone, como dice [despliegue.md](despliegue.md#cumplimiento), sobre el `database.py` que se copia sin editar |
+| Seeders | «Los datos de ejemplo cruzan» | Que los datos de ejemplo corren con el alcance de la plataforma | `test_example_data_reaches_every_tenant` |
 | Tareas | «Una vuelta de un worker» | Una vuelta de un worker que falla va al log, y el worker sigue con la siguiente | `test_worker_runs_after_a_failed_round` |
 | Tareas | «Un worker que recibe» | Un worker que recibe `SIGTERM` termina la vuelta que corre y sale, sin empezar otra | `test_worker_ends_its_round_on_sigterm` |
 | Pruebas | «Una prueba llama» | Las pruebas nunca llaman a la app con `TestClient` | ruff `TID251` con `fastapi.testclient` y `starlette.testclient` en `banned-api` |

@@ -17,7 +17,7 @@ Un archivo canónico de todo servidor no importa un módulo que solo tiene un se
 | `infra/` | El servidor | Se instala: `authorize.py`, `packages.py`, `swap.py`, `uv.py`, `goatcounter.py`, `proxies.py`, `install.py`, `credentials.py`, `deploy.py`, `database.py` y `uninstall.py` corren en el servidor e instalan las unidades, los sitios y la configuración de la carpeta, con los datos de cada app. Qué hace y qué recibe cada uno está en [despliegue.md](../plataformas/despliegue.md) | [despliegue.md](../plataformas/despliegue.md), [java.md](../plataformas/java.md), [nat.md](../plataformas/nat.md) |
 | `receiver/` | La receptora de los respaldos | De la receptora: `backup.ps1` en Windows y `backup.sh` en Linux | [despliegue.md](../plataformas/despliegue.md#respaldos) |
 | `runner/` | Un runner propio | Del runner: `runner.py` en Linux y `runner.ps1` en Windows | [runner.md](../plataformas/runner.md) |
-| `pruebas/` | La máquina de pruebas | De pruebas: `setup.sh` | [pruebas.md](../plataformas/pruebas.md) |
+| `pruebas/` | La máquina de pruebas | De pruebas: `setup.sh`, y `server.py`, que levanta el servidor de un repositorio sobre sus datos de ejemplo | [pruebas.md](../plataformas/pruebas.md) |
 | `equipo/` | La PC de quien desarrolla | Del equipo: `setup.ps1` en Windows, y `setup.sh` en NixOS, con `setup.nix` | [equipo.md](../plataformas/equipo.md) |
 | `scripts/play.py` | `scripts/` | Canónico, con una app de `mobile/` | [despliegue.md](../plataformas/despliegue.md) |
 | `scripts/apple.py` | `scripts/` | Canónico, con una versión de iOS o de macOS | [despliegue.md](../plataformas/despliegue.md) |

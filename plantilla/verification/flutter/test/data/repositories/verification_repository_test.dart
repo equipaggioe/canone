@@ -39,6 +39,11 @@ void main() {
     expect(read.photosOf(latest), hasLength(3));
   });
 
+  test('without a network it throws what the screen explains', () async {
+    final repository = answering((_) => throw ClientException('no network'));
+    await expectLater(repository.fetch(), throwsA(isA<ClientException>()));
+  });
+
   test('it starts with the document and the consent', () async {
     final repository = answering((_) => verification().toJson());
     const document = VerificationPut(

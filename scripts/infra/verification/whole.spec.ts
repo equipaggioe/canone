@@ -123,7 +123,7 @@ test('a person is verified in a video call', async ({ browser }) => {
 	await expect(person.getByText('te van a atender en un momento')).toBeVisible();
 
 	await operator.getByRole('link', { name: /^Abrir/ }).click({ timeout: 15_000 });
-	await operator.getByRole('button', { name: 'Atender' }).click();
+	await operator.getByRole('button', { name: 'Atender', exact: true }).click();
 	await Promise.all([sees(person), sees(operator)]);
 
 	// The photo of the call takes the place of the one that was sent. The operator sees the camera
@@ -150,7 +150,7 @@ test('a person is verified in a video call', async ({ browser }) => {
 	await person.getByRole('button', { name: 'Volver a la llamada' }).click();
 	await Promise.all([sees(person), sees(operator)]);
 	await operator.reload();
-	await operator.getByRole('button', { name: 'Atender' }).click();
+	await operator.getByRole('button', { name: 'Atender', exact: true }).click();
 	await Promise.all([sees(person), sees(operator)]);
 
 	await operator.getByLabel('Aprobar').check();

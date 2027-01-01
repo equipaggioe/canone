@@ -412,7 +412,7 @@ Opcional: la lleva, en Android y en iOS, la app donde una persona verifica su id
 - La foto es lo que muestra el recuadro, sin espejo: `croppedPhoto` la recorta a la proporción del recuadro, y guarda hasta 2000 px por lado, en JPEG y sin sus metadatos.
 - La persona ve la foto y la acepta antes de mandarla, y las manda todas juntas a revisión.
 - El repositorio completa `lib/config/verified.dart`, con la versión de su aviso de privacidad en `noticeVersion` y cómo se toma cada foto en `shotOf`; `verification_providers.dart`, con el `http.Client` de su sesión; y `verification_texts.dart`, con el texto de cada documento, de cada foto y de cada país. El `verified.dart` de la plantilla es un ejemplo: un repositorio no lo deja igual.
-- El manifiesto de Android quita con `tools:node="remove"` los permisos que declara camera y la app no usa: `READ_EXTERNAL_STORAGE`, y `RECORD_AUDIO` si la app no hace llamadas. [camera_android_camerax 0.7.6+5](https://pub.dev/packages/camera_android_camerax/versions/0.7.6+5)
+- El manifiesto de Android quita con `tools:node="remove"` los permisos que declara camera y la app no usa: `READ_EXTERNAL_STORAGE`, y `RECORD_AUDIO` si la app no hace [videollamadas](#videollamada). [camera_android_camerax 0.7.6+5](https://pub.dev/packages/camera_android_camerax/versions/0.7.6+5)
 - En iOS, `ios/Runner/Info.plist` lleva `NSCameraUsageDescription` y `NSMicrophoneUsageDescription`, los dos que pide camera. [camera 0.12.2](https://pub.dev/packages/camera/versions/0.12.2)
 
 Plantilla: de [plantilla/verification/flutter/](../plantilla/verification/flutter/), se copian sin editar, en `lib/`, `data/repositories/verification_repository.dart`, `data/services/camera_service.dart`, `data/services/photo_editor.dart`, `domain/models/shot.dart`, `domain/models/verifications.dart`, `ui/verification/viewfinder_controller.dart` y los tres ViewModels de `ui/verification/view_models/`. Lo demás es punto de partida: las pantallas, sus rutas en `routing/verification_routes.dart`, los textos, que se suman a `app_es.arb`, y las pruebas. Lo de `ui/core/` y el `AppHttpClient` los reemplaza por los suyos una app que ya los tiene. `pubspec.yaml` agrega camera, image, uuid, url_launcher y package_info_plus, y en `dev_dependencies`, camera_platform_interface y plugin_platform_interface.
@@ -423,6 +423,25 @@ Contrato: [transversal.md](transversal.md#versión-mínima-de-cliente).
 
 - El `http.Client` de la app pone el `User-Agent` de pieza en cada petición: sin él, `dart:io` manda `Dart/<versión> (dart:io)`. [Dart 3.14.0](https://raw.githubusercontent.com/dart-lang/sdk/3.14.0/sdk/lib/_http/http.dart)
 - La versión del `User-Agent` sale de `PackageInfo.fromPlatform()`, de package_info_plus: la versión vive solo en `pubspec.yaml`.
+
+## Videollamada
+
+Contrato: [fastapi.md](fastapi.md#videollamada).
+
+Opcional: la lleva, en Android y en iOS, la app donde una persona llama a un operador, o el paquete de `packages/` que comparten las apps: el que tiene `lib/ui/call/video_call_controller.dart` ([ADR-0361](../adr/0361-la-videollamada-es-un-modulo-comun-que-no-sabe-para-que-se-llama.md)). El operador atiende en el [panel](sveltekit.md#videollamada).
+
+- La llamada es `VideoCallController`, que hace lo mismo que `VideoCall` de la web para el lado de la persona: vuelve sola de cada corte, cede ante la oferta del operador y limita su video a 500 kbps. Dice en `status` cómo va o por qué no abre la cámara, y la pantalla dibuja cada uno con un texto que dice qué hacer.
+- La persona llama en `/call/{motivo}/{asunto}`. El repositorio completa `lib/ui/call/widgets/call_reasons.dart` con el texto y el horario de cada motivo de `calling.py`, y con el widget que toma la foto que pide el operador, si el motivo la tiene.
+- `RtcService` envuelve flutter_webrtc. Pide el tamaño de la cámara con números: en Android, el plugin no lee uno que llega como `{'ideal': 640}`, y abre la cámara a 1280 × 720. [Comprobado](../comprobaciones/flutter.md)
+- La cámara se apaga mientras la app no se ve, y vuelve con ella en la misma llamada. Mientras tanto el operador ve negro, y no la última imagen. El sonido sigue. La llamada no usa un servicio en primer plano.
+- Durante la llamada la pantalla no se apaga, con wakelock_plus: si se apagara, la app dejaría de verse y el video se detendría.
+- El sonido va por el altavoz, salvo que haya audífonos.
+- Para la foto que pide el operador, `lend()` cambia la cámara de la llamada por la trasera, o por la frontal para la cara, a 4K: la persona la apunta con el marco de la [verificación](#verificación), el operador ve lo mismo, y la foto es un cuadro de ese video. [Comprobado](../comprobaciones/flutter.md) `LentCameraService` la da como una `CameraService`, así que la pantalla es la misma de las demás fotos. Después, `reclaim()` abre de nuevo la de la llamada.
+- Mientras piden una foto, su cámara va primero en la pantalla, y el video del operador debajo: así la cámara y su botón se ven sin deslizar.
+- El botón de volver no deja la llamada: para salir, la persona cuelga.
+- El manifiesto de Android lleva `INTERNET`, `CAMERA`, `RECORD_AUDIO` y `MODIFY_AUDIO_SETTINGS`, y el `Info.plist` de iOS, los dos textos de la [verificación](#verificación).
+
+Plantilla: de [plantilla/call/flutter/](../plantilla/call/flutter/), se copian sin editar, en `lib/`, `data/repositories/call_repository.dart`, `data/services/room_service.dart`, `data/services/rtc_service.dart`, `domain/models/call_standing.dart`, `domain/models/room_signal.dart`, `ui/call/video_call_controller.dart` y los dos ViewModels de `ui/call/view_models/`, y si la app también verifica, `ui/call/lent_camera_service.dart`. Lo demás es punto de partida: las pantallas, sus rutas en `routing/call_routes.dart`, los textos, que se suman a `app_es.arb`, y las pruebas. Una app sin verificación quita `call_photo.dart` y su motivo, y toma de [plantilla/verification/flutter/](../plantilla/verification/flutter/) el `http.Client`, `ui/core/` y los errores. Una que verifica sin llamadas quita el enlace a la llamada de `verification_screen.dart`. `pubspec.yaml` agrega flutter_webrtc, path_provider y wakelock_plus.
 
 ## Web
 
@@ -475,6 +494,8 @@ Contrato: [transversal.md](transversal.md#distribución).
 
 | Sección | Cita | Convención | Herramienta |
 | :--- | :--- | :--- | :--- |
+| Videollamada | «La llamada es `VideoCallController`», «`RtcService` envuelve», «Para la foto que pide» | El controlador, los servicios, el repositorio, los modelos y los ViewModels, iguales a los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
+| Videollamada | «La llamada es `VideoCallController`», «La persona llama en», «`RtcService` envuelve», «La cámara se apaga», «Para la foto que pide», «El botón de volver» | Que la llamada vuelva de cada corte, que la cámara se apague fuera de la app, que la foto se tome sin salir de la llamada y devuelva la cámara, y que la persona llame solo si alguien atiende | La app de la plantilla con [scripts/infra/verification-app.sh](../scripts/infra/verification-app.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |
 | Verificación | «La cámara es `CameraService`», «`ViewfinderController` abre», «La foto es lo que muestra» | El servicio de la cámara, el recorte, el repositorio, el controlador y los ViewModels, iguales a los de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
 | Verificación | «El repositorio completa» | Un `verified.dart` que no es el de la plantilla | [scripts/verificar.py](../scripts/verificar.py) |
 | Verificación | «La cámara es `CameraService`», «`ViewfinderController` abre», «La foto es lo que muestra», «La persona ve la foto» | Que abra la cámara principal de cada lado, que la apague al salir de la app, que cada error diga qué hacer, que la foto salga recortada, derecha y sin metadatos y no quede en el dispositivo, y que la persona tome sus fotos, las mande y vea su resultado | La app de la plantilla con [scripts/infra/verification-app.sh](../scripts/infra/verification-app.sh), en [.github/workflows/infra.yml](../.github/workflows/infra.yml) de Canone |

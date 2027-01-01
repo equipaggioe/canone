@@ -95,7 +95,7 @@ async def leave(session: SessionDep, caller: CallerDep, _: ReasonsDep) -> None:
 async def current(session: SessionDep, caller: CallerDep) -> CurrentVideoCall:
     """Give the person its call that did not end, to come back to it."""
     row = await video_calls.current(session, caller)
-    return CurrentVideoCall(call=shown(row) if row else None)
+    return CurrentVideoCall(video_call=shown(row) if row else None)
 
 
 @router.get("")

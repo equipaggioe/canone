@@ -1,6 +1,6 @@
 # La videollamada entre una persona y un operador
 
-Tema pendiente: **están construidos el servidor, la web y el panel; falta Flutter**. Una persona llama desde la app o la web de un producto, espera, y la
+Tema pendiente: **está construida y probada en la web, en el panel y en la app; falta cerrar los ADR**. Una persona llama desde la app o la web de un producto, espera, y la
 atiende un operador en el panel. Es la fase 3 de
 [verificacion_de_identidad.md](../../equipaggio/docs/planes/verificacion_de_identidad.md) de Equipaggio, y **la
 verificación de identidad es su primer motivo, no el único**: un producto puede usarla para ayudar a un cliente o para
@@ -13,7 +13,7 @@ atender un reclamo.
 | Equipaggio | Las salas, sus llaves, la espera, las señales, los webhooks y coturn, en producción desde la 0.1.28. No sabe para qué es una llamada. Su [18_videollamada.md](../../equipaggio/docs/arquitectura/server/18_videollamada.md) dice el protocolo y lo que tiene que hacer el cliente |
 | Servidor de la plantilla | La verificación con fotos ([pendientes/32](32-verificacion-de-identidad.md)) y [la llamada](#el-servidor), probada también contra el Equipaggio publicado |
 | Web y panel de la plantilla | La cámara de las fotos, y [la llamada](#la-llamada-en-la-web) con [sus pantallas](#las-pantallas) |
-| Flutter de la plantilla | La cámara de las fotos. Ninguna llamada |
+| Flutter de la plantilla | La cámara de las fotos, y [la llamada](#la-llamada-en-la-app) de la persona |
 | vettore | Una llamada completa en su web y en su app, con señales cifradas, timbre y dos cuentas en una sala. Sirve de base la reconexión; sus señales y su estado no, porque aquí se entra con la llave de la sala |
 
 ## Lo decidido
@@ -87,6 +87,31 @@ Se eligieron al construirlas *(propuesta)*:
 - Decidir no cuelga: el operador se despide y cuelga.
 - Recargar el panel deja de atender.
 
+## La llamada en la app
+
+Está en `plantilla/call/flutter/`, y «Videollamada» de [flutter.md](../plataformas/flutter.md#videollamada) dice cómo es.
+El 2026-12-31, un Galaxy S10e con Android 12 llamó desde la app al panel, contra el Equipaggio publicado. El operador fue
+un Chromium de Linux con una cámara simulada:
+
+| Qué se probó | Resultado |
+| :--- | :--- |
+| Verse, por Wi‑Fi | Unos 2,5 s desde que el operador atendió, a 640 × 480 y 15 cuadros |
+| El sonido | Los pitidos del operador se oyeron por el altavoz, y el micrófono llegó al operador |
+| La foto pedida, con la cámara trasera a 4K | 2000 × 1333, y se lee la letra chica de una hoja. El operador vio lo que apuntaba |
+| Salir de la app 20 s y volver | El video se detuvo y volvió, en la misma llamada |
+| Apagar el Wi‑Fi en plena llamada | Siguió por datos móviles, directo, unos 4 s después |
+| Más de 4 minutos sin tocar el teléfono | La pantalla no se apagó, con el apagado a 1 minuto |
+| Volver de datos móviles a Wi‑Fi | Unos 4 s después de unirse a la red. Antes, todavía con datos, se cortó dos veces y tardó unos 20 s en volver; no se sabe por qué |
+
+Con datos móviles mandó entre 27 y 300 kbps, y bajó hasta 320 × 240. La foto se probó por Wi‑Fi: con datos, el teléfono
+no alcanzaba el servidor de la prueba, que estaba en la computadora.
+
+Se eligieron al construirla *(propuesta)*:
+
+- La foto es un cuadro de la cámara de la llamada a 4K, para que el operador vea lo que apunta la persona.
+- El sonido va por el altavoz, y la pantalla no se apaga.
+- El botón de volver no deja la llamada.
+
 ## La calidad del video
 
 El 2026-12-31, lo que mandó un Galaxy S10e con Chrome 159 a una computadora en otra red o en la misma, con el tope de
@@ -111,8 +136,8 @@ queda: con Wi‑Fi se usa entero, y sin señal no estorba.
 | 2 | **Hecho:** el servidor: el módulo de la llamada, los webhooks `video_room.*`, quién atiende, los avisos, y la verificación como primer motivo | Pasan sus pruebas con un Equipaggio falso, también con un motivo que no es la verificación |
 | 3 | **Hecho** ([resultados](#la-llamada-en-la-web)): la lógica de la llamada en la web: señales, reconexión, cámara, micrófono, la foto y el tope de 500 kbps | Dos navegadores hablan con un Equipaggio real, y vuelven después de cortar la red |
 | 4 | **Hecho** ([resultados](#las-pantallas)): las pantallas: la espera y la llamada de la persona; la cola y la llamada del operador, junto a las fotos | `verification.sh` hace una verificación entera con llamada |
-| 5 | La lógica y las pantallas en Flutter, con flutter_webrtc | Una llamada entre la app, en el S10e con datos móviles, y el panel |
-| 6 | Escribir la videollamada en `sveltekit.md` y `flutter.md`, los ADR, y qué copia cada repositorio | `verificar.py --canone` pasa |
+| 5 | **Hecho** ([resultados](#la-llamada-en-la-app)): la lógica y las pantallas en Flutter, con flutter_webrtc | Una llamada entre la app, en el S10e con datos móviles, y el panel |
+| 6 | Los ADR de las pantallas y de la app. `sveltekit.md`, `flutter.md` y lo que copia cada repositorio ya están | `verificar.py --canone` pasa |
 
 ## Lo que cambia en un producto que la adopta
 
@@ -130,7 +155,8 @@ queda: con Wi‑Fi se usa entero, y sin señal no estorba.
 ## Sin verificar
 
 - La llamada de la web en un teléfono: se probó en Chromium de Linux, con una cámara simulada.
-- La llamada en Safari de iPhone, y entre un navegador y flutter_webrtc.
-- Si la foto pedida durante la llamada sale a tamaño completo sin cortar el video, en Android y en iPhone: la cámara ya
-  está abierta a la resolución de la llamada.
+- La llamada en iPhone, en Safari y en la app, con su foto.
+- La llamada de la app por coturn: las del S10e fueron directas.
+- La app con audífonos, también los de Bluetooth.
+- Mandar la foto pedida por datos móviles.
 - Cuánta transferencia incluye el VPS de Equipaggio, que limita las llamadas que pasan por coturn.

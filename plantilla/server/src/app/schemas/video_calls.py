@@ -43,7 +43,8 @@ class OwnVideoCall(Schema):
 class CurrentVideoCall(Schema):
     """The call of the person that did not end, if any."""
 
-    call: OwnVideoCall | None
+    # Not call: freezed does not compile a field with that name.
+    video_call: OwnVideoCall | None
 
 
 class VideoCallView(Schema):

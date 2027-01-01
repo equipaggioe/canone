@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/services/api/api.dart';
 import '../../../domain/models/verifications.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../routing/call_routes.dart';
 import '../../../routing/verification_routes.dart';
 import '../../core/command.dart';
 import '../../core/themes/sizes.dart';
@@ -179,7 +180,14 @@ class _SentVerification extends StatelessWidget {
                 ? l.verificationHolds
                 : l.verificationHoldsUntil(dayText(context, expiresAt)),
           ),
-        if (!isWaiting)
+        // flutter.md, «Videollamada»: an app without calls takes this out.
+        if (isWaiting) ...[
+          Text(l.callOffer),
+          OutlinedButton(
+            onPressed: () => context.push(CallRoutes.call(CallReason.verification, latest.id)),
+            child: Text(l.callOfferLink),
+          ),
+        ] else
           OutlinedButton(
             onPressed: () => context.push(VerificationRoutes.start),
             child: Text(l.verificationAgain),

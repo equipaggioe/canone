@@ -212,7 +212,7 @@ async def test_a_person_calls_waits_and_is_attended(
         assert (await client.post(f"{url}/end", headers=headers)).status_code == 204
     assert [path for _, path in rooms.calls] == ["ID", "ID/keys", "ID/keys", "ID/end"]
     assert product["ended"] == 1
-    assert (await client.get(f"{URL}/current", headers=ana)).json() == {"call": None}
+    assert (await client.get(f"{URL}/current", headers=ana)).json() == {"videoCall": None}
     row = (await session.scalars(sa.select(VideoCall))).one()
     assert row.ended_at is not None
     assert row.attended_by is not None
@@ -282,13 +282,13 @@ async def test_a_person_has_one_call_and_comes_back_to_it(
     about = {"reason": REASON, "subjectId": str(uuid4())}
     assert (await client.put(url, headers=ana, json=about)).status_code == 409
     assert (await call(client, ana)).status_code == 409
-    current = (await client.get(f"{URL}/current", headers=ana)).json()["call"]
+    current = (await client.get(f"{URL}/current", headers=ana)).json()["videoCall"]
     assert url.endswith(current["id"])
     assert (await call(client, (await open_account())[1], url)).status_code == 404
     old = datetime.now(UTC) - video_calls.LONGEST
     await session.execute(sa.update(VideoCall).values(created_at=old))
     await session.commit()
-    assert (await client.get(f"{URL}/current", headers=ana)).json() == {"call": None}
+    assert (await client.get(f"{URL}/current", headers=ana)).json() == {"videoCall": None}
     assert (await client.post(f"{url}/key", headers=ana)).status_code == 409
     assert (await call(client, ana)).status_code == 201
 
@@ -307,13 +307,13 @@ async def test_the_operator_asks_for_a_photo(
     assert (await client.put(asked, headers=boss, json={"photo": "cat"})).status_code == 422
     assert (await client.put(asked, headers=boss, json={"photo": "../x"})).status_code == 422
     assert (await client.put(asked, headers=boss, json={"photo": "box"})).status_code == 204
-    current = (await client.get(f"{URL}/current", headers=ana)).json()["call"]
+    current = (await client.get(f"{URL}/current", headers=ana)).json()["videoCall"]
     assert current["asked"] == "box"
     assert await send(client, ana, url, "cat") == 409
     for _ in range(2):
         assert await send(client, ana, url, "box") == 204
     assert [photo for photo, size in product["photos"] if size] == ["box", "box"]
-    assert (await client.get(f"{URL}/current", headers=ana)).json()["call"]["asked"] is None
+    assert (await client.get(f"{URL}/current", headers=ana)).json()["videoCall"]["asked"] is None
     assert (await client.get(url, headers=boss)).json()["answeredAt"] is not None
 
 

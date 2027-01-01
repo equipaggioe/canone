@@ -1,0 +1,38 @@
+{
+  "callBroken": "La cámara o el micrófono no responden. Si otra app los usa, ciérrala e intenta de nuevo.",
+  "callConnected": "En llamada",
+  "callConnecting": "Conectando…",
+  "callDarken": "Apagar mi cámara",
+  "callDenied": "La app no tiene permiso para usar la cámara y el micrófono. Permítelos en los ajustes del teléfono e intenta de nuevo.",
+  "callElsewhere": "La llamada sigue en otro dispositivo.",
+  "callEnded": "La llamada terminó.",
+  "callFailed": "La llamada se cortó.",
+  "callHangUp": "Colgar",
+  "callLeave": "Para salir, cuelga la llamada.",
+  "callLighten": "Encender mi cámara",
+  "callLocal": "Tu video",
+  "callMute": "Silenciar mi micrófono",
+  "callNobody": "En este momento nadie puede atenderte",
+  "callOffer": "¿Prefieres que lo veamos por video? Habla con una persona de nuestro equipo mientras compara tus fotos.",
+  "callOfferLink": "Ir a la videollamada",
+  "callOpening": "Abriendo la cámara y el micrófono. Si el teléfono lo pide, permite usarlos.",
+  "callPhotoAsked": "Te piden otra foto: {photo}",
+  "@callPhotoAsked": {
+    "placeholders": {
+      "photo": {
+        "type": "String"
+      }
+    }
+  },
+  "callPhotoCancel": "Volver sin tomar la foto",
+  "callPhotoSeen": "Quien te atiende ve lo que muestra esta cámara.",
+  "callReconnecting": "La conexión se cortó. La llamada vuelve sola.",
+  "callRemote": "La otra persona",
+  "callResume": "Volver a la llamada",
+  "callStart": "Llamar",
+  "callUnmute": "Activar mi micrófono",
+  "callVerificationAbout": "Una persona de nuestro equipo te va a ver y a escuchar. Ten a la mano el documento que enviaste. La llamada no se graba.",
+  "callVerificationHours": "Atendemos de lunes a viernes, de 9:00 a 18:00.",
+  "callVerificationTitle": "Verifica tu identidad por video",
+  "callWaiting": "Espera en esta pantalla: te van a atender en un momento."
+}

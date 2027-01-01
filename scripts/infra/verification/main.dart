@@ -7,6 +7,7 @@ import 'config/api_base_url.dart';
 import 'config/verification_providers.dart';
 import 'data/services/app_http_client.dart';
 import 'main.dart';
+import 'routing/call_routes.dart';
 import 'routing/router.dart';
 import 'routing/verification_routes.dart';
 
@@ -24,7 +25,7 @@ void main() {
         routerProvider.overrideWith(
           (_) => GoRouter(
             initialLocation: VerificationRoutes.verification,
-            routes: verificationRoutes,
+            routes: [...verificationRoutes, ...callRoutes],
           ),
         ),
       ],

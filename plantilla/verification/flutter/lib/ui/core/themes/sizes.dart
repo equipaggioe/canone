@@ -15,6 +15,14 @@ abstract final class Sizes {
   /// How much of the height of the screen the camera takes at most.
   static const viewfinderHeight = 0.6;
 
+  /// How much of the height of the screen a call takes, and while a photo is asked for.
+  static const callHeight = 0.5;
+  static const callSmall = 0.18;
+
+  /// How much of it the video of the person takes, and its width over its height.
+  static const callOwn = 0.15;
+  static const callOwnRatio = 3 / 4;
+
   /// How much of the camera the guide takes.
   static const guide = 0.88;
 

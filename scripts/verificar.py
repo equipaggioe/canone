@@ -348,6 +348,21 @@ LLAMADA_WEB_COPIAS = ("signals.ts", "video-call.svelte.ts", "video-call.test.ts"
 # Y lo del panel, el que tiene attendance.svelte.ts.
 ATENCION_WEB_COPIAS = ("attendance.svelte.ts", "attendance.test.ts")
 
+# plataformas/flutter.md, «Videollamada»: lo que copia sin editar, en su lib/, la app o el paquete de
+# packages/ donde una persona llama, el que tiene video_call_controller.dart.
+LLAMADA_FLUTTER = (
+    "lib/data/repositories/call_repository.dart",
+    "lib/data/services/room_service.dart",
+    "lib/data/services/rtc_service.dart",
+    "lib/domain/models/call_standing.dart",
+    "lib/domain/models/room_signal.dart",
+    "lib/ui/call/video_call_controller.dart",
+    "lib/ui/call/view_models/call_photo_view_model.dart",
+    "lib/ui/call/view_models/call_view_model.dart",
+)
+# Y el que une la llamada con la verificación.
+CAMARA_DE_LLAMADA = "lib/ui/call/lent_camera_service.dart"
+
 # plataformas/sveltekit.md, «Verificación»: lo que copia sin editar la web donde la persona se
 # verifica, la que tiene verified.ts, y el panel donde se decide, el que tiene decision.svelte.ts.
 VERIFICADOS_WEB = Path("src/lib/verification/verified.ts")
@@ -662,6 +677,7 @@ def lugar(canonico: Path, nombre: str) -> tuple[str, str]:
         ("packages/passkey/", "autenticacion.md", "Passkeys"),
         ("verification/flutter/", "flutter.md", "Verificación"),
         ("verification/", "sveltekit.md", "Verificación"),
+        ("call/flutter/", "flutter.md", "Videollamada"),
         ("call/", "sveltekit.md", "Videollamada"),
         ("sveltekit/src/lib/version.ts", "sveltekit.md", "Carga de datos"),
         ("sveltekit/", "sveltekit.md", "Proyecto"),
@@ -774,8 +790,18 @@ def verifica_en_web(repo: Path) -> list[Path]:
 
 def verifica_en_flutter(repo: Path) -> list[Path]:
     """Las apps de Flutter, y los paquetes que comparten, donde una persona se verifica (flutter.md, «Verificación»)."""
+    return apps_con(repo, VERIFICADOS_FLUTTER)
+
+
+def llama_en_flutter(repo: Path) -> list[Path]:
+    """Las apps de Flutter, y los paquetes que comparten, donde una persona llama (flutter.md, «Videollamada»)."""
+    return apps_con(repo, Path("lib/ui/call/video_call_controller.dart"))
+
+
+def apps_con(repo: Path, archivo: Path) -> list[Path]:
+    """Las apps de Flutter, y los paquetes que comparten, que tienen un archivo."""
     pubspecs = [*sorted(repo.glob("*/pubspec.yaml")), *sorted(repo.glob("packages/*/pubspec.yaml"))]
-    return [pubspec.parent for pubspec in pubspecs if (pubspec.parent / VERIFICADOS_FLUTTER).is_file()]
+    return [pubspec.parent for pubspec in pubspecs if (pubspec.parent / archivo).is_file()]
 
 
 def verificados_flutter(repo: Path) -> list[str]:
@@ -2147,6 +2173,13 @@ def copias(repo: Path, cuentas: bool = False) -> list[tuple[str, Path]]:
             ((app / nombre).relative_to(repo).as_posix(), PLANTILLA / "verification/flutter" / nombre) for nombre in VERIFICACION_FLUTTER
         )
 
+    # flutter.md, «Videollamada»: en la app o el paquete que la adopta, con la verificación o sin ella.
+    for app in llama_en_flutter(repo) if "flutter.md" in paginas else []:
+        juntos = (CAMARA_DE_LLAMADA,) if (app / VERIFICADOS_FLUTTER).is_file() else ()
+        pares.extend(
+            ((app / nombre).relative_to(repo).as_posix(), PLANTILLA / "call/flutter" / nombre) for nombre in (*LLAMADA_FLUTTER, *juntos)
+        )
+
     # Flutter: solo para las apps que existan.
     for pubspec in repo.glob("*/pubspec.yaml") if "flutter.md" in paginas else []:
         app = pubspec.parent
@@ -2923,6 +2956,10 @@ CONDICIONES = {
         (paquete.parent / marca).is_file() for paquete in repo.glob("*/package.json") for marca, _ in VERIFICACION_WEB.values()
     ),
     ("flutter.md", "Verificación"): lambda repo: bool(verifica_en_flutter(repo)),
+    ("flutter.md", "Videollamada"): lambda repo: bool(llama_en_flutter(repo)),
+    ("sveltekit.md", "Videollamada"): lambda repo: any(
+        (paquete.parent / LLAMADA_WEB / "video-call.svelte.ts").is_file() for paquete in repo.glob("*/package.json")
+    ),
     ("fastapi.md", "Idiomas"): lambda repo: (repo / "server/src/app/models/account").is_dir(),
     ("flutter.md", "Web"): lambda repo: any((pubspec.parent / "web").is_dir() for pubspec in repo.glob("*/pubspec.yaml")),
     ("transversal.md", "Mapas"): lambda repo: any((repo / rel).exists() for rel in OSCURO),

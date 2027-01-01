@@ -9567,7 +9567,7 @@
       },
       "CurrentVideoCall": {
         "properties": {
-          "call": {
+          "videoCall": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/OwnVideoCall"
@@ -9581,7 +9581,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "call"
+          "videoCall"
         ],
         "title": "CurrentVideoCall",
         "description": "The call of the person that did not end, if any."

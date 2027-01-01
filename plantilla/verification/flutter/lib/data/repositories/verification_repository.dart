@@ -30,14 +30,15 @@ class RemoteVerificationRepository implements VerificationRepository {
 
   @override
   Future<Verifications> fetch() async {
-    final (documents, current) = await (
+    // Not the wait of a record: it wraps what failed in an Error, which no screen explains.
+    final answers = await Future.wait<Object>([
       _api.verificationsDocuments(),
       _api.verificationsCurrent(),
-    ).wait;
-    return switch ((documents, current)) {
-      (VerificationsDocuments200(value: final countries), VerificationsCurrent200(:final value)) =>
+    ]);
+    return switch (answers) {
+      [VerificationsDocuments200(value: final countries), VerificationsCurrent200(:final value)] =>
         Verifications(countries: countries, latest: value.latest, approved: value.approved),
-      _ => throw StateError('Unexpected answer: $documents, $current'),
+      _ => throw StateError('Unexpected answer: $answers'),
     };
   }
 

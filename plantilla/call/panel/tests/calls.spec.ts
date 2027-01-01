@@ -199,7 +199,7 @@ test('an operator attends, asks for a photo, approves and hangs up', async ({ pa
 	// Before the call there is nobody to ask.
 	await expect(page.getByRole('button', { name: 'Pedirla en la llamada' })).toHaveCount(0);
 	await check();
-	await page.getByRole('button', { name: 'Atender' }).click();
+	await page.getByRole('button', { name: 'Atender', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('no está en la llamada');
 	expect(keys).toEqual(['the-key']);
 	await page.getByRole('button', { name: 'Pedirla en la llamada Reverso' }).click();
@@ -225,7 +225,7 @@ test('a call that another person attends says so', async ({ page }) => {
 	const api = await serve(page);
 	api.taken = true;
 	await page.goto(`${root}/${id}`);
-	await page.getByRole('button', { name: 'Atender' }).click();
+	await page.getByRole('button', { name: 'Atender', exact: true }).click();
 	await expect(page.getByRole('alert')).toHaveText(
 		'Otra persona del equipo atiende esta llamada.'
 	);
@@ -236,5 +236,5 @@ test('a call that ended is not attended', async ({ page }) => {
 	await serve(page, [{ ...waiting(), status: 'ended', endedAt: at }]);
 	await page.goto(`${root}/${id}`);
 	await expect(page.getByText('La llamada terminó.')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Atender' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Atender', exact: true })).toHaveCount(0);
 });

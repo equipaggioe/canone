@@ -8,17 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../config/verification_providers.dart';
 import '../../../config/verified.dart';
 import '../../../data/services/api/api.dart';
-import '../../../data/services/camera_service.dart';
-import '../../../domain/models/shot.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routing/verification_routes.dart';
 import '../../core/command.dart';
 import '../../core/themes/sizes.dart';
-import '../../core/widgets/command_button.dart';
 import '../../core/widgets/screen_title.dart';
 import '../view_models/photo_view_model.dart';
 import '../viewfinder_controller.dart';
-import 'guide.dart';
+import 'photo_taker.dart';
 import 'verification_texts.dart';
 
 /// Where the person takes a photo, looks at it and sends it. It stays from one photo to the next.
@@ -50,109 +47,39 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final shot = shotOf(widget.photo);
-    final taken = ref.watch(photoViewModelProvider(widget.photo));
-    return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _viewfinder,
-          builder: (context, _) => ListView(
-            padding: const EdgeInsets.all(Sizes.gutter),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(Sizes.gutter),
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Sizes.gap,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Sizes.gap,
-                children: [
-                  ScreenTitle(photoText(l, widget.photo)),
-                  ...switch ((taken, _viewfinder.trouble)) {
-                    (final taken?, _) => _review(l, shot, taken),
-                    (null, final trouble?) => _explain(l, trouble),
-                    (null, null) => _aim(l, shot, _viewfinder.camera),
-                  },
-                ],
+              ScreenTitle(photoText(AppLocalizations.of(context), widget.photo)),
+              PhotoTaker(
+                shot: shotOf(widget.photo),
+                viewfinder: _viewfinder,
+                taken: ref.watch(photoViewModelProvider(widget.photo)),
+                take: PhotoViewModel.take,
+                send: PhotoViewModel.send,
+                onTake: _take,
+                onDiscard: ref.read(photoViewModelProvider(widget.photo).notifier).discard,
+                onSend: _send,
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _aim(AppLocalizations l, Shot shot, OpenCamera? camera) => [
-    _Frame(
-      shot: shot,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (camera != null)
-            Semantics(
-              container: true,
-              image: true,
-              label: l.cameraView,
-              // The width only gives the preview a size to be scaled from.
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(width: Sizes.contentWidth, child: camera.preview),
-              ),
-            ),
-          Guide(shot),
         ],
       ),
     ),
-    Semantics(
-      liveRegion: true,
-      child: Text(switch ((camera, shot.isOval)) {
-        (null, _) => l.cameraOpening,
-        (_, true) => l.cameraPlaceFace,
-        (_, false) => l.cameraPlaceDocument,
-      }),
-    ),
-    CommandButton(
-      command: PhotoViewModel.take,
-      label: l.verificationTake,
-      onPressed: camera == null ? null : () => _take(shot),
-    ),
-  ];
+  );
 
-  List<Widget> _review(AppLocalizations l, Shot shot, Uint8List taken) => [
-    _Frame(
-      shot: shot,
-      child: Image.memory(taken, fit: BoxFit.cover, semanticLabel: l.cameraTaken),
-    ),
-    Semantics(
-      liveRegion: true,
-      child: Text(shot.isOval ? l.cameraCheckFace : l.cameraCheckDocument),
-    ),
-    CommandButton(command: PhotoViewModel.send, label: l.cameraUse, onPressed: _send),
-    OutlinedButton(
-      onPressed: ref.watch(PhotoViewModel.send).isPending
-          ? null
-          : ref.read(photoViewModelProvider(widget.photo).notifier).discard,
-      child: Text(l.cameraRepeat),
-    ),
-  ];
-
-  List<Widget> _explain(AppLocalizations l, CameraTrouble trouble) => [
-    Semantics(
-      liveRegion: true,
-      child: Text(switch (trouble) {
-        CameraTrouble.denied => l.cameraDenied,
-        CameraTrouble.missing => l.cameraMissing,
-        CameraTrouble.failed => l.cameraFailed,
-      }),
-    ),
-    FilledButton(onPressed: _viewfinder.open, child: Text(l.retry)),
-  ];
-
-  Future<void> _take(Shot shot) => runCommand(
+  Future<void> _take(Future<Uint8List> Function() camera) => runCommand(
     ref,
     PhotoViewModel.take,
-    (transaction) => transaction
-        .get(photoViewModelProvider(widget.photo).notifier)
-        .capture(() => _viewfinder.takePhoto(shot.ratio)),
+    (transaction) =>
+        transaction.get(photoViewModelProvider(widget.photo).notifier).capture(camera),
   );
 
   Future<void> _send() async {
@@ -170,32 +97,4 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
       context.replace(VerificationRoutes.photo(next));
     }
   }
-}
-
-/// The box of the photo: what it shows is what the server keeps.
-class _Frame extends StatelessWidget {
-  const _Frame({required this.shot, required this.child});
-
-  final Shot shot;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: Sizes.contentWidth,
-        maxHeight: MediaQuery.sizeOf(context).height * Sizes.viewfinderHeight,
-      ),
-      child: AspectRatio(
-        aspectRatio: shot.ratio,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Sizes.corner),
-          child: ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: child,
-          ),
-        ),
-      ),
-    ),
-  );
 }

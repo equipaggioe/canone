@@ -188,7 +188,8 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | camera | 0.12.2 | [Verificación](plataformas/flutter.md#verificación) |
 | image | 4.15.1 | [Verificación](plataformas/flutter.md#verificación) |
 | share_plus | 13.3.1 | — |
-| wakelock_plus | 1.8.2 | — |
+| path_provider | 2.1.7 | [Videollamada](plataformas/flutter.md#videollamada) |
+| wakelock_plus | 1.8.2 | [Videollamada](plataformas/flutter.md#videollamada) |
 | pdf | 3.14.0 | [PDF](plataformas/flutter.md#pdf) |
 | printing | 5.16.0 | [PDF](plataformas/flutter.md#pdf) |
 | freezed_annotation | 3.1.0 | [Arquitectura](plataformas/flutter.md#arquitectura) |
@@ -206,7 +207,7 @@ Página: [flutter.md](plataformas/flutter.md). El JDK, Gradle, AGP, Kotlin y, en
 | web | 1.1.2 | [Código de autorización](plataformas/flutter.md#código-de-autorización) y [Web](plataformas/flutter.md#web) |
 | sms_autofill | 2.6.1 | [Código por SMS](plataformas/flutter.md#código-por-sms) |
 | flutter_stripe, con Stripe | 15.0.0 | [Pagos](plataformas/flutter.md#pagos) |
-| flutter_webrtc | 1.6.3 | [Llamadas de voz y video](plataformas/flutter.md#llamadas-de-voz-y-video) |
+| flutter_webrtc | 1.6.3 | [Llamadas de voz y video](plataformas/flutter.md#llamadas-de-voz-y-video) y [Videollamada](plataformas/flutter.md#videollamada) |
 | firebase_core | 5.2.0 | — |
 | firebase_messaging | 17.1.0 | [Push](plataformas/flutter.md#push) |
 | material_ui | 1.11.1 | [Tema](plataformas/flutter.md#tema) e [Idiomas](plataformas/flutter.md#idiomas) |

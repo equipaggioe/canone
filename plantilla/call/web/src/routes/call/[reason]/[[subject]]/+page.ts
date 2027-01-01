@@ -12,7 +12,7 @@ export const load: PageLoad = async ({ fetch, params }) => {
 	const reason = reasons.find((item) => item === params.reason);
 	if (reason === undefined) error(404);
 	const api = apiFor(fetch);
-	const [{ call }, { available }] = await Promise.all([
+	const [{ videoCall: call }, { available }] = await Promise.all([
 		loaded(api.GET('/api/video-calls/current')),
 		loaded(api.GET('/api/video-calls/availability', { params: { query: { reason } } }))
 	]);

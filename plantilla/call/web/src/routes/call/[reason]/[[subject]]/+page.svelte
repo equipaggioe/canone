@@ -41,7 +41,7 @@
 				body(api.GET('/api/video-calls/current')),
 				body(api.GET('/api/video-calls/availability', { params: { query } }))
 			]);
-			current = own.call;
+			current = own.videoCall;
 			available = attended.available;
 		});
 	}
@@ -88,13 +88,7 @@
 	<h1 class="text-2xl font-semibold">{reason.title()}</h1>
 
 	{#if call}
-		<CallView
-			{call}
-			waiting={m.call_waiting()}
-			small={asked !== null}
-			onstart={start}
-			onhangup={hangUp}
-		/>
+		<!-- First: in a phone, its camera and its button stay in sight. -->
 		{#if !call.over && call.local && asked && reason.Photo}
 			{@const Photo = reason.Photo}
 			{#key asked}
@@ -109,6 +103,13 @@
 				/>
 			{/key}
 		{/if}
+		<CallView
+			{call}
+			waiting={m.call_waiting()}
+			small={asked !== null}
+			onstart={start}
+			onhangup={hangUp}
+		/>
 	{:else}
 		<p>{reason.about()}</p>
 		{#if !current && !available}

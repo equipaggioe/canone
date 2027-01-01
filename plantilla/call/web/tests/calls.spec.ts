@@ -46,7 +46,7 @@ async function serve(page: Page, call: Api['call'] = null, available = true): Pr
 	await page.route('**/api/video-calls/**', async (route) => {
 		// /api/video-calls/{id}/{part}/{photo}
 		const [id, part, photo] = new URL(route.request().url()).pathname.split('/').slice(3);
-		if (id === 'current') return route.fulfill({ json: { call: api.call } });
+		if (id === 'current') return route.fulfill({ json: { videoCall: api.call } });
 		if (id === 'availability') return route.fulfill({ json: { available: api.available } });
 		if (part === undefined) {
 			if (api.call) return route.fulfill({ json: api.call });

@@ -91,7 +91,11 @@ async def creation(session: SessionDep, body: PasskeyStart) -> PasskeyCreationOp
         registration.check_setup(await registration.setup_pending(session), body.setup_code)
     if body.tenant_id is not None:
         await tenants.joinable(session, body.tenant_id)
-    name = await tenants.label(session, body.tenant_id, body.address)
+    if body.tenant_name is not None:
+        # The tenant of whoever founds it does not exist yet.
+        name = tenants.named(body.address, body.tenant_name)
+    else:
+        name = await tenants.label(session, body.tenant_id, body.address)
     return await attestation.options(secrets.token_bytes(64), name, [])
 
 

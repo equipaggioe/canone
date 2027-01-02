@@ -43,6 +43,11 @@ DIVISION_PERMISSIONS: frozenset[Permission] = frozenset(
 # of a tenant wait.
 OPEN_ROLES: frozenset[Role] = frozenset()
 
+# autenticacion.md, «Tenants»: the role of whoever founds a tenant by
+# themself, and signs in at once; a role of the whole tenant that
+# approves. None: only a superadmin creates a tenant.
+FOUNDER_ROLE: Role | None = None
+
 # autenticacion.md, «Cuentas»: whether the email and the phone of a
 # deleted account register again only once whoever approves frees them.
 HOLD_ADDRESSES = False
@@ -71,6 +76,22 @@ async def joined(session: AsyncSession, account: Account, data: JoinData | OpenJ
     """Keep what one who joins wrote, in a table of the product.
 
     In the transaction that creates the account, in its tenant.
+    """
+    del session, account, data
+
+
+class FoundData(InputSchema):
+    """What whoever founds a tenant writes, besides the address.
+
+    And besides its name. POST /api/auth/found/cookie and /token take
+    it in data.
+    """
+
+
+async def founded(session: AsyncSession, account: Account, data: FoundData) -> None:
+    """Keep what whoever founds a tenant wrote, in a product table.
+
+    In the transaction that creates the tenant and the account, in it.
     """
     del session, account, data
 

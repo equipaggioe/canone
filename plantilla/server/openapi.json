@@ -11257,12 +11257,25 @@
               }
             ],
             "title": "Tenantid"
+          },
+          "tenantName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantname"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "PasskeyStart",
-        "description": "The address of a new account.\n\nThe first superadmin brings the setup code too, and one that joins a\ntenant, the tenant."
+        "description": "The address of a new account.\n\nThe first superadmin brings the setup code too, one that joins a\ntenant, the tenant, and one that founds a tenant, its name."
       },
       "PasskeyView": {
         "properties": {

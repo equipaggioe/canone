@@ -70,7 +70,12 @@ async def label(session: AsyncSession, tenant_id: UUID | None, address: str) -> 
     """
     if tenant_id is None:
         return address
-    return f"{address} · {await name_of(session, tenant_id)}"
+    return named(address, await name_of(session, tenant_id))
+
+
+def named(address: str, tenant: str) -> str:
+    """Name an account by its address and the name of its tenant."""
+    return f"{address} · {tenant}"
 
 
 async def name_of(session: AsyncSession, tenant_id: UUID | None) -> str:

@@ -18,7 +18,7 @@
   `GET /api/tenants`. El mismo día confirmó el punto 13. Los puntos 4 y 9, para un rol abierto, los
   reemplaza el [ADR-0325](0325-un-tenant-tiene-roles-abiertos-que-entran-sin-aprobacion.md). Que el enlace sea
   uno por tenant, del punto 4, y que los permisos vivan solo en el código los reemplaza el
-  [ADR-0349](0349-un-tenant-se-divide-y-los-permisos-de-cada-rol-se-guardan-en-la-base.md). Se eligió al construirlo *(propuesta)*: que
+  [ADR-0349](0349-un-tenant-se-divide-y-los-permisos-de-cada-rol-se-guardan-en-la-base.md). Que solo el superadministrador cree un tenant, del punto 10, y el primer administrador del punto 4, donde el repositorio lo permite, los reemplaza el [ADR-0362](0362-un-tenant-lo-puede-fundar-quien-lo-va-a-administrar-si-el-repositorio-lo-permite.md). Se eligió al construirlo *(propuesta)*: que
   una petición sin sesión compruebe la credencial en el tenant de la cuenta que encontró, y escriba
   los fallos de cada una de varias en su tenant.
 - **Fecha:** 2026-12-22

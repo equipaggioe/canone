@@ -29,6 +29,8 @@ SHARED: frozenset[str] = frozenset()
 JOIN_DATA: dict[str, object] = {}
 # And what one who joins with an open role writes, OpenJoinData.
 OPEN_JOIN_DATA: dict[str, object] = {}
+# And what whoever founds a tenant writes, FoundData.
+FOUND_DATA: dict[str, object] = {}
 # autenticacion.md, «Invitaciones»: what whoever invites writes, the
 # fields of InviteData, and an answer that matches it, of AcceptData.
 INVITE_DATA: dict[str, object] = {}

@@ -295,6 +295,7 @@ async def test_an_open_role_joins_only_by_a_link_of_its_kind(
             open_registration=False,
             open_roles=open_roles,
             hold_addresses=False,
+            founder_role=None,
         )
     )
     shop = await tenant(session)
@@ -324,6 +325,7 @@ async def test_a_division_opens_its_link_to_the_open_roles(
             open_registration=False,
             open_roles=open_roles,
             hold_addresses=False,
+            founder_role=None,
         )
     )
     shop = await tenant(session)

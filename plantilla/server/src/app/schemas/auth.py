@@ -9,8 +9,9 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, 
 
 from app import methods
 from app.enums import Role, TokenErrorCode
-from app.methods import AcceptData, JoinData, OpenJoinData
+from app.methods import AcceptData, FoundData, JoinData, OpenJoinData
 from app.schemas.base import InputSchema, Schema
+from app.schemas.tenants import TenantName
 
 # autenticacion.md: the server lowers the email when it receives it.
 Email = Annotated[str, AfterValidator(str.lower)]
@@ -81,12 +82,13 @@ class Identifier(InputSchema):
 class PasskeyStart(Identifier):
     """The address of a new account.
 
-    The first superadmin brings the setup code too, and one that joins a
-    tenant, the tenant.
+    The first superadmin brings the setup code too, one that joins a
+    tenant, the tenant, and one that founds a tenant, its name.
     """
 
     setup_code: str | None = None
     tenant_id: UUID | None = None
+    tenant_name: TenantName | None = None
 
 
 class PasswordLogin(Identifier):
@@ -332,6 +334,17 @@ class OpenJoin(Joining):
 
     role: Annotated[Role, AfterValidator(check_open)]
     data: OpenJoinData
+
+
+class Founding(Identifier, FirstAuthenticator):
+    """One who founds a tenant: their verified address, and its name.
+
+    data is what the product asks for.
+    """
+
+    code: Code
+    name: TenantName
+    data: FoundData
 
 
 class JoinTenant(Schema):

@@ -366,3 +366,4 @@ Formato y reglas: [documentacion.md](../documentacion.md).
 | [0359](0359-coturn-no-toma-el-puerto-del-tunel-del-registro-central.md) | coturn no toma el puerto del túnel del registro central | «Coturn» de `despliegue.md`, `install.py` y `uninstall.py` |
 | [0360](0360-el-servidor-de-ejemplo-lo-levanta-un-programa-de-canone.md) | El servidor de ejemplo de un repositorio lo levanta un programa de Canone, y no deja nada | `pruebas.md`, `fastapi.md`, `server.py` y `database.py` |
 | [0361](0361-la-videollamada-es-un-modulo-comun-que-no-sabe-para-que-se-llama.md) | La videollamada es un módulo común que no sabe para qué se llama | Con videollamadas, en el servidor |
+| [0362](0362-un-tenant-lo-puede-fundar-quien-lo-va-a-administrar-si-el-repositorio-lo-permite.md) | Un tenant lo puede fundar quien lo va a administrar, si el repositorio lo permite | Con tenants, en el servidor |

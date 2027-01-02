@@ -463,6 +463,7 @@ async def test_service_the_product_does_not_use_has_no_routes() -> None:
             open_registration=True,
             open_roles=frozenset(),
             hold_addresses=False,
+            founder_role=None,
         )
     )
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:

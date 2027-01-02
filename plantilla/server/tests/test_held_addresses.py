@@ -57,6 +57,7 @@ async def holder(database: AsyncConnection) -> AsyncIterator[AsyncClient]:
             open_registration=False,
             open_roles=frozenset(),
             hold_addresses=True,
+            founder_role=None,
         )
     )
     async with AsyncClient(

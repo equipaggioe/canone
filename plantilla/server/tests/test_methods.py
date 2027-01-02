@@ -6,7 +6,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app import errors, methods
-from app.enums import Method
+from app.enums import Method, Permission, Role
 from app.main import api_router
 from app.methods import OPEN_REGISTRATION
 from app.services import roles
@@ -18,8 +18,9 @@ async def test_a_method_the_product_does_not_use_has_no_routes() -> None:
     """Without a method its routes are gone; the rest of /api stays.
 
     The authorization code goes with the passkey, which its page asks,
-    the code of a new account with the open registration, and joining a
-    tenant without an approval with the roles that may.
+    the code of a new account with the open registration, joining a
+    tenant without an approval with the roles that may, and founding a
+    tenant with the role of its founder.
     """
     probe = FastAPI()
     errors.install(probe)
@@ -30,6 +31,7 @@ async def test_a_method_the_product_does_not_use_has_no_routes() -> None:
             open_registration=False,
             open_roles=frozenset(),
             hold_addresses=False,
+            founder_role=None,
         )
     )
     async with AsyncClient(transport=ASGITransport(app=probe), base_url="http://test") as client:
@@ -42,6 +44,9 @@ async def test_a_method_the_product_does_not_use_has_no_routes() -> None:
             "/api/auth/reauth/passkey",
             "/api/auth/register/options",
             "/api/auth/register/code",
+            "/api/auth/found/code",
+            "/api/auth/found/cookie",
+            "/api/auth/found/token",
             "/api/account/passkeys/options",
             "/api/auth/authorize",
             "/api/auth/sms/code",
@@ -105,3 +110,17 @@ def test_a_role_starts_only_with_what_it_may_be_given() -> None:
     """An open role with nothing; one of a division, within it."""
     for role, permissions in methods.PERMISSIONS.items():
         assert permissions <= roles.assignable(role), role
+
+
+@pytest.mark.skipif(methods.FOUNDER_ROLE is None, reason="only a superadmin creates a tenant")
+def test_whoever_founds_a_tenant_manages_it() -> None:
+    """The founder has a role of the whole tenant, and approves.
+
+    Not the superadmin, who has no tenant, nor one that anybody takes.
+    """
+    founder = methods.FOUNDER_ROLE
+    assert founder is not None
+    assert founder not in {Role.SUPERADMIN, Role.USER}
+    assert founder not in methods.DIVISION_ROLES
+    assert founder not in methods.OPEN_ROLES
+    assert Permission.APPROVE in methods.PERMISSIONS.get(founder, frozenset())

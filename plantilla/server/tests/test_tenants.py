@@ -31,7 +31,7 @@ from app.models.account.tenant import Tenant
 from app.services import account as account_service
 from app.services import accounts, passwords, recovery, scope, sessions
 from app.services.sessions import Client
-from tests.conftest import JOIN_DATA, OPEN_JOIN_DATA
+from tests.conftest import FOUND_DATA, JOIN_DATA, OPEN_JOIN_DATA
 
 EMAIL = "ana@example.com"
 PHONE = "+56221234567"
@@ -393,6 +393,7 @@ async def test_an_open_role_joins_without_an_approval(
             open_registration=False,
             open_roles=open_roles,
             hold_addresses=False,
+            founder_role=None,
         )
     )
     shop = await tenant(session, "Tacos Juan")
@@ -509,6 +510,104 @@ async def test_the_product_keeps_what_one_who_joins_writes(
     new = await session.scalar(sa.select(Account).where(Account.email == "luis@example.com"))
     assert new is not None
     assert kept == [(new.id, shop.id, methods.JoinData.model_validate(JOIN_DATA))]
+
+
+def founding(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    """Return the app of a product whose founder has the role user."""
+    monkeypatch.setattr(methods, "FOUNDER_ROLE", Role.USER)
+    probe = FastAPI()
+    errors.install(probe)
+    probe.include_router(
+        api_router(
+            METHODS,
+            frozenset(),
+            open_registration=False,
+            open_roles=frozenset(),
+            hold_addresses=False,
+            founder_role=Role.USER,
+        )
+    )
+    return probe
+
+
+@needs_sms
+@pytest.mark.parametrize("kind", ["cookie", "token"])
+async def test_whoever_founds_a_tenant_signs_in_with_it(
+    session: AsyncSession,
+    sent: list[httpx.Request],
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    """One code creates the tenant and its account, approved, in it.
+
+    A wrong code creates nothing, and methods.founded gets the data.
+    """
+    kept: list[tuple[UUID | None, methods.FoundData]] = []
+
+    async def founded(_: AsyncSession, account: Account, data: methods.FoundData) -> None:
+        kept.append((account.tenant_id, data))
+
+    monkeypatch.setattr(methods, "founded", founded)
+    path = f"/api/auth/found/{kind}"
+    transport = ASGITransport(app=founding(monkeypatch))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        asked = await client.post(
+            "/api/auth/found/code", json={"phone": PHONE}, headers={"Host": HOST}
+        )
+        assert asked.status_code == HTTPStatus.ACCEPTED
+        body = {
+            "phone": PHONE,
+            "code": code_in(sent[-1]),
+            "name": "Tacos Juan",
+            "data": FOUND_DATA,
+        }
+        wrong = await client.post(path, json={**body, "code": "000000"})
+        assert wrong.status_code == HTTPStatus.BAD_REQUEST
+        founded_now = await client.post(path, json=body)
+    assert founded_now.status_code == (HTTPStatus.OK if kind == "token" else HTTPStatus.NO_CONTENT)
+    assert ("access_token" in founded_now.text) == (kind == "token")
+    assert (sessions.COOKIE in founded_now.cookies) == (kind == "cookie")
+    await scope.platform(session)
+    shop = await session.scalar(sa.select(Tenant).where(Tenant.name == "Tacos Juan"))
+    assert shop is not None
+    assert await session.scalar(sa.select(sa.func.count()).select_from(Tenant)) == 1
+    new = await session.scalar(sa.select(Account).where(Account.phone == PHONE))
+    assert new is not None
+    assert (new.tenant_id, new.role) == (shop.id, Role.USER)
+    assert new.approved_at is not None
+    row = sa.select(AccountSession.tenant_id).where(AccountSession.account_id == new.id)
+    assert await session.scalar(row) == shop.id
+    assert kept == [(shop.id, methods.FoundData.model_validate(FOUND_DATA))]
+
+
+@needs_sms
+async def test_whoever_has_an_account_in_a_tenant_founds_another(
+    session: AsyncSession, sent: list[httpx.Request], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The founder of a second tenant has a second account.
+
+    The address of an account without a tenant founds none.
+    """
+    first = await tenant(session, "Tacos Juan")
+    await member(session, first, phone=PHONE)
+    await member(session, None, phone="+56221234568")
+    transport = ASGITransport(app=founding(monkeypatch))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        platform = {"phone": "+56221234568"}
+        refused = await client.post("/api/auth/found/code", json=platform, headers={"Host": HOST})
+        assert refused.status_code == HTTPStatus.CONFLICT
+        await client.post("/api/auth/found/code", json={"phone": PHONE}, headers={"Host": HOST})
+        body = {
+            "phone": PHONE,
+            "code": code_in(sent[-1]),
+            "name": "Farmacia Sol",
+            "data": FOUND_DATA,
+        }
+        assert (await client.post("/api/auth/found/token", json=body)).status_code == HTTPStatus.OK
+    await scope.platform(session)
+    found = await session.scalars(sa.select(Account.tenant_id).where(Account.phone == PHONE))
+    second = await session.scalar(sa.select(Tenant.id).where(Tenant.name == "Farmacia Sol"))
+    assert set(found) == {first.id, second}
 
 
 async def test_whoever_recovers_gives_an_address_only_in_its_tenant(

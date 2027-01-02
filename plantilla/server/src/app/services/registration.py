@@ -28,6 +28,7 @@ from app.models.account.tenant import Tenant
 from app.schemas.auth import (
     Acceptance,
     FirstAuthenticator,
+    Founding,
     Identifier,
     Join,
     JoinCode,
@@ -55,6 +56,7 @@ from app.services.sessions import Client
 
 PURPOSE = "register"
 JOIN = "join"
+FOUND = "found"
 CONFLICTS = 10
 CONFLICT_WINDOW = timedelta(minutes=15)
 BLOCK = timedelta(minutes=30)
@@ -157,6 +159,20 @@ async def send_join_code(
     await linked(session, body.tenant_id, body.division_id)
     await check_new(session, body, client, body.tenant_id)
     return await deliver(JOIN, body, client, (joining(body), language, host))
+
+
+async def send_found_code(
+    session: AsyncSession, identifier: Identifier, client: Client, language: str, host: str
+) -> UUID:
+    """Send the code of one who founds a tenant.
+
+    The tenant does not exist yet, so only the address of an account
+    without a tenant is taken (tenants.contested): whoever has an
+    account in a tenant founds another one.
+    """
+    await check_open(client)
+    await check_new(session, identifier, client, uuid4())
+    return await deliver(FOUND, identifier, client, (identifier.address, language, host))
 
 
 async def setup_pending(session: AsyncSession) -> bool:
@@ -356,6 +372,56 @@ async def join(
     )
     await equip(session, account, body, (created, client))
     await methods.joined(session, account, body.data)
+    return account
+
+
+async def found(session: AsyncSession, body: Founding, client: Client, language: str) -> Account:
+    """Create a tenant and the account of whoever founds it.
+
+    The account has FOUNDER_ROLE and is born approved: it signs in at
+    once. The passkey is checked first.
+    """
+    founder = methods.FOUNDER_ROLE
+    # main.py mounts the routes only with a founder role.
+    assert founder is not None
+    await check_open(client)
+    check_offered(body, body.phone, founder)
+    created = await bring(session, body, client)
+    if not await codes.take(FOUND, body.address, body.code):
+        raise AppError(INVALID_CODE)
+    tenant = Tenant(id=uuid4(), name=body.name)
+    await check_new(session, body, client, tenant.id)
+    session.add(tenant)
+    await session.flush()
+    # postgres.md: the account is of the tenant it founds.
+    await scope.tenant(session, tenant.id)
+    account = Account(
+        tenant_id=tenant.id,
+        email=body.email,
+        phone=body.phone,
+        role=founder,
+        language=language,
+    )
+    if created is not None:
+        account.user_handle = created.user_handle
+    session.add(account)
+    await session.flush()
+    details = events.changes("account", {"identifier": body.address, "role": founder})
+    session.add(
+        events.event(
+            "user_created",
+            EventLevel.WARN,
+            actor_id=account.id,
+            actor_label=body.address,
+            target_type="account",
+            target_id=str(account.id),
+            ip_address=client.ip_address,
+            user_agent=client.user_agent,
+            details={**details, "tenant": str(tenant.id), "founded": True},
+        )
+    )
+    await equip(session, account, body, (created, client))
+    await methods.founded(session, account, body.data)
     return account
 
 

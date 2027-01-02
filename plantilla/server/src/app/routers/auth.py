@@ -15,6 +15,7 @@ from app.models.account.account import Account
 from app.routers.messages import monitor
 from app.schemas.auth import (
     Acceptance,
+    Founding,
     Identifier,
     InvitationToken,
     InvitationView,
@@ -37,6 +38,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 signup = APIRouter(prefix="/auth", tags=["auth"])
 # Joining a tenant without an approval, mounted only with OPEN_ROLES.
 open_join = APIRouter(prefix="/auth", tags=["auth"])
+# Founding a tenant, mounted only with FOUNDER_ROLE.
+founding = APIRouter(prefix="/auth", tags=["auth"])
 
 FORM = "application/x-www-form-urlencoded"
 # RFC 6749: the tokens are not cached.
@@ -250,6 +253,34 @@ async def join_token(
 ) -> TokenResponse:
     """Join a tenant with an open role, and sign in an app."""
     account = await registration.join(session, body, caller, accepted(request))
+    return await open_token(request, response, session, account, caller)
+
+
+@founding.post("/found/code", status_code=HTTPStatus.ACCEPTED, dependencies=[Depends(public)])
+async def found_code(
+    request: Request, response: Response, session: SessionDep, body: Identifier, caller: ClientDep
+) -> MessageView:
+    """Send the code of one who founds a tenant."""
+    host = request.headers.get("host", "")
+    message_id = await registration.send_found_code(session, body, caller, accepted(request), host)
+    return await monitor(message_id, response)
+
+
+@founding.post("/found/cookie", status_code=HTTPStatus.NO_CONTENT, dependencies=[Depends(public)])
+async def found_cookie(
+    request: Request, response: Response, session: SessionDep, body: Founding, caller: ClientDep
+) -> None:
+    """Found a tenant with its first account, and sign in the web."""
+    account = await registration.found(session, body, caller, accepted(request))
+    await open_cookie(request, response, session, account, caller)
+
+
+@founding.post("/found/token", dependencies=[Depends(public)])
+async def found_token(
+    request: Request, response: Response, session: SessionDep, body: Founding, caller: ClientDep
+) -> TokenResponse:
+    """Found a tenant with its first account, and sign in an app."""
+    account = await registration.found(session, body, caller, accepted(request))
     return await open_token(request, response, session, account, caller)
 
 

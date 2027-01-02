@@ -5,11 +5,11 @@ on:
     branches: [main]
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
       "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**", "plantilla/pruebas/server.py",
-      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/sveltekit/**", "plantilla/call/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", "stack.md", ".github/workflows/infra.yml"]
   pull_request:
     paths: ["plantilla/infra/**", "plantilla/receiver/**", "plantilla/server/**", "plantilla/scripts/java.py",
       "plantilla/scripts/services.py", "plantilla/scripts/release.py", "plantilla/scripts/tokens.py", "plantilla/runner/**", "plantilla/pruebas/server.py",
-      "plantilla/sveltekit/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", ".github/workflows/infra.yml"]
+      "plantilla/sveltekit/**", "plantilla/call/**", "plantilla/verification/**", "plantilla/flutter/**", "plantilla/brand/**", "scripts/infra/**", "fuentes/iana/**", "stack.md", ".github/workflows/infra.yml"]
 
 jobs:
   exposure:
@@ -85,12 +85,13 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           version-file: plantilla/server/pyproject.toml
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: plantilla/sveltekit/package.json
+      # Before pnpm/action-setup, which installs pnpm with npm: the container brings none.
       - uses: actions/setup-node@v7
         with:
           node-version: "26.13.1"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: plantilla/sveltekit/package.json
       - run: |
           version=$(node -p "require('./plantilla/sveltekit/package.json').devDependencies['@playwright/test']")
           pnpm dlx "playwright@$version" install --with-deps chromium

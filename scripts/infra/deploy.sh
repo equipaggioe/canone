@@ -150,7 +150,7 @@ if text.count(old) != 1:
 path.write_text(text.replace(old, new), encoding="utf-8")
 EOF
 }
-timers='TIMERS: dict[str, str] = {"contact": "hourly", "recover": "minutely"'
+timers='TIMERS: dict[str, str] = {'
 # declaring <tree> <calendar>: a task and a worker, which write the account they run as; each round
 # of the worker fails. Its largest upload is 20 MB, and the app uses the camera.
 declaring() {
@@ -175,8 +175,8 @@ TASKS: dict[str, Callable[[], Awaitable[None]]] = {
     "tick": tick,
     "beat": beat,
 '
-    replace "$tasks" "$timers" "$timers, \"tick\": \"$2\""
-    replace "$tasks" 'WORKERS: dict[str, float] = {' 'WORKERS: dict[str, float] = {"beat": 1'
+    replace "$tasks" "$timers" "$timers\"tick\": \"$2\", "
+    replace "$tasks" 'WORKERS: dict[str, float] = {' 'WORKERS: dict[str, float] = {"beat": 1, '
     echo 'UPLOAD_MB = 20' >> "$1/server/src/app/config.py"
     echo camera > "$1/permissions"
 }

@@ -590,7 +590,8 @@ def remove(repositories: list[str], uninstall: bool) -> None:
         if not (runner / ".runner").exists():
             raise SystemExit(f"{repository} has no runner here.")
         name = service(runner)
-        run("./svc.sh", "stop", cwd=runner)
+        # uninstall stops the service, and a remove cut after taking it off is run again: stop alone
+        # would fail without it.
         run("./svc.sh", "uninstall", cwd=runner)
         unconfine(name)
         as_runner("./config.sh", "remove", "--token", token, cwd=runner)

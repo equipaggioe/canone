@@ -8,7 +8,8 @@
 # runs given to first, and the one of the end leaves the folder of the job empty. In a container the machine gets no swap. runner.slice caps the
 # memory, prepare puts in it the service of a runner already here, and a new --memory holds at once
 # without starting the runner again. list names the repositories
-# with a runner here, and status how the machine is set. remove --uninstall takes off the runner of
+# with a runner here, and status how the machine is set. A remove cut after taking off the service
+# is run again and ends. remove --uninstall takes off the runner of
 # a repository not given, without unregistering it, and the runners off the machine. prepare
 # readies it again and registers no runner.
 #
@@ -179,6 +180,28 @@ test "$(cat "/sys/fs/cgroup$(systemctl show runner.slice -p ControlGroup --value
 test "$(systemctl show "$unit" -p MainPID --value)" = "$pid"
 fails python3 "$program" prepare --memory 4X
 grep -q "is a size" "$work/error"
+
+step "a remove cut after taking off the service is run again and ends"
+cut=/var/lib/runner/cortado
+cut_unit=actions.runner.equipaggioe-cortado.probe-linux.service
+mkdir "$cut"
+cp -r /var/lib/runner/canone-pruebas/bin "$cut/bin"
+# The svc.sh that config.sh writes on registering.
+sed "s/{{SvcNameVar}}/$cut_unit/; s/{{SvcDescription}}/cortado/" "$cut/bin/systemd.svc.sh.template" > "$cut/svc.sh"
+printf '#!/bin/sh\ntest -e /var/lib/runner/cortado/answers\n' > "$cut/config.sh"
+chmod +x "$cut/svc.sh" "$cut/config.sh"
+touch "$cut/.runner"
+printf '[Service]\nExecStart=/bin/sleep infinity\n[Install]\nWantedBy=multi-user.target\n' > "/etc/systemd/system/$cut_unit"
+echo "$cut_unit" > "$cut/.service"
+chown -R runner:runner "$cut"
+systemctl daemon-reload
+systemctl enable --now "$cut_unit"
+echo token | fails python3 "$program" remove equipaggioe cortado
+test ! -e "/etc/systemd/system/$cut_unit"
+test -e "$cut/.runner"
+touch "$cut/answers"
+echo token | python3 "$program" remove equipaggioe cortado
+test ! -e "$cut"
 
 step "remove --uninstall takes off the runner of a repository not given, and the runners off the machine"
 python3 "$program" remove equipaggioe --uninstall < /dev/null > "$work/error" 2>&1
